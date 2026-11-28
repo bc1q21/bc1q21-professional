@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK_PROFILE,activeBitcoinNetwork,assertRecordNetwork} from './network-profiles.mjs';
 // Browser-compatible PUBLIC derivation/validation. No storage, RPC or secrets.
 import {Buffer} from 'buffer';
 import bitcoin from 'bitcoinjs-lib';
@@ -5,7 +6,7 @@ import bs58check from 'bs58check';
 import {hmac} from '@noble/hashes/hmac';
 import {sha512} from '@noble/hashes/sha512';
 import {secp256k1} from '@noble/curves/secp256k1';
-export const RECOVERY_PROFILE=Object.freeze({id:'professional-public-date-discovery-v1',accountPath:"m/84'/0'/0'",accountPaths:Object.freeze(["m/84'/0'/0'","m/84'/1'/0'"]),firstDate:'1985-11-06',lastDate:'2105-12-31',maxReleases:24,minDiscoveryIndex:1,maxDiscoveryIndex:20,discoveryValueSats:546});
+export const RECOVERY_PROFILE=Object.freeze({id:'professional-public-date-discovery-v1',accountPath:"m/84'/0'/0'",accountPaths:ACTIVE_NETWORK_PROFILE.accountPaths,firstDate:'1985-11-06',lastDate:'2105-12-31',maxReleases:24,minDiscoveryIndex:1,maxDiscoveryIndex:20,discoveryValueSats:546});
 const fail=m=>{throw Error('Independent recovery profile: '+m);};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function deriveRecoveryPublicKeys(publicAccount,index){
@@ -35,10 +36,11 @@ export function discoveryForPlan({plan,wallet,publicAccount,index}){
   const k=wallet.recipient[i],expected=keys.recipient[i];
   if(!k||!same([k.publicKeyHex,k.masterFingerprintHex,k.path],[expected.publicKeyHex,expected.masterFingerprintHex,expected.path]))fail('Release keys must match beneficiary account at /1/0–23');
  });
- const script=bitcoin.payments.p2wpkh({pubkey:Buffer.from(keys.discovery.publicKeyHex,'hex'),network:bitcoin.networks.regtest}).output;
+ const script=bitcoin.payments.p2wpkh({pubkey:Buffer.from(keys.discovery.publicKeyHex,'hex'),network:activeBitcoinNetwork(bitcoin)}).output;
  return {profile:p.id,index,publicAccount:{...publicAccount},key:keys.discovery,valueSats:p.discoveryValueSats,scriptPubKeyHex:script.toString('hex')};
 }
 export function validateDiscoveryIntent(intent){
+ assertRecordNetwork(intent,{legacyRegtest:true});
  const d=intent.discovery;if(!d||d.profile!==RECOVERY_PROFILE.id)fail('Discovery output/profile required');
  const keys=deriveRecoveryPublicKeys(d.publicAccount,d.index);
  const plan={releases:intent.gifts.map(g=>({date:g.date}))};
@@ -49,7 +51,7 @@ export function validateDiscoveryIntent(intent){
   const t=Date.parse(g.date+'T00:00:00Z')/1000;
   if(!Number.isInteger(t)||new Date(t*1000).toISOString().slice(0,10)!==g.date||t!==g.locktime)fail('Invalid release date/locktime');
   const redeem=bitcoin.script.compile([bitcoin.script.number.encode(t),bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY,bitcoin.opcodes.OP_DROP,Buffer.from(keys.recipient[i].publicKeyHex,'hex'),bitcoin.opcodes.OP_CHECKSIG]);
-  if(bitcoin.payments.p2sh({redeem:{output:redeem},network:bitcoin.networks.regtest}).output.toString('hex')!==g.scriptPubKeyHex)fail('Gift output differs from recoverable beneficiary key');
+  if(bitcoin.payments.p2sh({redeem:{output:redeem},network:activeBitcoinNetwork(bitcoin)}).output.toString('hex')!==g.scriptPubKeyHex)fail('Gift output differs from recoverable beneficiary key');
  });
  return d;
 }

@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity,assertAccountPath} from './network-profiles.mjs';
 import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 // bc1q21 Professional — construct a disposable regtest creator PSBT from a
 // validated funded distribution intent and Jade-derived PUBLIC signer data.
@@ -14,8 +15,9 @@ const validScript = s => typeof s === 'string' && s.length >= 4 &&
   s.length <= 20000 && s.length % 2 === 0 && /^[0-9a-f]+$/i.test(s);
 
 export function buildUnsignedFundedDistributionPsbt(intent, signer) {
+  assertNetworkIdentity(intent,undefined,{requireGenesis:false});
   if (!['bc1q21-professional-funded-distribution-intent-v1','bc1q21-professional-funded-distribution-intent-v2'].includes(intent?.format) ||
-      intent.network !== 'regtest' || intent.signed !== false ||
+      intent.network !== ACTIVE_NETWORK || intent.signed !== false ||
       intent.signatureVerified !== false || intent.broadcastAuthorized !== false)
     fail('Validated unsigned regtest intent required');
   if (!Array.isArray(intent.inputs) || !intent.inputs.length ||
@@ -30,7 +32,8 @@ export function buildUnsignedFundedDistributionPsbt(intent, signer) {
   else if(intent.discovery!==undefined)fail('Discovery requires version-two intent');
   const pubkey = bytes(signer.publicKeyHex);
   if (pubkey[0] !== 2 && pubkey[0] !== 3) fail('Compressed signer public key required');
-  const network = bitcoin.networks.regtest;
+  assertAccountPath(signer.path.split('/').slice(0,4).join('/'));
+  const network = activeBitcoinNetwork(bitcoin);
   const expectedFundingScript = bitcoin.payments.p2wpkh({pubkey, network}).output;
   if (!expectedFundingScript) fail('Invalid signer public key');
   const psbt = new bitcoin.Psbt({network});
@@ -78,7 +81,7 @@ export function buildUnsignedFundedDistributionPsbt(intent, signer) {
     fail('Signed input prohibited');
   return Object.freeze({
     format:'bc1q21-professional-funded-distribution-unsigned-psbt-v1',
-    network:'regtest', unsignedPsbtBase64:raw.toString('base64'),
+    network:ACTIVE_NETWORK, unsignedPsbtBase64:raw.toString('base64'),
     psbtSha256:Buffer.from(sha256(raw)).toString('hex'),
     unsignedTxSha256:Buffer.from(sha256(unsignedTx)).toString('hex'),
     fundingInputCount:intent.inputs.length, giftOutputCount:intent.gifts.length,

@@ -1,10 +1,13 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertRecordNetwork} from './network-profiles.mjs';
 // Public data and temporary memory only. Independent regtest service selected by user.
 export async function verifyBeneficiaryReleases({releases,account,network,engine}){
+ assertRecordNetwork(network,{legacyRegtest:true});
  const keys=engine.deriveRecoveryPublicKeys(account,1),start=await network.tip(),out=[];
  // Validate scripts/amounts as a group so an economical accumulated claim is
  // not rejected merely because one release cannot pay a standalone fee.
  for(const txid of new Set(releases.map(r=>r.txid))){const group=releases.filter(r=>r.txid===txid);engine.prepareRecoveredClaim({creatorTxid:txid,creatorRawHex:group[0].rawTransactionHex,releases:group,destinationScriptHex:engine.keyScript(keys.destination)});}
  for(const r of releases){
+  assertRecordNetwork(r,{legacyRegtest:true});
   const index=keys.recipient.findIndex(k=>k.publicKeyHex===r.key.publicKeyHex&&k.path===r.key.path&&k.masterFingerprintHex===r.key.masterFingerprintHex);if(index<0)throw Error('Gift belongs to another beneficiary account');
   const raw=await network.request('/tx/'+r.txid+'/hex');if(raw!==r.rawTransactionHex)throw Error('Gift transaction bytes differ');
   const status=JSON.parse(await network.request('/tx/'+r.txid+'/status'));
@@ -19,6 +22,7 @@ export async function verifyBeneficiaryReleases({releases,account,network,engine
  return out;
 }
 export async function discoverBeneficiary({account,network,engine,match,onProgress=()=>{}}){
+ assertRecordNetwork(network,{legacyRegtest:true});
  const tip=await network.tip(),txs=new Map();
  for(let index=1;index<=20;index++){
   onProgress('Checking recovery address '+index+' of 20');const keys=engine.deriveRecoveryPublicKeys(account,index),address=engine.address(keys.discovery);let cursor='',ended=false;const seen=new Set();
@@ -30,7 +34,7 @@ export async function discoverBeneficiary({account,network,engine,match,onProgre
  }
  const publicOutpoints=[];for(const [txid,{raw,tx}] of txs)tx.outputs.forEach((o,vout)=>{if(/^a914[0-9a-f]{40}87$/.test(o.scriptPubKeyHex))publicOutpoints.push({txid,vout,rawTransactionHex:raw});});
  onProgress('Matching public time-lock scripts locally; this can take several minutes.');
- const result=await match({publicAccount:account,publicOutpoints});
+ const result=await match({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,publicAccount:account,publicOutpoints});
  if((await network.tip()).hash!==tip.hash)throw Error('Chain changed; repeat discovery');
  return verifyBeneficiaryReleases({releases:result.releases,account,network,engine});
 }

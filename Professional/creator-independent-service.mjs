@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
 // Read-only independent Esplora connection. Never a bc1q21 relay or coordinator.
 export function independentServiceURL(value,applicationOrigin){
  const u=new URL(value);
@@ -6,12 +7,13 @@ export function independentServiceURL(value,applicationOrigin){
  return u.href.replace(/\/$/,'');
 }
 export async function inspectIndependentFunding({url,wallet,outpoints,engine,applicationOrigin,fetcher=fetch}){
+ assertActiveEngine(engine);assertRecordNetwork(wallet,{legacyRegtest:true});
  const base=independentServiceURL(url,applicationOrigin),get=async(path,text=false)=>{
   const r=await fetcher(base+path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('Independent service unavailable: HTTP '+r.status);
   const data=await r.text();if(data.length>2000000)throw Error('Service response too large');return text?data.trim():JSON.parse(data);
  };
- if(await get('/block-height/0',true)!==engine.GENESIS)throw Error('Only isolated Bitcoin regtest is supported');
+ if(await get('/block-height/0',true)!==ACTIVE_GENESIS)throw Error('Only isolated Bitcoin regtest is supported');
  const tip=await get('/blocks/tip/hash',true);if(!/^[0-9a-f]{64}$/.test(tip))throw Error('Invalid independent chain tip');
  const block=await get('/block/'+tip);if(block.id!==tip||!Number.isSafeInteger(block.height)||block.height<0)throw Error('Invalid independent tip evidence');
  const address=engine.address(wallet.creator),script=engine.keyScript(wallet.creator),all=await get('/address/'+encodeURIComponent(address)+'/utxo');
@@ -34,5 +36,5 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
  }
  let feeEstimate=null;try{const rates=await get('/fee-estimates'),n=Math.ceil(rates['6']),l=Math.ceil(rates['12']);if(Number.isSafeInteger(n)&&n>=1&&n<=1000&&Number.isSafeInteger(l)&&l>=1&&l<=1000)feeEstimate={success:true,normal:{sat_vb:n},low_priority:{sat_vb:l}};}catch{/* Explicit fallback; never described as a live quote. */}
  if(await get('/blocks/tip/hash',true)!==tip)throw Error('Chain changed during funding verification; refresh');
- return {url:base,address,utxos:inputs,feeEstimate,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
+ return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,address,utxos:inputs,feeEstimate,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
 }

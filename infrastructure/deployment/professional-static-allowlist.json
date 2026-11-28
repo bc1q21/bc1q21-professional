@@ -271,6 +271,14 @@
     },
     {
       "destinations": [
+        "site/Professional/network-profiles.mjs"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/network-profiles.mjs",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
         "site/Professional/planner-amounts.mjs"
       ],
       "git_mode": "100644",

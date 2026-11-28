@@ -33,13 +33,13 @@
   ));
   var __toCommonJS = (mod2) => __copyProps(__defProp({}, "__esModule", { value: true }), mod2);
 
-  // node_modules/esbuild-plugin-polyfill-node/polyfills/__dirname.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/__dirname.js
   var init_dirname = __esm({
-    "node_modules/esbuild-plugin-polyfill-node/polyfills/__dirname.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/__dirname.js"() {
     }
   });
 
-  // node_modules/@jspm/core/nodelibs/browser/process.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/process.js
   function Item(fun, array) {
     this.fun = fun;
     this.array = array;
@@ -61,7 +61,7 @@
   }
   var env, _performance, nowOffset, nanoPerSec;
   var init_process = __esm({
-    "node_modules/@jspm/core/nodelibs/browser/process.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/process.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -97,14 +97,14 @@
     }
   });
 
-  // node_modules/esbuild-plugin-polyfill-node/polyfills/process.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/process.js
   var init_process2 = __esm({
-    "node_modules/esbuild-plugin-polyfill-node/polyfills/process.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/process.js"() {
       init_process();
     }
   });
 
-  // node_modules/@jspm/core/nodelibs/browser/chunk-DtuTasat.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/chunk-DtuTasat.js
   function dew$2() {
     if (_dewExec$2) return exports$2;
     _dewExec$2 = true;
@@ -1815,7 +1815,7 @@
   }
   var exports$2, _dewExec$2, exports$1, _dewExec$1, exports, _dewExec;
   var init_chunk_DtuTasat = __esm({
-    "node_modules/@jspm/core/nodelibs/browser/chunk-DtuTasat.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/chunk-DtuTasat.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -1828,7 +1828,7 @@
     }
   });
 
-  // node_modules/@jspm/core/nodelibs/browser/buffer.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/buffer.js
   var buffer_exports = {};
   __export(buffer_exports, {
     Buffer: () => Buffer2,
@@ -1838,7 +1838,7 @@
   });
   var exports2, Buffer2, INSPECT_MAX_BYTES, kMaxLength;
   var init_buffer = __esm({
-    "node_modules/@jspm/core/nodelibs/browser/buffer.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/buffer.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -1854,17 +1854,17 @@
     }
   });
 
-  // node_modules/esbuild-plugin-polyfill-node/polyfills/buffer.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/buffer.js
   var init_buffer2 = __esm({
-    "node_modules/esbuild-plugin-polyfill-node/polyfills/buffer.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/esbuild-plugin-polyfill-node/polyfills/buffer.js"() {
       init_buffer();
     }
   });
 
-  // node_modules/@noble/hashes/esm/crypto.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/crypto.js
   var crypto;
   var init_crypto = __esm({
-    "node_modules/@noble/hashes/esm/crypto.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/crypto.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -1872,7 +1872,7 @@
     }
   });
 
-  // node_modules/@noble/hashes/esm/utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/utils.js
   function isBytes(a) {
     return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
   }
@@ -2001,7 +2001,7 @@
   }
   var hasHexBuiltin, hexes, asciis, Hash;
   var init_utils = __esm({
-    "node_modules/@noble/hashes/esm/utils.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/utils.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -2017,7 +2017,7 @@
     }
   });
 
-  // node_modules/@noble/hashes/esm/_md.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/_md.js
   function setBigUint64(view, byteOffset, value, isLE) {
     if (typeof view.setBigUint64 === "function")
       return view.setBigUint64(byteOffset, value, isLE);
@@ -2038,7 +2038,7 @@
   }
   var HashMD, SHA256_IV, SHA224_IV, SHA512_IV;
   var init_md = __esm({
-    "node_modules/@noble/hashes/esm/_md.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/_md.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -2174,7 +2174,7 @@
     }
   });
 
-  // node_modules/@noble/hashes/esm/_u64.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/_u64.js
   function fromBig(n, le = false) {
     if (le)
       return { h: Number(n & U32_MASK64), l: Number(n >> _32n & U32_MASK64) };
@@ -2196,7 +2196,7 @@
   }
   var U32_MASK64, _32n, shrSH, shrSL, rotrSH, rotrSL, rotrBH, rotrBL, add3L, add3H, add4L, add4H, add5L, add5H;
   var init_u64 = __esm({
-    "node_modules/@noble/hashes/esm/_u64.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/_u64.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -2217,10 +2217,10 @@
     }
   });
 
-  // node_modules/@noble/hashes/esm/sha2.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha2.js
   var SHA256_K, SHA256_W, SHA256, SHA224, K512, SHA512_Kh, SHA512_Kl, SHA512_W_H, SHA512_W_L, SHA512, sha256, sha224, sha512;
   var init_sha2 = __esm({
-    "node_modules/@noble/hashes/esm/sha2.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha2.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -2580,9 +2580,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/networks.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/networks.js
   var require_networks = __commonJS({
-    "node_modules/bitcoinjs-lib/src/networks.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/networks.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -2649,9 +2649,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/bip66.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/bip66.js
   var require_bip66 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/bip66.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/bip66.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -2733,9 +2733,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/ops.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/ops.js
   var require_ops = __commonJS({
-    "node_modules/bitcoinjs-lib/src/ops.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/ops.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -2873,9 +2873,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/push_data.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/push_data.js
   var require_push_data = __commonJS({
-    "node_modules/bitcoinjs-lib/src/push_data.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/push_data.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -2935,9 +2935,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/script_number.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script_number.js
   var require_script_number = __commonJS({
-    "node_modules/bitcoinjs-lib/src/script_number.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script_number.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -2994,9 +2994,9 @@
     }
   });
 
-  // node_modules/typeforce/native.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/native.js
   var require_native = __commonJS({
-    "node_modules/typeforce/native.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/native.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -3037,9 +3037,9 @@
     }
   });
 
-  // node_modules/typeforce/errors.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/errors.js
   var require_errors = __commonJS({
-    "node_modules/typeforce/errors.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/errors.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -3138,9 +3138,9 @@
     }
   });
 
-  // node_modules/typeforce/extra.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/extra.js
   var require_extra = __commonJS({
-    "node_modules/typeforce/extra.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/extra.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -3234,9 +3234,9 @@
     }
   });
 
-  // node_modules/typeforce/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/index.js
   var require_typeforce = __commonJS({
-    "node_modules/typeforce/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/typeforce/index.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -3462,9 +3462,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/types.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/types.js
   var require_types = __commonJS({
-    "node_modules/bitcoinjs-lib/src/types.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/types.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -3542,9 +3542,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/script_signature.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script_signature.js
   var require_script_signature = __commonJS({
-    "node_modules/bitcoinjs-lib/src/script_signature.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script_signature.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -3604,9 +3604,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/script.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script.js
   var require_script = __commonJS({
-    "node_modules/bitcoinjs-lib/src/script.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/script.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -3776,9 +3776,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/lazy.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/lazy.js
   var require_lazy = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/lazy.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/lazy.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -3817,9 +3817,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/embed.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/embed.js
   var require_embed = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/embed.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/embed.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -3870,9 +3870,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2ms.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2ms.js
   var require_p2ms = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2ms.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2ms.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4009,9 +4009,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2pk.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2pk.js
   var require_p2pk = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2pk.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2pk.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4087,9 +4087,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/crypto.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/crypto.js
   var require_crypto = __commonJS({
-    "node_modules/@noble/hashes/crypto.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/crypto.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4100,9 +4100,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/utils.js
   var require_utils = __commonJS({
-    "node_modules/@noble/hashes/utils.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/utils.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4345,9 +4345,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/_md.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/_md.js
   var require_md = __commonJS({
-    "node_modules/@noble/hashes/_md.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/_md.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4526,9 +4526,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/legacy.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/legacy.js
   var require_legacy = __commonJS({
-    "node_modules/@noble/hashes/legacy.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/legacy.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4797,9 +4797,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/ripemd160.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/ripemd160.js
   var require_ripemd160 = __commonJS({
-    "node_modules/@noble/hashes/ripemd160.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/ripemd160.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4812,9 +4812,9 @@
     }
   });
 
-  // node_modules/@noble/hashes/sha1.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/sha1.js
   var require_sha1 = __commonJS({
-    "node_modules/@noble/hashes/sha1.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/sha1.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -4827,7 +4827,7 @@
     }
   });
 
-  // node_modules/@noble/hashes/esm/sha256.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha256.js
   var sha256_exports = {};
   __export(sha256_exports, {
     SHA224: () => SHA2242,
@@ -4837,7 +4837,7 @@
   });
   var SHA2562, sha2562, SHA2242, sha2242;
   var init_sha256 = __esm({
-    "node_modules/@noble/hashes/esm/sha256.js"() {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha256.js"() {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -4849,9 +4849,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/crypto.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/crypto.js
   var require_crypto2 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/crypto.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/crypto.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -5499,9 +5499,9 @@
     }
   });
 
-  // node_modules/base-x/src/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/base-x/src/index.js
   var require_src = __commonJS({
-    "node_modules/base-x/src/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/base-x/src/index.js"(exports7, module) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -5638,9 +5638,9 @@
     }
   });
 
-  // node_modules/bs58/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58/index.js
   var require_bs58 = __commonJS({
-    "node_modules/bs58/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58/index.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -5650,9 +5650,9 @@
     }
   });
 
-  // node_modules/bs58check/base.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58check/base.js
   var require_base = __commonJS({
-    "node_modules/bs58check/base.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58check/base.js"(exports7, module) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -5695,9 +5695,9 @@
     }
   });
 
-  // node_modules/bs58check/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58check/index.js
   var require_bs58check = __commonJS({
-    "node_modules/bs58check/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bs58check/index.js"(exports7, module) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -5711,9 +5711,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2pkh.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2pkh.js
   var require_p2pkh = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2pkh.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2pkh.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -5842,9 +5842,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2sh.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2sh.js
   var require_p2sh = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2sh.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2sh.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6025,9 +6025,9 @@
     }
   });
 
-  // node_modules/bech32/dist/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bech32/dist/index.js
   var require_dist = __commonJS({
-    "node_modules/bech32/dist/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bech32/dist/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6194,9 +6194,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2wpkh.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2wpkh.js
   var require_p2wpkh = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2wpkh.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2wpkh.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6327,9 +6327,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2wsh.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2wsh.js
   var require_p2wsh = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2wsh.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2wsh.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6511,9 +6511,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/ecc_lib.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/ecc_lib.js
   var require_ecc_lib = __commonJS({
-    "node_modules/bitcoinjs-lib/src/ecc_lib.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/ecc_lib.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6610,9 +6610,9 @@
     }
   });
 
-  // node_modules/safe-buffer/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/safe-buffer/index.js
   var require_safe_buffer = __commonJS({
-    "node_modules/safe-buffer/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/safe-buffer/index.js"(exports7, module) {
       init_dirname();
       init_buffer2();
       init_process2();
@@ -6671,9 +6671,9 @@
     }
   });
 
-  // node_modules/varuint-bitcoin/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/varuint-bitcoin/index.js
   var require_varuint_bitcoin = __commonJS({
-    "node_modules/varuint-bitcoin/index.js"(exports7, module) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/varuint-bitcoin/index.js"(exports7, module) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6737,9 +6737,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/bufferutils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/bufferutils.js
   var require_bufferutils = __commonJS({
-    "node_modules/bitcoinjs-lib/src/bufferutils.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/bufferutils.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6893,9 +6893,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/bip341.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/bip341.js
   var require_bip341 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/bip341.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/bip341.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -6996,9 +6996,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/p2tr.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2tr.js
   var require_p2tr = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/p2tr.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/p2tr.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -7262,9 +7262,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/payments/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/index.js
   var require_payments = __commonJS({
-    "node_modules/bitcoinjs-lib/src/payments/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/payments/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -7330,9 +7330,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/address.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/address.js
   var require_address = __commonJS({
-    "node_modules/bitcoinjs-lib/src/address.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/address.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -7485,9 +7485,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/merkle.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/merkle.js
   var require_merkle = __commonJS({
-    "node_modules/bitcoinjs-lib/src/merkle.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/merkle.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -7518,9 +7518,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/transaction.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/transaction.js
   var require_transaction = __commonJS({
-    "node_modules/bitcoinjs-lib/src/transaction.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/transaction.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8005,9 +8005,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/block.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/block.js
   var require_block = __commonJS({
-    "node_modules/bitcoinjs-lib/src/block.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/block.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8219,9 +8219,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/typeFields.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/typeFields.js
   var require_typeFields = __commonJS({
-    "node_modules/bip174/src/lib/typeFields.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/typeFields.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8290,9 +8290,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/global/globalXpub.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/global/globalXpub.js
   var require_globalXpub = __commonJS({
-    "node_modules/bip174/src/lib/converter/global/globalXpub.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/global/globalXpub.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8369,9 +8369,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/global/unsignedTx.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/global/unsignedTx.js
   var require_unsignedTx = __commonJS({
-    "node_modules/bip174/src/lib/converter/global/unsignedTx.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/global/unsignedTx.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8388,9 +8388,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/finalScriptSig.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/finalScriptSig.js
   var require_finalScriptSig = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/finalScriptSig.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/finalScriptSig.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8426,9 +8426,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/finalScriptWitness.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/finalScriptWitness.js
   var require_finalScriptWitness = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/finalScriptWitness.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/finalScriptWitness.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8464,9 +8464,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/nonWitnessUtxo.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/nonWitnessUtxo.js
   var require_nonWitnessUtxo = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/nonWitnessUtxo.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/nonWitnessUtxo.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8501,9 +8501,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/partialSig.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/partialSig.js
   var require_partialSig = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/partialSig.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/partialSig.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8564,9 +8564,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/porCommitment.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/porCommitment.js
   var require_porCommitment = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/porCommitment.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/porCommitment.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8602,9 +8602,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/sighashType.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/sighashType.js
   var require_sighashType = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/sighashType.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/sighashType.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8642,9 +8642,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/tapKeySig.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapKeySig.js
   var require_tapKeySig = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/tapKeySig.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapKeySig.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8682,9 +8682,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/tapLeafScript.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapLeafScript.js
   var require_tapLeafScript = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/tapLeafScript.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapLeafScript.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8737,9 +8737,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/tapMerkleRoot.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapMerkleRoot.js
   var require_tapMerkleRoot = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/tapMerkleRoot.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapMerkleRoot.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8775,9 +8775,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/tapScriptSig.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapScriptSig.js
   var require_tapScriptSig = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/tapScriptSig.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/tapScriptSig.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8834,9 +8834,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/varint.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/varint.js
   var require_varint = __commonJS({
-    "node_modules/bip174/src/lib/converter/varint.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/varint.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8905,9 +8905,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/tools.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/tools.js
   var require_tools = __commonJS({
-    "node_modules/bip174/src/lib/converter/tools.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/tools.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -8976,9 +8976,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/input/witnessUtxo.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/witnessUtxo.js
   var require_witnessUtxo = __commonJS({
-    "node_modules/bip174/src/lib/converter/input/witnessUtxo.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/input/witnessUtxo.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9032,9 +9032,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/output/tapTree.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/output/tapTree.js
   var require_tapTree = __commonJS({
-    "node_modules/bip174/src/lib/converter/output/tapTree.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/output/tapTree.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9094,9 +9094,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/bip32Derivation.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/bip32Derivation.js
   var require_bip32Derivation = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/bip32Derivation.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/bip32Derivation.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9176,9 +9176,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/checkPubkey.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/checkPubkey.js
   var require_checkPubkey = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/checkPubkey.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/checkPubkey.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9203,9 +9203,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/redeemScript.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/redeemScript.js
   var require_redeemScript = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/redeemScript.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/redeemScript.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9246,9 +9246,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/tapBip32Derivation.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/tapBip32Derivation.js
   var require_tapBip32Derivation = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/tapBip32Derivation.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/tapBip32Derivation.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9298,9 +9298,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/tapInternalKey.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/tapInternalKey.js
   var require_tapInternalKey = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/tapInternalKey.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/tapInternalKey.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9343,9 +9343,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/shared/witnessScript.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/witnessScript.js
   var require_witnessScript = __commonJS({
-    "node_modules/bip174/src/lib/converter/shared/witnessScript.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/shared/witnessScript.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9386,9 +9386,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/converter/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/index.js
   var require_converter = __commonJS({
-    "node_modules/bip174/src/lib/converter/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/converter/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9480,9 +9480,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/parser/fromBuffer.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/fromBuffer.js
   var require_fromBuffer = __commonJS({
-    "node_modules/bip174/src/lib/parser/fromBuffer.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/fromBuffer.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9865,9 +9865,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/parser/toBuffer.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/toBuffer.js
   var require_toBuffer = __commonJS({
-    "node_modules/bip174/src/lib/parser/toBuffer.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/toBuffer.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9928,9 +9928,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/parser/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/index.js
   var require_parser = __commonJS({
-    "node_modules/bip174/src/lib/parser/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/parser/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -9944,9 +9944,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/combiner/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/combiner/index.js
   var require_combiner = __commonJS({
-    "node_modules/bip174/src/lib/combiner/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/combiner/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -10033,9 +10033,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/utils.js
   var require_utils2 = __commonJS({
-    "node_modules/bip174/src/lib/utils.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/utils.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -10168,9 +10168,9 @@
     }
   });
 
-  // node_modules/bip174/src/lib/psbt.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/psbt.js
   var require_psbt = __commonJS({
-    "node_modules/bip174/src/lib/psbt.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bip174/src/lib/psbt.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -10320,9 +10320,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/psbt/psbtutils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt/psbtutils.js
   var require_psbtutils = __commonJS({
-    "node_modules/bitcoinjs-lib/src/psbt/psbtutils.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt/psbtutils.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -10437,9 +10437,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/psbt/bip371.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt/bip371.js
   var require_bip371 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/psbt/bip371.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt/bip371.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -10708,9 +10708,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/psbt.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt.js
   var require_psbt2 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/psbt.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/psbt.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -12198,9 +12198,9 @@
     }
   });
 
-  // node_modules/bitcoinjs-lib/src/index.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/index.js
   var require_src2 = __commonJS({
-    "node_modules/bitcoinjs-lib/src/index.js"(exports7) {
+    "../../../professional-hardware-verification/Professional/browser-integration/node_modules/bitcoinjs-lib/src/index.js"(exports7) {
       "use strict";
       init_dirname();
       init_buffer2();
@@ -12260,27 +12260,65 @@
   init_buffer2();
   init_process2();
 
+  // ../network-profiles.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var profile = (id, genesis, bitcoinNetwork, accountPaths) => Object.freeze({
+    id,
+    genesis,
+    bitcoinNetwork,
+    accountPaths: Object.freeze(accountPaths)
+  });
+  var NETWORK_PROFILES = Object.freeze({
+    regtest: profile("regtest", "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", "regtest", ["m/84'/0'/0'", "m/84'/1'/0'"]),
+    mainnet: profile("mainnet", "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f", "bitcoin", ["m/84'/0'/0'"])
+  });
+  var ACTIVE_NETWORK_PROFILE = NETWORK_PROFILES.regtest;
+  var ACTIVE_NETWORK = ACTIVE_NETWORK_PROFILE.id;
+  var ACTIVE_GENESIS = ACTIVE_NETWORK_PROFILE.genesis;
+  function networkProfile(id) {
+    if (!Object.hasOwn(NETWORK_PROFILES, id)) throw Error("Unsupported Bitcoin network");
+    return NETWORK_PROFILES[id];
+  }
+  function known(profile2) {
+    if (!profile2 || networkProfile(profile2.id) !== profile2) throw Error("Untrusted Bitcoin network profile");
+    return profile2;
+  }
+  function assertNetworkIdentity(record, profile2 = ACTIVE_NETWORK_PROFILE, { requireGenesis = true } = {}) {
+    known(profile2);
+    if (!record || typeof record !== "object" || Array.isArray(record) || record.network !== profile2.id || (requireGenesis || profile2.id !== "regtest") && record.genesis !== profile2.genesis || record.genesis !== void 0 && record.genesis !== profile2.genesis) throw Error("Bitcoin network/genesis mismatch");
+    return profile2;
+  }
+  function assertRecordNetwork(record, { legacyRegtest = false } = {}) {
+    if (legacyRegtest && record && typeof record === "object" && !Array.isArray(record) && record.network === void 0 && record.genesis === void 0 && ACTIVE_NETWORK === "regtest") return ACTIVE_NETWORK_PROFILE;
+    return assertNetworkIdentity(record, ACTIVE_NETWORK_PROFILE, { requireGenesis: !(legacyRegtest && ACTIVE_NETWORK === "regtest") });
+  }
+  function activeBitcoinNetwork(bitcoin7) {
+    return bitcoin7.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
+  }
+
   // ../recovery-proof/public-discovery.mjs
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@jspm/core/nodelibs/browser/assert/strict.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert/strict.js
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@jspm/core/nodelibs/browser/assert.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert.js
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@jspm/core/nodelibs/browser/util.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/util.js
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@jspm/core/nodelibs/browser/chunk-DtcTpLWz.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/chunk-DtcTpLWz.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -13048,7 +13086,7 @@
     return exports3;
   }
 
-  // node_modules/@jspm/core/nodelibs/browser/chunk-CkFCi-G1.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/chunk-CkFCi-G1.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -13086,7 +13124,7 @@
     return exports4;
   }
 
-  // node_modules/@jspm/core/nodelibs/browser/chunk-DEMDiNwt.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/chunk-DEMDiNwt.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -13372,7 +13410,7 @@
     setSourceMapsEnabled
   };
 
-  // node_modules/@jspm/core/nodelibs/browser/util.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/util.js
   var exports$c2 = {};
   var _dewExec$b2 = false;
   function dew$b2() {
@@ -14586,7 +14624,7 @@
   var TextEncoder2 = exports5.TextEncoder = globalThis.TextEncoder;
   var TextDecoder2 = exports5.TextDecoder = globalThis.TextDecoder;
 
-  // node_modules/@jspm/core/nodelibs/browser/assert.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert.js
   var exports$i2 = {};
   var _dewExec$h2 = false;
   function dew$h2() {
@@ -16795,7 +16833,7 @@
   var strictEqual = exports6.strictEqual;
   var throws = exports6.throws;
 
-  // node_modules/@jspm/core/nodelibs/browser/assert/strict.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert/strict.js
   var {
     fail: fail2,
     AssertionError: AssertionError2,
@@ -16818,7 +16856,7 @@
     CallTracker
   } = strict;
 
-  // node_modules/@noble/hashes/esm/hmac.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/hmac.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -16890,7 +16928,7 @@
   var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
   hmac.create = (hash, key) => new HMAC(hash, key);
 
-  // node_modules/@noble/hashes/esm/sha512.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha512.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -16901,24 +16939,24 @@
   var import_bitcoinjs_lib6 = __toESM(require_src2(), 1);
   var import_bs58check2 = __toESM(require_bs58check(), 1);
 
-  // node_modules/@noble/curves/esm/secp256k1.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/secp256k1.js
   init_dirname();
   init_buffer2();
   init_process2();
   init_sha2();
 
-  // node_modules/@noble/curves/esm/_shortw_utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/_shortw_utils.js
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@noble/curves/esm/abstract/weierstrass.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/abstract/weierstrass.js
   init_dirname();
   init_buffer2();
   init_process2();
   init_utils();
 
-  // node_modules/@noble/curves/esm/utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/utils.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -17076,12 +17114,12 @@
     };
   }
 
-  // node_modules/@noble/curves/esm/abstract/curve.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/abstract/curve.js
   init_dirname();
   init_buffer2();
   init_process2();
 
-  // node_modules/@noble/curves/esm/abstract/modular.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/abstract/modular.js
   init_dirname();
   init_buffer2();
   init_process2();
@@ -17429,7 +17467,7 @@
     return isLE ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
   }
 
-  // node_modules/@noble/curves/esm/abstract/curve.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/abstract/curve.js
   var _0n3 = BigInt(0);
   var _1n3 = BigInt(1);
   function negateCt(condition, item) {
@@ -17707,7 +17745,7 @@
     return { CURVE, Fp, Fn };
   }
 
-  // node_modules/@noble/curves/esm/abstract/weierstrass.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/abstract/weierstrass.js
   var divNearest = (num, den) => (num + (num >= 0 ? den : -den) / _2n2) / den;
   function _splitEndoScalar(k, basis, n) {
     const [[a1, b1], [a2, b2]] = basis;
@@ -18721,13 +18759,13 @@
     return _ecdsa_new_output_to_legacy(c, signs);
   }
 
-  // node_modules/@noble/curves/esm/_shortw_utils.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/_shortw_utils.js
   function createCurve(curveDef, defHash) {
     const create = (hash) => weierstrass({ ...curveDef, hash });
     return { ...create(defHash), create };
   }
 
-  // node_modules/@noble/curves/esm/secp256k1.js
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/secp256k1.js
   var secp256k1_CURVE = {
     p: BigInt("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f"),
     n: BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141"),
@@ -18797,8 +18835,8 @@
   init_process2();
   var CREATOR_SERVICE_POLICY = Object.freeze({
     approved: true,
-    network: "regtest",
-    genesis: "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
+    network: NETWORK_PROFILES.regtest.id,
+    genesis: NETWORK_PROFILES.regtest.genesis,
     id: "OWNER_APPROVED_TEF_DISPOSABLE_REGTEST_SERVICE_V1",
     key: Object.freeze({ masterFingerprintHex: "e29ac13c", path: "m/84'/0'/0'/0/2", publicKeyHex: "03a82a699f1554465b9994bc60e6779a0433d2476ba894995b29032c6ebcde4057" })
   });
@@ -18810,7 +18848,7 @@
   init_buffer();
   var import_bitcoinjs_lib = __toESM(require_src2(), 1);
   var import_bs58check = __toESM(require_bs58check(), 1);
-  var RECOVERY_PROFILE = Object.freeze({ id: "professional-public-date-discovery-v1", accountPath: "m/84'/0'/0'", accountPaths: Object.freeze(["m/84'/0'/0'", "m/84'/1'/0'"]), firstDate: "1985-11-06", lastDate: "2105-12-31", maxReleases: 24, minDiscoveryIndex: 1, maxDiscoveryIndex: 20, discoveryValueSats: 546 });
+  var RECOVERY_PROFILE = Object.freeze({ id: "professional-public-date-discovery-v1", accountPath: "m/84'/0'/0'", accountPaths: ACTIVE_NETWORK_PROFILE.accountPaths, firstDate: "1985-11-06", lastDate: "2105-12-31", maxReleases: 24, minDiscoveryIndex: 1, maxDiscoveryIndex: 20, discoveryValueSats: 546 });
 
   // ../lifecycle/public-model.mjs
   init_buffer();
@@ -18846,10 +18884,10 @@
   var import_bitcoinjs_lib4 = __toESM(require_src2(), 1);
 
   // ../lifecycle/public-model.mjs
-  var network = import_bitcoinjs_lib5.default.networks.regtest;
+  var network = activeBitcoinNetwork(import_bitcoinjs_lib5.default);
 
   // ../recovery-proof/public-discovery.mjs
-  var PROFILE = Object.freeze({ accountPath: "m/84'/0'/0'", accountPaths: Object.freeze(["m/84'/0'/0'", "m/84'/1'/0'"]), firstDate: "1985-11-06", lastDate: "2105-12-31", keyCount: 24 });
+  var PROFILE = Object.freeze({ accountPath: "m/84'/0'/0'", accountPaths: ACTIVE_NETWORK_PROFILE.accountPaths, firstDate: "1985-11-06", lastDate: "2105-12-31", keyCount: 24 });
   function publicChildren({ accountXpub, masterFingerprintHex, accountPath, discoveryIndex = 0 }) {
     strict.ok(PROFILE.accountPaths.includes(accountPath), "Unsupported recovery profile");
     strict.ok(Number.isInteger(discoveryIndex) && discoveryIndex >= 0 && discoveryIndex <= 20, "Discovery index outside proof range");
@@ -18878,7 +18916,9 @@
       discovery: key(derive(derive(account, 0), discoveryIndex === 0 ? 0 : discoveryIndex + 2), `${accountPath}/0/${discoveryIndex === 0 ? 0 : discoveryIndex + 2}`)
     };
   }
-  function matchPublicOutputs({ publicAccount, publicOutpoints }) {
+  function matchPublicOutputs({ publicAccount, publicOutpoints, ...context }) {
+    assertRecordNetwork(context, { legacyRegtest: true });
+    publicOutpoints?.forEach((u) => assertRecordNetwork(u, { legacyRegtest: true }));
     strict.ok(Array.isArray(publicOutpoints) && publicOutpoints.length <= 1e4, "Candidate outputs exceed proof bounds");
     const keys = publicChildren(publicAccount), byScript = /* @__PURE__ */ new Map();
     for (const u of publicOutpoints) {
@@ -18918,6 +18958,7 @@
   // ../beneficiary-discovery.worker.mjs
   self.onmessage = (e) => {
     try {
+      assertNetworkIdentity(e.data);
       self.postMessage({ result: matchPublicOutputs(e.data) });
     } catch (error) {
       self.postMessage({ error: error.message });

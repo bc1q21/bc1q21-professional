@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK_PROFILE,assertNetworkIdentity,assertRecordNetwork} from '../network-profiles.mjs';
 // ISOLATED REGTEST PROOF. Public data only; no I/O, coordinator, secrets or storage.
 // The caller supplies a COMPLETE independent script -> UTXO index. An address
 // history endpoint for an unrelated creator is not such an index.
@@ -9,7 +10,7 @@ import bs58check from 'bs58check';
 import {secp256k1} from '@noble/curves/secp256k1';
 import {retailDateToCltvTimestamp} from '../retail-calendar-cltv.mjs';
 import {network,GENESIS,prepareRecoveredClaim} from '../lifecycle/public-model.mjs';
-export const PROFILE=Object.freeze({accountPath:"m/84'/0'/0'",accountPaths:Object.freeze(["m/84'/0'/0'","m/84'/1'/0'"]),firstDate:'1985-11-06',lastDate:'2105-12-31',keyCount:24});
+export const PROFILE=Object.freeze({accountPath:"m/84'/0'/0'",accountPaths:ACTIVE_NETWORK_PROFILE.accountPaths,firstDate:'1985-11-06',lastDate:'2105-12-31',keyCount:24});
 export function publicChildren({accountXpub,masterFingerprintHex,accountPath,discoveryIndex=0}){
  assert.ok(PROFILE.accountPaths.includes(accountPath),'Unsupported recovery profile');
  assert.ok(Number.isInteger(discoveryIndex)&&discoveryIndex>=0&&discoveryIndex<=20,'Discovery index outside proof range');
@@ -33,12 +34,14 @@ export function publicChildren({accountXpub,masterFingerprintHex,accountPath,dis
   discovery:key(derive(derive(account,0),discoveryIndex===0?0:discoveryIndex+2),`${accountPath}/0/${discoveryIndex===0?0:discoveryIndex+2}`)};
 }
 export function discover({publicAccount,chainFixture}){
- assert.equal(chainFixture.network,'regtest');assert.equal(chainFixture.genesis,GENESIS);
+ assertNetworkIdentity(chainFixture);
  assert.equal(chainFixture.completeScriptIndex,true,'Complete independent chain index required; creator address history is insufficient');
  return matchPublicOutputs({publicAccount,publicOutpoints:chainFixture.utxos});
 }
 // Match only supplied candidate transaction outputs. No claim of global coverage.
-export function matchPublicOutputs({publicAccount,publicOutpoints}){
+export function matchPublicOutputs({publicAccount,publicOutpoints,...context}){
+ assertRecordNetwork(context,{legacyRegtest:true});
+ publicOutpoints?.forEach(u=>assertRecordNetwork(u,{legacyRegtest:true}));
  assert.ok(Array.isArray(publicOutpoints)&&publicOutpoints.length<=10000,'Candidate outputs exceed proof bounds');
  const keys=publicChildren(publicAccount),byScript=new Map();
  for(const u of publicOutpoints){

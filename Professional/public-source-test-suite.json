@@ -82,6 +82,7 @@
     "Professional/local-regtest-readonly-transport.test.mjs",
     "Professional/locally-verified-beneficiary-review.test.mjs",
     "Professional/mature-gift-approval-review.test.mjs",
+    "Professional/network-profiles.test.mjs",
     "Professional/offline-retail-date-decrypt.check.mjs",
     "Professional/one-gift-core-utxo-continuity.check.mjs",
     "Professional/one-gift-integrated-funding.check.mjs",

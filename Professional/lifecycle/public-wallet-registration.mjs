@@ -1,3 +1,4 @@
+import {assertRecordNetwork} from '../network-profiles.mjs';
 // Public-only registration verifier shared by browser and lab coordinator.
 import assert from 'node:assert/strict';
 import {secp256k1} from '@noble/curves/secp256k1';
@@ -6,6 +7,7 @@ import {verifyFundedJadeRegistration} from './jade-funded-registration.mjs';
 import {verifyJadeRegistration} from './jade-registration.mjs';
 import {verifyPriorJadePossession} from './prior-jade-possession.mjs';
 export function verifyWalletRegistration(registration,independentWalletDigest){
+ assertRecordNetwork(registration,{legacyRegtest:true});
  const wallet=publicWallet(registration.wallet),hash=digest(wallet);
  assert.equal(hash,independentWalletDigest,'Public wallet fingerprint must be independently pinned');
  assert.equal(registration.walletDigest,hash);

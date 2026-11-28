@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
 import {cameraOwnership} from './camera-ownership.mjs';
 import {transactionNetwork} from './browser-transaction-network.mjs';
 import {discoverBeneficiary,verifyBeneficiaryReleases,prepareBeneficiaryClaim} from './beneficiary-browser-engine.mjs';
@@ -72,5 +73,5 @@ $('beneficiary-scan-return').onclick=()=>{try{exactClaim();if(signed)throw Error
 $('beneficiary-signed-file').onchange=async()=>{const f=$('beneficiary-signed-file').files[0];if(!f||f.size>500000)return status('Invalid signed return');await returned(new Uint8Array(await f.arrayBuffer()));};
 $('beneficiary-submit').onclick=()=>task(async()=>{if(!signed||!confirm('Send this exact verified claim to the selected regtest service?'))return;$('beneficiary-submit').disabled=true;E.finalizeRecoveredClaim(prepared,signed.signedPsbtBase64);const r=await net().submit({raw:signed.rawTransactionHex,state:submission,revalidate:()=>prepareBeneficiaryClaim({releases:prepared.releases,account,network:net(),engine:E})});status(r.state+' · '+r.txid);});
 $('beneficiary-refresh').onclick=()=>task(async()=>{const r=await net().observe(signed.rawTransactionHex);status(r.state+' · '+(r.confirmations??0)+' confirmations · '+r.txid);});
-$('beneficiary-save').onclick=()=>{const blob=new Blob([JSON.stringify({format:'professional-customer-held-signed-claim-v1',network:'regtest',prepared,signed})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='verified-regtest-claim.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('beneficiary-save').onclick=()=>{const blob=new Blob([JSON.stringify({format:'professional-customer-held-signed-claim-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,prepared,signed})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='verified-regtest-claim.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('pagehide',()=>{cameras.stop();worker?.terminate();clearInterval(animation);account=null;prepared=null;signed=null;});
