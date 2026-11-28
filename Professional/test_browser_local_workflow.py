@@ -16,7 +16,8 @@ class BrowserLocalWorkflowTests(unittest.TestCase):
   self.context=self.browser.new_context();self.page=self.context.new_page();self.errors=[];self.unexpected=[]
   self.page.on('pageerror',lambda e:self.errors.append(str(e)))
   def local_only(route):
-   if route.request.url.startswith((self.base+'/','chrome://','chrome-extension://')):route.continue_()
+   if route.request.url=='https://api.coinbase.com/v2/exchange-rates?currency=BTC':route.fulfill(status=200,content_type='application/json',body='''{"data":{"currency":"BTC","rates":{"USD":"80000"}}}''')
+   elif route.request.url.startswith((self.base+'/','chrome://','chrome-extension://')):route.continue_()
    else:self.unexpected.append(route.request.url);route.abort()
   self.page.route('**/*',local_only)
  def tearDown(self):
@@ -48,4 +49,26 @@ class BrowserLocalWorkflowTests(unittest.TestCase):
   self.assertTrue(self.page.locator('#beneficiary-submit').is_disabled());self.assertEqual(self.page.locator('#giftScheduleRows tr').count(),0)
   self.page.locator('#beneficiary-account-stop').click();self.page.locator('#beneficiary-stop-return').click()
   self.assertIn('No wallet connected',self.page.locator('#beneficiary-account-status').inner_text());self.assert_no_web_storage()
+ def test_fresh_price_usd_conversion_is_exact_and_reviewed_sats_do_not_reprice(self):
+  self.page.clock.install()
+  f=self.planner();f.wait_for_function("document.querySelector('#price-status').textContent.includes('Fresh retrieved')");f.locator('#disclaimer-acceptance').check();f.locator('#plan-next').click()
+  f.locator('#unit-usd').click();f.locator('#usd').fill('80.0016');f.locator('#plan-next').click();f.locator('[data-gift=one]').click();f.locator('#plan-next').click();f.locator('#start').fill('2030-01-02');review_schedule(f)
+  self.assertEqual(f.locator('#schedule-rows tr td:nth-child(4)').all_text_contents(),['100,002'])
+  # Reviewed conversions are fixed satoshi decisions, not a standing USD order.
+  self.page.clock.fast_forward(310000)
+  self.assertIn('unavailable',f.locator('#review-price-status').inner_text());self.assertTrue(f.locator('#review-price-status').is_visible());self.assertIn('Reviewed conversion snapshot',f.locator('#review-price-status').inner_text())
+  f.locator('#schedule-next').click();f.locator('#approve').click();f.wait_for_url('**/funding-workspace.html')
+  plan=self.page.evaluate("JSON.parse(window.bc1q21CreatorSession.values.get('bc1q21-professional-approved-plan-preview'))")
+  self.assertEqual(plan['totalSats'],100002);self.assert_no_web_storage()
+ def test_unavailable_price_keeps_btc_planning_and_blocks_new_usd_conversion(self):
+  self.page.route('https://api.coinbase.com/v2/exchange-rates?currency=BTC',lambda r:r.fulfill(status=503,body='unavailable'))
+  f=self.planner();f.locator('#disclaimer-acceptance').check();f.locator('#plan-next').click();f.locator('#unit-usd').click()
+  self.assertIn('fresh BTC/USD',f.locator('#status').inner_text());self.assertTrue(f.locator('#btc').is_visible())
+  self.assertTrue(prepare_plan(f));review_schedule(f);self.assertTrue(f.locator('#schedule-review').is_visible());self.assertIn('unavailable',f.locator('#schedule-usd').inner_text());self.assert_no_web_storage()
+ def test_stale_price_is_labelled_and_automatic_refresh_failure_never_invents_a_price(self):
+  self.page.clock.install();f=self.planner();f.wait_for_function("document.querySelector('#price-status').textContent.includes('Fresh retrieved')")
+  self.page.route('https://api.coinbase.com/v2/exchange-rates?currency=BTC',lambda r:r.fulfill(status=429,body='limited'))
+  self.page.clock.fast_forward(21000);f.wait_for_function("document.querySelector('#price-status').textContent.includes('Stale BTC/USD')")
+  f.locator('#disclaimer-acceptance').check();f.locator('#plan-next').click();f.locator('#unit-usd').click()
+  self.assertTrue(f.locator('#btc').is_visible());self.assertIn('fresh BTC/USD',f.locator('#status').inner_text());self.assert_no_web_storage()
 if __name__=='__main__':unittest.main()

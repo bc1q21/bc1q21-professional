@@ -1,3 +1,4 @@
+import {feeDecision} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertRecordNetwork} from './network-profiles.mjs';
 // Public data and temporary memory only. Independent regtest service selected by user.
 export async function verifyBeneficiaryReleases({releases,account,network,engine}){
@@ -38,10 +39,14 @@ export async function discoverBeneficiary({account,network,engine,match,onProgre
  if((await network.tip()).hash!==tip.hash)throw Error('Chain changed; repeat discovery');
  return verifyBeneficiaryReleases({releases:result.releases,account,network,engine});
 }
-export async function prepareBeneficiaryClaim({releases,account,network,engine}){
+export async function prepareBeneficiaryClaim({releases,account,network,engine,reviewedRate,onFee=()=>{}}){
  if(!releases.length)throw Error('Select a release');const fresh=await verifyBeneficiaryReleases({releases,account,network,engine});
  if(fresh.some(r=>!r.unspent||!r.mature))throw Error('Selected releases are spent or immature');
  if(new Set(fresh.map(r=>r.txid)).size!==1)throw Error('Select releases from one gift transaction at a time');
+ let rate=reviewedRate,feeStatus='reviewed-fixed';
+ if(rate===undefined){if(typeof network.estimateFees==='function'){const decision=feeDecision(await network.estimateFees(),{source:network.url});rate=decision.rate;feeStatus=decision.status;}else if(ACTIVE_NETWORK==='regtest'){rate=2;feeStatus='regtest-fallback';}else throw Error('Fee service required');}
+ if(!Number.isSafeInteger(rate)||rate<1||rate>1000)throw Error('Invalid reviewed fee rate');
+ onFee({status:feeStatus,rate});
  const keys=engine.deriveRecoveryPublicKeys(account,1);
- return engine.prepareRecoveredClaim({creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination)});
+ return engine.prepareRecoveredClaim({creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination),rate});
 }

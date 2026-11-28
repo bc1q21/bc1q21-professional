@@ -1,3 +1,4 @@
+import {reviewedFeeContext} from './bitcoin-fees.mjs';
 import {engine,plan,guard,brand,rows} from './creator-browser-common.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();let timer=null,camera=null,active=null,busy=false,pendingReturn=null,done=false;
@@ -7,8 +8,8 @@ function stopCamera(message){camera?.stop();$('stop').disabled=true;if(message)$
 async function fresh(request){
  check();E.verifyJadeRequest(request,request.requestDigest);
  const r=w.registration,previous=w.funding;if(!r||!previous||E.canonical(r.wallet)!==E.canonical(request.wallet))throw Error('Funding or wallet identity context changed');
- const funding=await inspectIndependentFunding({url:previous.url,wallet:r.wallet,outpoints:request.intent.inputs.map(i=>({txid:i.txid,vout:i.vout})),engine:E,applicationOrigin:location.origin});check();
- const rebuilt=E.prepareBetaCreation({plan:plan(),wallet:r.wallet,utxos:funding.utxos,feeEstimate:funding.feeEstimate,discovery:r.discovery});
+ const funding=await inspectIndependentFunding({url:previous.url,wallet:r.wallet,outpoints:request.intent.inputs.map(i=>({txid:i.txid,vout:i.vout})),engine:E,applicationOrigin:location.origin,includeFees:false});check();
+ const rebuilt=E.prepareBetaCreation({plan:plan(),wallet:r.wallet,utxos:funding.utxos,...reviewedFeeContext(request),discovery:r.discovery});
  if(rebuilt.unsigned.unsignedPsbtBase64!==request.unsigned.unsignedPsbtBase64)throw Error('Funding or fees changed. Return to Add Funds and review again.');
 }
 try{

@@ -80,11 +80,11 @@ test('planner resource/import graph resolves under Professional without wallet m
   }
  }
  visit(new URL('./retail-mirror/index.html',import.meta.url));
- assert.equal(seen.size,15);
+ assert.equal(seen.size,16);
  assert.ok(seen.has(new URL('./creator-memory.js',root).href));
  assert.ok(seen.has(new URL('./browser-integration/creator-browser.bundle.js',root).href));
  assert.ok(seen.has(new URL('./planner-amounts.mjs',root).href));
  const html=readFileSync(new URL('./retail-mirror/index.html',import.meta.url),'utf8');
- assert.match(html,/connect-src 'self';/);assert.match(html,/frame-src 'self' blob:/);assert.doesNotMatch(html,/connect-src[^;]*(?:https:|\*)/);assert.match(html,/form-action 'none'/);
+ assert.match(html,/connect-src 'self' https:\/\/api\.coinbase\.com\/v2\/exchange-rates;/);assert.match(html,/frame-src 'self' blob:/);assert.doesNotMatch(html,/connect-src[^;]*(?:https:\s|\*)/);assert.match(html,/form-action 'none'/);
  assert.doesNotMatch(html,/<iframe|<base|type="password"/);
 });
