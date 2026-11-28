@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,activeBitcoinNetwork,assertNetworkIdentity,assertRecordNetwork,assertAccountPath} from '../network-profiles.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
 import {discoveryForPlan,validateDiscoveryIntent} from '../independent-recovery-profile.mjs';
 // Public-only, regtest-only lifecycle model. No key derivation or signing.
@@ -11,8 +12,8 @@ import {snapshotFundedDistributionIntent} from '../funded-distribution-intent.mj
 import {buildUnsignedFundedDistributionPsbt} from '../unsigned-funded-distribution-psbt.mjs';
 import {verifyGiftCltvOutputs} from '../verify-gift-cltv-outputs.mjs';
 import {finalizeVerifiedCreatorRegtestTransaction} from '../verify-signed-funded-distribution.mjs';
-export const GENESIS='0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206';
-export const network=bitcoin.networks.regtest;
+export const GENESIS=ACTIVE_GENESIS;
+export const network=activeBitcoinNetwork(bitcoin);
 const equal=(a,b)=>Buffer.from(a).equals(Buffer.from(b));
 export function canonical(value){
  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
@@ -30,7 +31,7 @@ export function coreSats(btc){
 const hex=(s,n)=>typeof s==='string'&&new RegExp(`^[0-9a-f]{${n*2}}$`).test(s);
 export function publicWallet(wallet){
  assert.deepEqual(Object.keys(wallet).sort(),['change','creator','format','genesis','network','recipient','service'].sort(),'Unexpected wallet fields');
- assert.equal(wallet.format,'professional-regtest-public-wallet-v1');assert.equal(wallet.network,'regtest');assert.equal(wallet.genesis,GENESIS);
+ assert.equal(wallet.format,'professional-regtest-public-wallet-v1');assertNetworkIdentity(wallet);
  assert.ok(Array.isArray(wallet.recipient)&&wallet.recipient.length>=1&&wallet.recipient.length<=24);
  const keys=[wallet.creator,wallet.change,wallet.service,...wallet.recipient];
  const seen=new Set();
@@ -41,6 +42,7 @@ export function publicWallet(wallet){
   assert.ok(!seen.has(k.publicKeyHex),'Wallet roles and release keys must be distinct');seen.add(k.publicKeyHex);
  }
  const origin=k=>k.path.split('/').slice(0,4).join('/');
+ keys.forEach(k=>assertAccountPath(origin(k)));
  assert.equal(origin(wallet.creator),origin(wallet.change),'Mixed account origins prohibited within creator/change roles');
  assert.equal(wallet.creator.masterFingerprintHex,wallet.change.masterFingerprintHex,'Creator/change wallet fingerprints differ');
  assert.equal(new Set(wallet.recipient.map(origin)).size,1,'Mixed account origins prohibited within recipient roles');
@@ -49,7 +51,7 @@ export function publicWallet(wallet){
  // key. Do not reinterpret the service key as belonging to the customer account.
  if(new Set(keys.map(origin)).size>1){
   assert.equal(CREATOR_SERVICE_POLICY.approved,true,'Mixed-origin service policy not approved');
-  assert.equal(CREATOR_SERVICE_POLICY.network,'regtest');assert.equal(CREATOR_SERVICE_POLICY.genesis,GENESIS);
+  assertNetworkIdentity(CREATOR_SERVICE_POLICY);
   assert.equal(canonical(wallet.service),canonical(CREATOR_SERVICE_POLICY.key),'Mixed-origin service destination differs from approved build policy');
  }
  return JSON.parse(canonical(wallet));
@@ -123,7 +125,8 @@ export function betaFundingQuote(plan,{rate=2,feeEstimate=null}={}){
   ...(base.estimatedLowPriorityMiningFeeSats===undefined?{}:{estimatedLowPriorityMiningFeeSats:boundedFee(Math.min(base.estimatedMiningFeeSats+discoveryMiningFeeSats,base.estimatedLowPriorityMiningFeeSats+31*feeEstimate.low_priority.sat_vb))}),
   estimatedTotalSats:sum([base.estimatedTotalSats,discoveryValueSats,discoveryMiningFeeSats])};
 }
-export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null}){
+export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null,...context}){
+ assertRecordNetwork(context,{legacyRegtest:true});
  ratePolicy(rate);plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet);
  const gifts=giftScripts(plan,wallet);
  const locator=discovery?discoveryForPlan({plan,wallet,publicAccount:discovery.publicAccount,index:discovery.index}):null;
@@ -147,7 +150,7 @@ export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,disco
   // Explicitly expose any uneconomic remainder as mining fee; never hide it.
   networkFeeSats=boundedFee(total-plan.totalSats-fees.serviceFeeSats-(locator?.valueSats??0));change=0;
  }
- const intent=snapshotFundedDistributionIntent({network:'regtest',plan,utxos,giftOutputs:gifts,
+ const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,plan,utxos,giftOutputs:gifts,
   changeOutput,discovery:locator,serviceFeeOutput:{valueSats:fees.serviceFeeSats,scriptPubKeyHex:keyScript(wallet.service)},networkFeeSats});
  verifyGiftCltvOutputs({intent,plan,recipientPublicKeys:wallet.recipient.map(k=>k.publicKeyHex)});
  const unsigned=buildUnsignedFundedDistributionPsbt(intent,wallet.creator);
@@ -160,21 +163,24 @@ export function prepareBetaCreation(options){
  assert.deepEqual(Object.keys(options.discovery).sort(),['index','publicAccount'],'Exact public discovery options required');
  return prepareCreation(options);
 }
-export function prepareClaim({manifest,releaseNumbers,destinationScriptHex,rate=2}){
+export function prepareClaim({manifest,releaseNumbers,destinationScriptHex,rate=2,...context}){
+ assertRecordNetwork(context,{legacyRegtest:true});
  ratePolicy(rate);validateRecovery(manifest,manifest.digest);
  assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
  assert.ok(Array.isArray(releaseNumbers)&&releaseNumbers.length>=1&&new Set(releaseNumbers).size===releaseNumbers.length,'Duplicate or empty claims');
  const releases=releaseNumbers.map(n=>{assert.ok(Number.isInteger(n)&&n>=1&&n<=manifest.releases.length,'Invalid release number');return manifest.releases[n-1];});
  const built=prepareRecoveredClaim({creatorTxid:manifest.creatorTxid,creatorRawHex:manifest.creatorRawHex,releases,destinationScriptHex,rate});
- const {chainVerified,signingAuthorized,broadcastAuthorized,creatorTxid,...payload}=built;
+ const {network:claimNetwork,genesis:claimGenesis,chainVerified,signingAuthorized,broadcastAuthorized,creatorTxid,...payload}=built;
  return {...payload,kind:'claim',manifest,manifestDigest:manifest.digest,releaseNumbers:[...releaseNumbers]};
 }
 // Shared unsigned construction; no manifest fabrication, authorization, chain
 // observation or signing. Recovery callers must independently establish those.
-export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,rate=2}){
+export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,rate=2,...context}){
+ assertRecordNetwork(context,{legacyRegtest:true});
  ratePolicy(rate);
  assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
  assert.ok(Array.isArray(releases)&&releases.length>=1&&releases.length<=24,'Invalid release count');
+ releases.forEach(r=>assertRecordNetwork(r,{legacyRegtest:true}));
  const creator=bitcoin.Transaction.fromHex(creatorRawHex);assert.equal(creator.getId(),creatorTxid,'Recovery funding TXID mismatch');
  const seen=new Set();
  for(const r of releases){
@@ -200,7 +206,7 @@ export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destin
   nonWitnessUtxo:Buffer.from(creatorRawHex,'hex'),redeemScript:Buffer.from(r.redeemScriptHex,'hex'),
   bip32Derivation:[{pubkey:Buffer.from(r.key.publicKeyHex,'hex'),masterFingerprint:Buffer.from(r.key.masterFingerprintHex,'hex'),path:r.key.path}]});
  psbt.addOutput({script:Buffer.from(destinationScriptHex,'hex'),value:payoutSats});
- return {kind:'recovered-unsigned-claim',unsignedPsbtBase64:psbt.toBase64(),principalSats,payoutSats,feeSats,rate,destinationScriptHex,
+ return {kind:'recovered-unsigned-claim',network:ACTIVE_NETWORK,genesis:GENESIS,unsignedPsbtBase64:psbt.toBase64(),principalSats,payoutSats,feeSats,rate,destinationScriptHex,
   releases,creatorRawHex,creatorTxid,chainVerified:false,signingAuthorized:false,broadcastAuthorized:false};
 }
 export function finalizeRecoveredClaim(request,signedBase64){
@@ -209,6 +215,7 @@ export function finalizeRecoveredClaim(request,signedBase64){
  return finalizePreparedClaim(rebuilt,signedBase64);
 }
 export function finalizeClaim(request,signedBase64){
+ assertRecordNetwork(request,{legacyRegtest:true});
  validateRecovery(request.manifest,request.manifestDigest);
  return finalizePreparedClaim(request,signedBase64);
 }
@@ -265,17 +272,19 @@ function finalizePreparedClaim(request,signedBase64){
  return {txid:raw.getId(),rawTransactionHex:raw.toHex(),vsize:raw.virtualSize(),feeSats:request.feeSats};
 }
 export function finalizeCreation(request,signedBase64){
+ assertRecordNetwork(request,{legacyRegtest:true});
  const result=finalizeVerifiedCreatorRegtestTransaction(request.unsigned,signedBase64);
  const tx=bitcoin.Transaction.fromHex(result.rawTransactionHex);
  assert.ok(request.feeSats>=tx.virtualSize()*request.rate,'Insufficient creator fee');
  return {...result,vsize:tx.virtualSize(),feeSats:request.feeSats};
 }
 export function recoveryManifest(creation,creatorRawHex){
+ assertRecordNetwork(creation,{legacyRegtest:true});
  const tx=bitcoin.Transaction.fromHex(creatorRawHex);
  const unsigned=bitcoin.Psbt.fromBase64(creation.unsigned.unsignedPsbtBase64,{network});
  // Unsigned transaction identity remains equal for native-segwit creator inputs.
  assert.equal(tx.getId(),bitcoin.Transaction.fromBuffer(unsigned.data.globalMap.unsignedTx.toBuffer()).getId());
- const body={format:creation.discovery?'professional-public-recovery-v2':'professional-public-recovery-v1',...(creation.discovery?{discovery:creation.discovery}:{}),network:'regtest',genesis:GENESIS,
+ const body={format:creation.discovery?'professional-public-recovery-v2':'professional-public-recovery-v1',...(creation.discovery?{discovery:creation.discovery}:{}),network:ACTIVE_NETWORK,genesis:GENESIS,
   plan:creation.plan,wallet:creation.wallet,creatorTxid:tx.getId(),creatorRawHex,
   releases:giftScripts(creation.plan,creation.wallet).map((g,vout)=>({...g,vout})),
   ledger:{fundingSats:creation.fundingSats,principalSats:creation.principalSats,
@@ -286,7 +295,7 @@ export function validateRecovery(manifest,independentDigest){
  const {digest:claimed,...body}=manifest;
  const v2=body.format==='professional-public-recovery-v2';
  assert.deepEqual(Object.keys(body).sort(),['format','network','genesis','plan','wallet','creatorTxid','creatorRawHex','releases','ledger',...(v2?['discovery']:[])].sort(),'Unexpected recovery fields');
- assert.ok(v2||body.format==='professional-public-recovery-v1');assert.equal(body.network,'regtest');assert.equal(body.genesis,GENESIS);
+ assert.ok(v2||body.format==='professional-public-recovery-v1');assertNetworkIdentity(body);
  assert.ok(hex(independentDigest,32),'Independent authenticated recovery digest required');
  assert.equal(digest(body),claimed,'Recovery record changed');assert.equal(claimed,independentDigest,'Independent recovery digest mismatch');
  const wallet=publicWallet(body.wallet),plan=validatePublicPlan(body.plan.releases,body.plan.totalSats);

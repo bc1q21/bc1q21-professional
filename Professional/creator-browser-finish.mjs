@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
 import {transactionNetwork} from './browser-transaction-network.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
 import {engine,plan,brand,rows,download} from './creator-browser-common.mjs';
@@ -9,7 +10,7 @@ try{
  $('summary').textContent='SIGNED — NOT BROADCAST. '+p.releases.length+' releases · '+p.totalSats+' sats.';$('verified-transaction').hidden=false;
  $('verified-transaction-details').textContent='Locally verified transaction '+v.receipt.txid+'. Mining '+r.feeSats+' sats; service '+r.serviceFeeSats+' sats; discovery '+r.discovery.valueSats+' sats. No mempool acceptance or confirmation established.';
  $('finish-notice').textContent='SIGNED — NOT BROADCAST. No gift delivery completed.';$('finish-transaction-status').textContent='SIGNED — NOT BROADCAST';$('handoff-stage').textContent='Signature verified locally; recipient delivery pending.';$('next-action').textContent='Save transaction and optional recovery materials before closing. Use the separate send control only after reviewing the transaction.';
- for(const [id,text,value]of [['creator-export-transaction','Save verified signed transaction',{format:'professional-customer-held-signed-transaction-v1',network:'regtest',txid:v.receipt.txid,rawTransactionHex:v.rawTransactionHex,signedPsbtBase64:v.signedPsbtBase64}],['creator-export-recovery','Save optional public recovery record',E.recoveryManifest(r,v.rawTransactionHex)]]){
+ for(const [id,text,value]of [['creator-export-transaction','Save verified signed transaction',{format:'professional-customer-held-signed-transaction-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,txid:v.receipt.txid,rawTransactionHex:v.rawTransactionHex,signedPsbtBase64:v.signedPsbtBase64}],['creator-export-recovery','Save optional public recovery record',E.recoveryManifest(r,v.rawTransactionHex)]]){
   const b=document.createElement('button');b.id=id;b.type='button';b.textContent=text;b.onclick=()=>download(id+'.json',value);$('verified-transaction').append(b);
  }
 

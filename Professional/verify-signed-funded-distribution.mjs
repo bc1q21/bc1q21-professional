@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity,assertAccountPath} from './network-profiles.mjs';
 // bc1q21 Professional — verify Jade's signed creator PSBT against the exact
 // approved unsigned funded distribution. Offline, public-only, regtest only.
 // Requires all inputs signed by the expected Jade funding public key. No broadcast.
@@ -10,13 +11,14 @@ const decode = b64 => {
     !/^[A-Za-z0-9+/]+={0,2}$/.test(b64))fail('Invalid PSBT encoding');
  const raw=Buffer.from(b64,'base64');
  if(raw.toString('base64')!==b64)fail('Noncanonical PSBT');
- try{return bitcoin.Psbt.fromBuffer(raw,{network:bitcoin.networks.regtest})}
+ try{return bitcoin.Psbt.fromBuffer(raw,{network:activeBitcoinNetwork(bitcoin)})}
  catch{fail('Invalid PSBT')}
 };
 const equal=(a,b)=>Buffer.from(a||[]).equals(Buffer.from(b||[]));
 export function verifySignedFundedDistributionPsbt(unsigned, signedBase64) {
+ assertNetworkIdentity(unsigned,undefined,{requireGenesis:false});
  if(unsigned?.format!=='bc1q21-professional-funded-distribution-unsigned-psbt-v1'||
-    unsigned.network!=='regtest'||unsigned.signed!==false||
+    unsigned.network!==ACTIVE_NETWORK||unsigned.signed!==false||
     unsigned.broadcast!==false||unsigned.hardwareSignatureVerified!==false)
     fail('Expected original unsigned regtest creator PSBT');
  const before=decode(unsigned.unsignedPsbtBase64), after=decode(signedBase64);
@@ -55,12 +57,13 @@ export function verifySignedFundedDistributionPsbt(unsigned, signedBase64) {
    if(original.bip32Derivation?.length!==1||returned.bip32Derivation?.length!==1)
      fail('Expected one public Jade derivation per input');
    const a=original.bip32Derivation[0],b=returned.bip32Derivation[0];
+   assertAccountPath(a.path.split('/').slice(0,4).join('/'));
    if(a.path!==b.path||!equal(a.pubkey,b.pubkey)||
       !equal(a.masterFingerprint,b.masterFingerprint))
      fail('Signer derivation changed');
    const signature=returned.partialSig[0];
    if(!equal(signature.pubkey,a.pubkey))fail('Wrong signing key');
-   const expected=bitcoin.payments.p2wpkh({pubkey:a.pubkey,network:bitcoin.networks.regtest}).output;
+   const expected=bitcoin.payments.p2wpkh({pubkey:a.pubkey,network:activeBitcoinNetwork(bitcoin)}).output;
    if(!equal(expected,original.witnessUtxo.script))fail('Input is not the Jade P2WPKH script');
    let decoded;
    try{decoded=bitcoin.script.signature.decode(signature.signature)}
@@ -69,13 +72,13 @@ export function verifySignedFundedDistributionPsbt(unsigned, signedBase64) {
       (returned.sighashType!==undefined && returned.sighashType!==bitcoin.Transaction.SIGHASH_ALL))
      fail('Only SIGHASH_ALL signatures accepted');
    const tx=bitcoin.Transaction.fromBuffer(after.data.globalMap.unsignedTx.toBuffer());
-   const scriptCode=bitcoin.payments.p2pkh({pubkey:a.pubkey,network:bitcoin.networks.regtest}).output;
+   const scriptCode=bitcoin.payments.p2pkh({pubkey:a.pubkey,network:activeBitcoinNetwork(bitcoin)}).output;
    const hash=tx.hashForWitnessV0(i,scriptCode,original.witnessUtxo.value,decoded.hashType);
    if(!secp256k1.verify(decoded.signature,hash,signature.pubkey,{lowS:true}))
      fail('Cryptographic Bitcoin signature verification failed');
  }
  return Object.freeze({format:'bc1q21-professional-creator-signature-verified-v1',
-   network:'regtest',approvedPsbtSha256:digest,
+   network:ACTIVE_NETWORK,approvedPsbtSha256:digest,
    inputSignaturesVerified:before.txInputs.length,
    transactionIntentBound:true,signatureCryptographicallyVerified:true,
    signed:true,broadcast:false});
@@ -105,7 +108,7 @@ export function finalizeVerifiedCreatorRegtestTransaction(unsigned,signedBase64)
    fail('Finalized transaction dimensions changed');
  return Object.freeze({
   format:'bc1q21-professional-finalized-creator-regtest-v1',
-  network:'regtest',txid,rawTransactionHex:raw.toString('hex'),
+  network:ACTIVE_NETWORK,txid,rawTransactionHex:raw.toString('hex'),
   approvedPsbtSha256:verified.approvedPsbtSha256,
   inputSignaturesVerified:verified.inputSignaturesVerified,
   signatureCryptographicallyVerified:true,

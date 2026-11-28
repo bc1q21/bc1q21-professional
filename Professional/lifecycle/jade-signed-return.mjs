@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,assertNetworkIdentity} from '../network-profiles.mjs';
 // Offline, public-only exact-request verification. No RPC or broadcast.
 import assert from 'node:assert/strict';
 import {Buffer} from 'buffer';
@@ -7,7 +8,7 @@ export function verifyJadeRequest(request,independentRequestDigest){
  const {requestDigest,...body}=request;
  assert.match(independentRequestDigest||'',/^[a-f0-9]{64}$/,'Independent request fingerprint required');
  assert.equal(digest(body),requestDigest,'Request changed');assert.equal(requestDigest,independentRequestDigest,'Independent request fingerprint mismatch');
- assert.equal(body.format,'professional-offline-signing-request-v1');assert.equal(body.network,'regtest');assert.equal(body.genesis,GENESIS);
+ assert.equal(body.format,'professional-offline-signing-request-v1');assertNetworkIdentity(body);
  assert.ok(Number.isSafeInteger(body.revision)&&body.revision>=0);
  const {format,network,genesis,revision,...payload}=body;
  let expected;
@@ -26,7 +27,7 @@ export function readJadeSignedPayload(raw){
 export function verifyLifecycleJadeReturn({request,independentRequestDigest,signedPsbtBase64}){
  const reviewed=verifyJadeRequest(request,independentRequestDigest);
  const final=reviewed.kind==='create'?finalizeCreation(request,signedPsbtBase64):finalizeClaim(request,signedPsbtBase64);
- return {format:'professional-jade-return-inspection-v1',network:'regtest',kind:reviewed.kind,
+ return {format:'professional-jade-return-inspection-v1',network:ACTIVE_NETWORK,kind:reviewed.kind,
   requestDigest:reviewed.requestDigest,txid:final.txid,vsize:final.vsize,feeSats:final.feeSats,
   signatureCryptographicallyVerified:true,transactionMatchesApprovedRequest:true,
   hardwareOriginAttested:false,chainVerified:false,broadcast:false,broadcastAuthorized:false,

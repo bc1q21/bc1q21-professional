@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,assertNetworkIdentity} from './network-profiles.mjs';
 import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 // bc1q21 Professional — public-only funded distribution intent, isolated prototype.
 // This module does NOT sign, handle secret keys, create a PSBT, authorize a broadcast,
@@ -31,9 +32,9 @@ const sum = values => {
 // The funding inputs must be observed UTXOs, not estimates from a plan preview.
 // The output scripts must already have been derived and independently checked
 // against the approved release dates and Jade public-only derivation.
-export function snapshotFundedDistributionIntent({ network, plan, utxos, giftOutputs,
+export function snapshotFundedDistributionIntent({ network, genesis, plan, utxos, giftOutputs,
   changeOutput = null, serviceFeeOutput = null, discovery = null, networkFeeSats }) {
-  if (network !== 'regtest') fail('Regtest only during development');
+  assertNetworkIdentity({network,genesis},undefined,{requireGenesis:false});
   if (plan?.format !== 'bc1q21-professional-retail-plan-preview-v1' ||
       plan?.status !== 'UNFUNDED_PREVIEW_NOT_SIGNABLE' ||
       !Array.isArray(plan.releases) || !plan.releases.length ||
@@ -110,7 +111,7 @@ export function snapshotFundedDistributionIntent({ network, plan, utxos, giftOut
   return Object.freeze({
     format: discovery ? 'bc1q21-professional-funded-distribution-intent-v2' : 'bc1q21-professional-funded-distribution-intent-v1',
     ...(discovery ? {discovery:Object.freeze({...discovery,publicAccount:Object.freeze({...discovery.publicAccount}),key:Object.freeze({...discovery.key})})} : {}),
-    network: 'regtest', inputs: Object.freeze(inputs), gifts: Object.freeze(gifts),
+    network: ACTIVE_NETWORK, inputs: Object.freeze(inputs), gifts: Object.freeze(gifts),
     change, serviceFee, networkFeeSats: fee, inputTotalSats, outputTotalSats,
     signed: false, signatureVerified: false, broadcastAuthorized: false,
     nextStep: 'CONSTRUCT_UNSIGNED_PSBT_AND_INDEPENDENTLY_VERIFY_INTENT'
