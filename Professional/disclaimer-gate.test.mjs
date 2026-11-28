@@ -49,7 +49,7 @@ test('planner CSP supports the same-origin PDF and retains blob frames without b
  const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
  const directives=Object.fromEntries(csp.split(';').map(v=>v.trim().split(/\s+/)).filter(v=>v[0]).map(([k,...v])=>[k,v]));
  assert.deepEqual(directives['frame-src'],["'self'",'blob:']);
- assert.deepEqual(directives['connect-src'],["'self'"]);
+ assert.deepEqual(directives['connect-src'],["'self'","https://api.coinbase.com/v2/exchange-rates"]);
  assert.deepEqual(directives['object-src'],["'none'"]);
  assert.deepEqual(directives['script-src'],["'self'"]);
  assert.deepEqual(directives['default-src'],["'none'"]);

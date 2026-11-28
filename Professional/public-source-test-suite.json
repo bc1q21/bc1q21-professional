@@ -12,6 +12,7 @@
     "Professional/beneficiary-gift-approval-core-flow.test.mjs",
     "Professional/beneficiary-gift-intent-preflight.test.mjs",
     "Professional/bitcoin-core-gettxout-adapter.check.mjs",
+    "Professional/bitcoin-services-pricing.test.mjs",
     "Professional/bitcoinjs-compatibility.check.mjs",
     "Professional/build-option-b-gift-page.check.mjs",
     "Professional/build-option-b-public-pages.check.mjs",

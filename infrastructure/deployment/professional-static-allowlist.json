@@ -95,6 +95,22 @@
     },
     {
       "destinations": [
+        "site/Professional/bitcoin-fees.mjs"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/bitcoin-fees.mjs",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
+        "site/Professional/bitcoin-price.mjs"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/bitcoin-price.mjs",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
         "site/Professional/browser-integration/beneficiary-discovery.worker.js"
       ],
       "git_mode": "100644",

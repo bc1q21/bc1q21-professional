@@ -25,6 +25,7 @@ class DisclaimerBrowserTests(unittest.TestCase):
     def test_pdf_and_navigation(self):
         with self.browser.new_context() as context:
             page = context.new_page()
+            page.route('https://api.coinbase.com/v2/exchange-rates?currency=BTC', lambda r: r.fulfill(status=200,content_type='application/json',body='{"data":{"currency":"BTC","rates":{"USD":"80000"}}}'))
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto(self.base + '/creator.html')
@@ -73,6 +74,7 @@ class DisclaimerBrowserTests(unittest.TestCase):
     def test_missing_pdf_cannot_advance(self):
         with self.browser.new_context() as context:
             page = context.new_page()
+            page.route('https://api.coinbase.com/v2/exchange-rates?currency=BTC', lambda r: r.fulfill(status=200,content_type='application/json',body='{"data":{"currency":"BTC","rates":{"USD":"80000"}}}'))
             page.route('**/assets/documents/*.pdf', lambda route: route.fulfill(status=404, body='missing'))
             page.goto(self.base + '/creator.html')
             page.locator('#creator-screen').evaluate("f=>f.src='./retail-mirror/index.html'")

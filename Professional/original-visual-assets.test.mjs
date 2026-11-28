@@ -36,7 +36,7 @@ test('restored public layout uses the preserved structural classes without legac
  for(const name of ['brand','stepper-wrap','progress','bubble','label','section-bar','card','wizard-actions','tbl-wrap','professional-brand-info'])
   assert.ok(html.includes(name),name);
  assert.doesNotMatch(html,/Frontend\/|<base|x-cloak|x-data|alpine|CryptoManager|AESHelper|mnemonicToSeed|<iframe/);
- assert.match(html,/connect-src 'self';/);assert.match(html,/frame-src 'self' blob:/);assert.doesNotMatch(html,/connect-src[^;]*(?:https:|\*)/);assert.match(html,/form-action 'none'/);
+ assert.match(html,/connect-src 'self' https:\/\/api\.coinbase\.com\/v2\/exchange-rates;/);assert.match(html,/frame-src 'self' blob:/);assert.doesNotMatch(html,/connect-src[^;]*(?:https:\s|\*)/);assert.match(html,/form-action 'none'/);
 });
 
 test('recovered CSS loads only embedded icons, with no remote imports or image dependencies',()=>{

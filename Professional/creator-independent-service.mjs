@@ -1,3 +1,4 @@
+import {fetchFeeQuote,feeDecision} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
 // Read-only independent Esplora connection. Never a bc1q21 relay or coordinator.
 export function independentServiceURL(value,applicationOrigin){
@@ -6,7 +7,7 @@ export function independentServiceURL(value,applicationOrigin){
  if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname)))throw Error('Use HTTPS, or a local-only HTTP regtest service');
  return u.href.replace(/\/$/,'');
 }
-export async function inspectIndependentFunding({url,wallet,outpoints,engine,applicationOrigin,fetcher=fetch}){
+export async function inspectIndependentFunding({url,wallet,outpoints,engine,applicationOrigin,fetcher=fetch,includeFees=true}){
  assertActiveEngine(engine);assertRecordNetwork(wallet,{legacyRegtest:true});
  const base=independentServiceURL(url,applicationOrigin),get=async(path,text=false)=>{
   const r=await fetcher(base+path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
@@ -34,7 +35,8 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
   const spent=await get('/tx/'+u.txid+'/outspends');if(!Array.isArray(spent)||spent[u.vout]?.spent!==false)throw Error('Funding output spent or unavailable');
   inputs.push({txid:u.txid,vout:u.vout,valueSats:o.valueSats,scriptPubKeyHex:script,fundingTxHex});
  }
- let feeEstimate=null;try{const rates=await get('/fee-estimates'),n=Math.ceil(rates['6']),l=Math.ceil(rates['12']);if(Number.isSafeInteger(n)&&n>=1&&n<=1000&&Number.isSafeInteger(l)&&l>=1&&l<=1000)feeEstimate={success:true,normal:{sat_vb:n},low_priority:{sat_vb:l}};}catch{/* Explicit fallback; never described as a live quote. */}
+ let feeQuote=null,feeEstimate=null;
+ if(includeFees){feeQuote=await fetchFeeQuote({request:path=>get(path,true),source:base});feeEstimate=feeDecision(feeQuote,{source:base}).estimate;}
  if(await get('/blocks/tip/hash',true)!==tip)throw Error('Chain changed during funding verification; refresh');
- return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,address,utxos:inputs,feeEstimate,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
+ return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,address,utxos:inputs,feeEstimate,feeQuote,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
 }
