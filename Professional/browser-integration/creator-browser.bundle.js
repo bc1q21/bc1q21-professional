@@ -46746,6 +46746,42 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
 
+  // ../service-destination.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+
+  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert/strict.js
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  init_assert();
+  init_util();
+  init_chunk_DtcTpLWz();
+  init_chunk_CkFCi_G1();
+  init_chunk_DEMDiNwt();
+  var {
+    fail: fail2,
+    AssertionError: AssertionError2,
+    ok: ok2,
+    equal: equal2,
+    notEqual: notEqual2,
+    deepEqual: deepEqual2,
+    notDeepEqual: notDeepEqual2,
+    deepStrictEqual: deepStrictEqual2,
+    notDeepStrictEqual: notDeepStrictEqual2,
+    strictEqual: strictEqual2,
+    notStrictEqual: notStrictEqual2,
+    throws: throws2,
+    rejects: rejects2,
+    doesNotThrow: doesNotThrow2,
+    doesNotReject: doesNotReject2,
+    ifError: ifError2,
+    match,
+    doesNotMatch,
+    CallTracker
+  } = strict;
+
   // ../network-profiles.mjs
   init_dirname();
   init_buffer2();
@@ -46785,14 +46821,9 @@ Call removeLoopDetectors before resuming.`);
     if (!profile2.accountPaths.includes(path)) throw Error("Account origin not supported by Bitcoin network profile");
     return path;
   }
-  function activeBitcoinNetwork(bitcoin11) {
-    return bitcoin11.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
+  function activeBitcoinNetwork(bitcoin12) {
+    return bitcoin12.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
   }
-
-  // ../creator-wallet-setup.mjs
-  init_dirname();
-  init_buffer2();
-  init_process2();
 
   // ../creator-service-policy.mjs
   init_dirname();
@@ -46806,40 +46837,120 @@ Call removeLoopDetectors before resuming.`);
     key: Object.freeze({ masterFingerprintHex: "e29ac13c", path: "m/84'/0'/0'/0/2", publicKeyHex: "03a82a699f1554465b9994bc60e6779a0433d2476ba894995b29032c6ebcde4057" })
   });
 
-  // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert/strict.js
+  // ../mainnet-service-policy.mjs
   init_dirname();
   init_buffer2();
   init_process2();
-  init_assert();
-  init_util();
-  init_chunk_DtcTpLWz();
-  init_chunk_CkFCi_G1();
-  init_chunk_DEMDiNwt();
-  var {
-    fail: fail2,
-    AssertionError: AssertionError2,
-    ok: ok2,
-    equal: equal2,
-    notEqual: notEqual2,
-    deepEqual: deepEqual2,
-    notDeepEqual: notDeepEqual2,
-    deepStrictEqual: deepStrictEqual2,
-    notDeepStrictEqual: notDeepStrictEqual2,
-    strictEqual: strictEqual2,
-    notStrictEqual: notStrictEqual2,
-    throws: throws2,
-    rejects: rejects2,
-    doesNotThrow: doesNotThrow2,
-    doesNotReject: doesNotReject2,
-    ifError: ifError2,
-    match,
-    doesNotMatch,
-    CallTracker
-  } = strict;
+  var snapshot = {
+    "format": "bc1q21-mainnet-service-policy-v1",
+    "network": "mainnet",
+    "genesis": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+    "approved": false,
+    "ownershipVerified": false,
+    "address": "bc1qvqajk78h2tqvajyzy8ffgd3p7a693gem9gvk2x",
+    "scriptPubKeyHex": "0014603b2b78f752c0cec88221d2943621f77458a33b",
+    "source": {
+      "repository": "bc1q21/bc1q21",
+      "path": "Frontend/service-fee-address.js",
+      "commit": "c5963c3f12f60599f91c0205ed96283e4d2e447f",
+      "configSha256": "e2c514297c422e6a646a96500ddc968a8d53ed2f8678fcffdd24d885e15eeb8d",
+      "configuration": "window.BC1Q21_SERVICE_FEE_ADDRESS = 'bc1qvqajk78h2tqvajyzy8ffgd3p7a693gem9gvk2x';\n"
+    }
+  };
+  Object.freeze(snapshot.source);
+  var MAINNET_SERVICE_CANDIDATE = Object.freeze(snapshot);
+
+  // ../shared-service-policy.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var import_bitcoinjs_lib = __toESM(require_src2(), 1);
+  init_buffer();
+  init_sha256();
+  var SERVICE_SOURCE_REPOSITORY = "bc1q21/bc1q21";
+  var SERVICE_SOURCE_PATH = "Frontend/service-fee-address.js";
+  var configSha256 = (text) => Buffer2.from(sha2562(new TextEncoder().encode(text))).toString("hex");
+  function parseServiceConfiguration(text) {
+    strict.equal(typeof text, "string");
+    strict.ok(text.length <= 256, "Service configuration too large");
+    const m = /^window\.BC1Q21_SERVICE_FEE_ADDRESS = '([a-zA-Z0-9]{14,90})';\r?\n?$/.exec(text);
+    strict.ok(m, "Expected exact service address assignment");
+    return m[1];
+  }
+  function mainnetServiceDestination(address) {
+    strict.equal(typeof address, "string");
+    strict.equal(address, address.toLowerCase(), "Canonical lowercase Mainnet address required");
+    strict.ok(/^bc1q[ac-hj-np-z02-9]{38}$/.test(address), "Expected Mainnet P2WPKH address");
+    const script = import_bitcoinjs_lib.default.address.toOutputScript(address, import_bitcoinjs_lib.default.networks.bitcoin);
+    strict.ok(/^0014[0-9a-f]{40}$/.test(script.toString("hex")), "Unsupported service output type");
+    strict.equal(import_bitcoinjs_lib.default.address.fromOutputScript(script, import_bitcoinjs_lib.default.networks.bitcoin), address);
+    return { address, scriptPubKeyHex: script.toString("hex") };
+  }
+  function serviceSnapshot({ sourceCommit, sourceText, expectedConfigSha256 }) {
+    strict.match(sourceCommit, /^[0-9a-f]{40}$/, "Exact source commit required");
+    strict.match(expectedConfigSha256, /^[0-9a-f]{64}$/, "Reviewed configuration digest required");
+    strict.equal(configSha256(sourceText), expectedConfigSha256, "Reviewed source configuration mismatch");
+    const destination = mainnetServiceDestination(parseServiceConfiguration(sourceText));
+    return {
+      format: "bc1q21-mainnet-service-policy-v1",
+      network: "mainnet",
+      genesis: NETWORK_PROFILES.mainnet.genesis,
+      approved: false,
+      ownershipVerified: false,
+      ...destination,
+      source: { repository: SERVICE_SOURCE_REPOSITORY, path: SERVICE_SOURCE_PATH, commit: sourceCommit, configSha256: expectedConfigSha256, configuration: sourceText }
+    };
+  }
+  function validateServiceSnapshot(snapshot2) {
+    strict.ok(snapshot2 && typeof snapshot2 === "object");
+    const expected = serviceSnapshot({ sourceCommit: snapshot2.source?.commit, sourceText: snapshot2.source?.configuration, expectedConfigSha256: snapshot2.source?.configSha256 });
+    strict.deepEqual(snapshot2, expected, "Service policy content/provenance mismatch");
+    return expected;
+  }
+  function approvedMainnetServiceDestination(snapshot2) {
+    validateServiceSnapshot(snapshot2);
+    throw Error("Mainnet service destination ownership verification and explicit approval pending");
+  }
+
+  // ../service-destination.mjs
+  function validateRegtestServicePolicy(policy) {
+    strict.equal(policy?.approved, true, "Regtest service destination approval required");
+    assertNetworkIdentity(policy, NETWORK_PROFILES.regtest);
+    strict.ok(typeof policy.id === "string" && policy.id.length > 0);
+    strict.deepEqual(Object.keys(policy.key).sort(), ["masterFingerprintHex", "path", "publicKeyHex"]);
+    strict.match(policy.key.publicKeyHex, /^(02|03)[0-9a-f]{64}$/);
+    strict.match(policy.key.masterFingerprintHex, /^[0-9a-f]{8}$/);
+    strict.match(policy.key.path, /^m\/84'\/0'\/0'\/[01]\/\d+$/);
+    return policy;
+  }
+  function currentServiceDestination(profile2 = ACTIVE_NETWORK_PROFILE) {
+    strict.equal(profile2, ACTIVE_NETWORK_PROFILE, "Service policy cannot change active network");
+    if (profile2 === NETWORK_PROFILES.regtest) return { kind: "public-key", policy: validateRegtestServicePolicy(CREATOR_SERVICE_POLICY) };
+    validateServiceSnapshot(MAINNET_SERVICE_CANDIDATE);
+    return { kind: "address-script", policy: approvedMainnetServiceDestination(MAINNET_SERVICE_CANDIDATE) };
+  }
+  function candidateServicePolicyDigest() {
+    validateServiceSnapshot(MAINNET_SERVICE_CANDIDATE);
+    return configSha256(JSON.stringify(MAINNET_SERVICE_CANDIDATE));
+  }
+  function currentServiceRecord() {
+    const selected = currentServiceDestination();
+    if (selected.kind === "public-key") return { ...selected.policy.key };
+    const policy = selected.policy;
+    return { kind: "mainnet-address-script", address: policy.address, scriptPubKeyHex: policy.scriptPubKeyHex, policyDigest: candidateServicePolicyDigest() };
+  }
+  function verifyAddressServiceRecord(record) {
+    strict.equal(ACTIVE_NETWORK_PROFILE, NETWORK_PROFILES.mainnet, "Address service policy is Mainnet only");
+    strict.deepEqual(record, currentServiceRecord(), "Service address or policy changed");
+    return record.scriptPubKeyHex;
+  }
 
   // ../creator-wallet-setup.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
   init_buffer();
-  var import_bitcoinjs_lib7 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib8 = __toESM(require_src2(), 1);
   var import_bs58check2 = __toESM(require_bs58check(), 1);
 
   // ../jade-public-account.mjs
@@ -48856,7 +48967,7 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   init_buffer();
-  var import_bitcoinjs_lib = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib2 = __toESM(require_src2(), 1);
   var import_bs58check = __toESM(require_bs58check(), 1);
 
   // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/hashes/esm/sha512.js
@@ -48905,7 +49016,7 @@ Call removeLoopDetectors before resuming.`);
       const k = wallet.recipient[i], expected = keys.recipient[i];
       if (!k || !same([k.publicKeyHex, k.masterFingerprintHex, k.path], [expected.publicKeyHex, expected.masterFingerprintHex, expected.path])) fail3("Release keys must match beneficiary account at /1/0\u201323");
     });
-    const script = import_bitcoinjs_lib.default.payments.p2wpkh({ pubkey: Buffer2.from(keys.discovery.publicKeyHex, "hex"), network: activeBitcoinNetwork(import_bitcoinjs_lib.default) }).output;
+    const script = import_bitcoinjs_lib2.default.payments.p2wpkh({ pubkey: Buffer2.from(keys.discovery.publicKeyHex, "hex"), network: activeBitcoinNetwork(import_bitcoinjs_lib2.default) }).output;
     return { profile: p.id, index, publicAccount: { ...publicAccount }, key: keys.discovery, valueSats: p.discoveryValueSats, scriptPubKeyHex: script.toString("hex") };
   }
   function validateDiscoveryIntent(intent) {
@@ -48920,8 +49031,8 @@ Call removeLoopDetectors before resuming.`);
     intent.gifts.forEach((g, i) => {
       const t = Date.parse(g.date + "T00:00:00Z") / 1e3;
       if (!Number.isInteger(t) || new Date(t * 1e3).toISOString().slice(0, 10) !== g.date || t !== g.locktime) fail3("Invalid release date/locktime");
-      const redeem = import_bitcoinjs_lib.default.script.compile([import_bitcoinjs_lib.default.script.number.encode(t), import_bitcoinjs_lib.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib.default.opcodes.OP_DROP, Buffer2.from(keys.recipient[i].publicKeyHex, "hex"), import_bitcoinjs_lib.default.opcodes.OP_CHECKSIG]);
-      if (import_bitcoinjs_lib.default.payments.p2sh({ redeem: { output: redeem }, network: activeBitcoinNetwork(import_bitcoinjs_lib.default) }).output.toString("hex") !== g.scriptPubKeyHex) fail3("Gift output differs from recoverable beneficiary key");
+      const redeem = import_bitcoinjs_lib2.default.script.compile([import_bitcoinjs_lib2.default.script.number.encode(t), import_bitcoinjs_lib2.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib2.default.opcodes.OP_DROP, Buffer2.from(keys.recipient[i].publicKeyHex, "hex"), import_bitcoinjs_lib2.default.opcodes.OP_CHECKSIG]);
+      if (import_bitcoinjs_lib2.default.payments.p2sh({ redeem: { output: redeem }, network: activeBitcoinNetwork(import_bitcoinjs_lib2.default) }).output.toString("hex") !== g.scriptPubKeyHex) fail3("Gift output differs from recoverable beneficiary key");
     });
     return d;
   }
@@ -48932,7 +49043,7 @@ Call removeLoopDetectors before resuming.`);
   init_process2();
   init_sha256();
   init_buffer();
-  var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib6 = __toESM(require_src2(), 1);
 
   // ../public-date-planner.mjs
   init_dirname();
@@ -49136,7 +49247,7 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib2 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib3 = __toESM(require_src2(), 1);
   init_sha256();
   init_buffer();
   var fail5 = (message) => {
@@ -49158,10 +49269,10 @@ Call removeLoopDetectors before resuming.`);
     const pubkey = bytes(signer.publicKeyHex);
     if (pubkey[0] !== 2 && pubkey[0] !== 3) fail5("Compressed signer public key required");
     assertAccountPath(signer.path.split("/").slice(0, 4).join("/"));
-    const network2 = activeBitcoinNetwork(import_bitcoinjs_lib2.default);
-    const expectedFundingScript = import_bitcoinjs_lib2.default.payments.p2wpkh({ pubkey, network: network2 }).output;
+    const network2 = activeBitcoinNetwork(import_bitcoinjs_lib3.default);
+    const expectedFundingScript = import_bitcoinjs_lib3.default.payments.p2wpkh({ pubkey, network: network2 }).output;
     if (!expectedFundingScript) fail5("Invalid signer public key");
-    const psbt = new import_bitcoinjs_lib2.default.Psbt({ network: network2 });
+    const psbt = new import_bitcoinjs_lib3.default.Psbt({ network: network2 });
     const seen = /* @__PURE__ */ new Set();
     for (const input of intent.inputs) {
       if (!isHex(input.txid, 32) || !Number.isSafeInteger(input.vout) || input.vout < 0 || !Number.isSafeInteger(input.valueSats) || input.valueSats <= 0 || !validScript(input.scriptPubKeyHex))
@@ -49222,7 +49333,7 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib3 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib4 = __toESM(require_src2(), 1);
   var fail6 = (m) => {
     throw Error("Professional CLTV output: " + m);
   };
@@ -49246,18 +49357,18 @@ Call removeLoopDetectors before resuming.`);
         fail6("Compressed recipient public key required");
       const pubkey = Buffer2.from(key, "hex");
       try {
-        import_bitcoinjs_lib3.default.payments.p2pkh({ pubkey, network: import_bitcoinjs_lib3.default.networks.regtest });
+        import_bitcoinjs_lib4.default.payments.p2pkh({ pubkey, network: import_bitcoinjs_lib4.default.networks.regtest });
       } catch {
         fail6("Invalid recipient public key");
       }
-      const redeem = import_bitcoinjs_lib3.default.script.compile([
-        import_bitcoinjs_lib3.default.script.number.encode(locktime),
-        import_bitcoinjs_lib3.default.opcodes.OP_CHECKLOCKTIMEVERIFY,
-        import_bitcoinjs_lib3.default.opcodes.OP_DROP,
+      const redeem = import_bitcoinjs_lib4.default.script.compile([
+        import_bitcoinjs_lib4.default.script.number.encode(locktime),
+        import_bitcoinjs_lib4.default.opcodes.OP_CHECKLOCKTIMEVERIFY,
+        import_bitcoinjs_lib4.default.opcodes.OP_DROP,
         pubkey,
-        import_bitcoinjs_lib3.default.opcodes.OP_CHECKSIG
+        import_bitcoinjs_lib4.default.opcodes.OP_CHECKSIG
       ]);
-      const output = import_bitcoinjs_lib3.default.payments.p2sh({ redeem: { output: redeem }, network: import_bitcoinjs_lib3.default.networks.regtest }).output;
+      const output = import_bitcoinjs_lib4.default.payments.p2sh({ redeem: { output: redeem }, network: import_bitcoinjs_lib4.default.networks.regtest }).output;
       if (!output || output.toString("hex") !== gift.scriptPubKeyHex?.toLowerCase())
         fail6("Gift CLTV script does not match intended recipient and release date");
       releases.push(Object.freeze({
@@ -49285,7 +49396,7 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib4 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
   init_sha256();
   var fail7 = (m) => {
     throw Error("Professional creator signed return: " + m);
@@ -49295,7 +49406,7 @@ Call removeLoopDetectors before resuming.`);
     const raw = Buffer2.from(b64, "base64");
     if (raw.toString("base64") !== b64) fail7("Noncanonical PSBT");
     try {
-      return import_bitcoinjs_lib4.default.Psbt.fromBuffer(raw, { network: activeBitcoinNetwork(import_bitcoinjs_lib4.default) });
+      return import_bitcoinjs_lib5.default.Psbt.fromBuffer(raw, { network: activeBitcoinNetwork(import_bitcoinjs_lib5.default) });
     } catch {
       fail7("Invalid PSBT");
     }
@@ -49338,18 +49449,18 @@ Call removeLoopDetectors before resuming.`);
         fail7("Signer derivation changed");
       const signature = returned.partialSig[0];
       if (!equal3(signature.pubkey, a.pubkey)) fail7("Wrong signing key");
-      const expected = import_bitcoinjs_lib4.default.payments.p2wpkh({ pubkey: a.pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib4.default) }).output;
+      const expected = import_bitcoinjs_lib5.default.payments.p2wpkh({ pubkey: a.pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib5.default) }).output;
       if (!equal3(expected, original.witnessUtxo.script)) fail7("Input is not the Jade P2WPKH script");
       let decoded;
       try {
-        decoded = import_bitcoinjs_lib4.default.script.signature.decode(signature.signature);
+        decoded = import_bitcoinjs_lib5.default.script.signature.decode(signature.signature);
       } catch {
         fail7("Invalid Bitcoin signature encoding");
       }
-      if (decoded.hashType !== import_bitcoinjs_lib4.default.Transaction.SIGHASH_ALL || returned.sighashType !== void 0 && returned.sighashType !== import_bitcoinjs_lib4.default.Transaction.SIGHASH_ALL)
+      if (decoded.hashType !== import_bitcoinjs_lib5.default.Transaction.SIGHASH_ALL || returned.sighashType !== void 0 && returned.sighashType !== import_bitcoinjs_lib5.default.Transaction.SIGHASH_ALL)
         fail7("Only SIGHASH_ALL signatures accepted");
-      const tx = import_bitcoinjs_lib4.default.Transaction.fromBuffer(after.data.globalMap.unsignedTx.toBuffer());
-      const scriptCode = import_bitcoinjs_lib4.default.payments.p2pkh({ pubkey: a.pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib4.default) }).output;
+      const tx = import_bitcoinjs_lib5.default.Transaction.fromBuffer(after.data.globalMap.unsignedTx.toBuffer());
+      const scriptCode = import_bitcoinjs_lib5.default.payments.p2pkh({ pubkey: a.pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib5.default) }).output;
       const hash = tx.hashForWitnessV0(i, scriptCode, original.witnessUtxo.value, decoded.hashType);
       if (!secp256k1.verify(decoded.signature, hash, signature.pubkey, { lowS: true }))
         fail7("Cryptographic Bitcoin signature verification failed");
@@ -49406,7 +49517,7 @@ Call removeLoopDetectors before resuming.`);
 
   // ../lifecycle/public-model.mjs
   var GENESIS = ACTIVE_GENESIS;
-  var network = activeBitcoinNetwork(import_bitcoinjs_lib5.default);
+  var network = activeBitcoinNetwork(import_bitcoinjs_lib6.default);
   var equal4 = (a, b) => Buffer2.from(a).equals(Buffer2.from(b));
   function canonical(value) {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
@@ -49428,7 +49539,9 @@ Call removeLoopDetectors before resuming.`);
     strict.equal(wallet.format, "professional-regtest-public-wallet-v1");
     assertNetworkIdentity(wallet);
     strict.ok(Array.isArray(wallet.recipient) && wallet.recipient.length >= 1 && wallet.recipient.length <= 24);
-    const keys = [wallet.creator, wallet.change, wallet.service, ...wallet.recipient];
+    const addressService = ACTIVE_NETWORK === "mainnet";
+    if (addressService) verifyAddressServiceRecord(wallet.service);
+    const keys = [wallet.creator, wallet.change, ...addressService ? [] : [wallet.service], ...wallet.recipient];
     const seen = /* @__PURE__ */ new Set();
     for (const k of keys) {
       strict.deepEqual(Object.keys(k).sort(), ["publicKeyHex", "masterFingerprintHex", "path"].sort());
@@ -49450,21 +49563,21 @@ Call removeLoopDetectors before resuming.`);
     }
     return JSON.parse(canonical(wallet));
   }
-  var keyScript = (k) => import_bitcoinjs_lib5.default.payments.p2wpkh({ pubkey: Buffer2.from(k.publicKeyHex, "hex"), network }).output.toString("hex");
+  var keyScript = (k) => k?.kind === "mainnet-address-script" ? verifyAddressServiceRecord(k) : import_bitcoinjs_lib6.default.payments.p2wpkh({ pubkey: Buffer2.from(k.publicKeyHex, "hex"), network }).output.toString("hex");
   function giftScripts(plan, wallet) {
     plan = validatePublicPlan(plan.releases, plan.totalSats);
     wallet = publicWallet(wallet);
     strict.equal(wallet.recipient.length, plan.releases.length);
     return plan.releases.map((r, i) => {
       const key = wallet.recipient[i], locktime = Date.parse(r.date + "T00:00:00Z") / 1e3;
-      const redeem = import_bitcoinjs_lib5.default.script.compile([
-        import_bitcoinjs_lib5.default.script.number.encode(locktime),
-        import_bitcoinjs_lib5.default.opcodes.OP_CHECKLOCKTIMEVERIFY,
-        import_bitcoinjs_lib5.default.opcodes.OP_DROP,
+      const redeem = import_bitcoinjs_lib6.default.script.compile([
+        import_bitcoinjs_lib6.default.script.number.encode(locktime),
+        import_bitcoinjs_lib6.default.opcodes.OP_CHECKLOCKTIMEVERIFY,
+        import_bitcoinjs_lib6.default.opcodes.OP_DROP,
         Buffer2.from(key.publicKeyHex, "hex"),
-        import_bitcoinjs_lib5.default.opcodes.OP_CHECKSIG
+        import_bitcoinjs_lib6.default.opcodes.OP_CHECKSIG
       ]);
-      const p2sh = import_bitcoinjs_lib5.default.payments.p2sh({ redeem: { output: redeem }, network });
+      const p2sh = import_bitcoinjs_lib6.default.payments.p2sh({ redeem: { output: redeem }, network });
       return {
         date: r.date,
         locktime,
@@ -49501,17 +49614,17 @@ Call removeLoopDetectors before resuming.`);
   }
   function claimSize(inputs, destinationScriptHex) {
     strict.ok(inputs.length >= 1 && inputs.length <= 24);
-    const tx = new import_bitcoinjs_lib5.default.Transaction();
+    const tx = new import_bitcoinjs_lib6.default.Transaction();
     tx.version = 2;
     for (const r of inputs) {
       tx.addInput(Buffer2.alloc(32), 0, 4294967293);
-      tx.setInputScript(tx.ins.length - 1, import_bitcoinjs_lib5.default.script.compile([Buffer2.alloc(73), Buffer2.from(r.redeemScriptHex, "hex")]));
+      tx.setInputScript(tx.ins.length - 1, import_bitcoinjs_lib6.default.script.compile([Buffer2.alloc(73), Buffer2.from(r.redeemScriptHex, "hex")]));
     }
     tx.addOutput(Buffer2.from(destinationScriptHex, "hex"), 546);
     return tx.virtualSize();
   }
   function creatorSize(inputCount, gifts, withChange = true, discovery = null) {
-    const tx = new import_bitcoinjs_lib5.default.Transaction();
+    const tx = new import_bitcoinjs_lib6.default.Transaction();
     tx.version = 2;
     for (let i = 0; i < inputCount; i++) {
       tx.addInput(Buffer2.alloc(32), i);
@@ -49624,7 +49737,7 @@ Call removeLoopDetectors before resuming.`);
     strict.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex), "Unsupported beneficiary destination");
     strict.ok(Array.isArray(releases) && releases.length >= 1 && releases.length <= 24, "Invalid release count");
     releases.forEach((r) => assertRecordNetwork(r, { legacyRegtest: true }));
-    const creator = import_bitcoinjs_lib5.default.Transaction.fromHex(creatorRawHex);
+    const creator = import_bitcoinjs_lib6.default.Transaction.fromHex(creatorRawHex);
     strict.equal(creator.getId(), creatorTxid, "Recovery funding TXID mismatch");
     const seen = /* @__PURE__ */ new Set();
     for (const r of releases) {
@@ -49635,8 +49748,8 @@ Call removeLoopDetectors before resuming.`);
       const locktime = Date.parse(r.date + "T00:00:00Z") / 1e3;
       strict.ok(Number.isInteger(locktime) && locktime >= 5e8 && locktime <= 4294967295 && r.date <= "2105-12-31" && new Date(locktime * 1e3).toISOString().slice(0, 10) === r.date, "Invalid recovery date");
       strict.equal(r.locktime, locktime);
-      const redeem = import_bitcoinjs_lib5.default.script.compile([import_bitcoinjs_lib5.default.script.number.encode(locktime), import_bitcoinjs_lib5.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib5.default.opcodes.OP_DROP, Buffer2.from(r.key.publicKeyHex, "hex"), import_bitcoinjs_lib5.default.opcodes.OP_CHECKSIG]);
-      const payment = import_bitcoinjs_lib5.default.payments.p2sh({ redeem: { output: redeem }, network });
+      const redeem = import_bitcoinjs_lib6.default.script.compile([import_bitcoinjs_lib6.default.script.number.encode(locktime), import_bitcoinjs_lib6.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib6.default.opcodes.OP_DROP, Buffer2.from(r.key.publicKeyHex, "hex"), import_bitcoinjs_lib6.default.opcodes.OP_CHECKSIG]);
+      const payment = import_bitcoinjs_lib6.default.payments.p2sh({ redeem: { output: redeem }, network });
       strict.equal(r.redeemScriptHex, redeem.toString("hex"), "Recovery redeem script mismatch");
       strict.equal(r.scriptPubKeyHex, payment.output.toString("hex"), "Recovery P2SH mismatch");
       strict.ok(creator.outs[r.vout], "Recovery output missing");
@@ -49647,7 +49760,7 @@ Call removeLoopDetectors before resuming.`);
     const feeSats = boundedFee(Math.ceil(claimSize(releases, destinationScriptHex) * rate));
     const principalSats = sum2(releases.map((r) => r.valueSats)), payoutSats = principalSats - feeSats;
     strict.ok(payoutSats >= 546, "Claim fee leaves dust or nonpositive payout");
-    const psbt = new import_bitcoinjs_lib5.default.Psbt({ network });
+    const psbt = new import_bitcoinjs_lib6.default.Psbt({ network });
     psbt.setVersion(2);
     psbt.setLocktime(Math.max(...releases.map((r) => r.locktime)));
     for (const r of releases) psbt.addInput({
@@ -49690,13 +49803,13 @@ Call removeLoopDetectors before resuming.`);
   function finalizePreparedClaim(request, signedBase64) {
     if (request.manifest) strict.equal(request.creatorRawHex, request.manifest.creatorRawHex, "Trusted creator record changed");
     const trustedBytes = Buffer2.from(request.creatorRawHex, "hex");
-    const trustedCreator = import_bitcoinjs_lib5.default.Transaction.fromBuffer(trustedBytes);
+    const trustedCreator = import_bitcoinjs_lib6.default.Transaction.fromBuffer(trustedBytes);
     strict.equal(trustedCreator.getId(), request.creatorTxid ?? request.manifest.creatorTxid, "Trusted creator TXID mismatch");
-    const strippedCreator = import_bitcoinjs_lib5.default.Transaction.fromBuffer(trustedBytes);
+    const strippedCreator = import_bitcoinjs_lib6.default.Transaction.fromBuffer(trustedBytes);
     strippedCreator.ins.forEach((_, i) => strippedCreator.setWitness(i, []));
     const strippedBytes = strippedCreator.toBuffer();
-    const before = import_bitcoinjs_lib5.default.Psbt.fromBase64(request.unsignedPsbtBase64, { network });
-    const after = import_bitcoinjs_lib5.default.Psbt.fromBase64(signedBase64, { network });
+    const before = import_bitcoinjs_lib6.default.Psbt.fromBase64(request.unsignedPsbtBase64, { network });
+    const after = import_bitcoinjs_lib6.default.Psbt.fromBase64(signedBase64, { network });
     strict.ok(equal4(before.data.globalMap.unsignedTx.toBuffer(), after.data.globalMap.unsignedTx.toBuffer()), "Signed claim differs from approved transaction");
     strict.deepEqual(Object.keys(after.data.globalMap), ["unsignedTx"], "Unexpected global metadata");
     strict.equal(after.inputCount, request.releases.length);
@@ -49704,13 +49817,13 @@ Call removeLoopDetectors before resuming.`);
     strict.equal(after.txOutputs[0].value, request.payoutSats);
     strict.equal(after.txOutputs[0].script.toString("hex"), request.destinationScriptHex);
     strict.deepEqual(after.data.outputs, before.data.outputs, "Output metadata changed");
-    const tx = import_bitcoinjs_lib5.default.Transaction.fromBuffer(before.data.globalMap.unsignedTx.toBuffer());
+    const tx = import_bitcoinjs_lib6.default.Transaction.fromBuffer(before.data.globalMap.unsignedTx.toBuffer());
     for (let i = 0; i < after.inputCount; i++) {
       const b = before.data.inputs[i], a = after.data.inputs[i], r = request.releases[i];
       strict.ok(Object.keys(a).every((k) => ["nonWitnessUtxo", "redeemScript", "bip32Derivation", "partialSig"].includes(k)), "Unexpected claim input metadata");
       strict.ok(equal4(b.nonWitnessUtxo, trustedBytes), "Approved funding metadata differs from trusted creator");
       strict.ok(a.nonWitnessUtxo, "Missing previous transaction");
-      const returnedCreator = import_bitcoinjs_lib5.default.Transaction.fromBuffer(a.nonWitnessUtxo);
+      const returnedCreator = import_bitcoinjs_lib6.default.Transaction.fromBuffer(a.nonWitnessUtxo);
       strict.equal(returnedCreator.getId(), trustedCreator.getId(), "Previous transaction TXID changed");
       strict.ok(equal4(a.nonWitnessUtxo, trustedBytes) || equal4(a.nonWitnessUtxo, strippedBytes), "Previous transaction representation changed");
       const input = tx.ins[i];
@@ -49728,11 +49841,11 @@ Call removeLoopDetectors before resuming.`);
       strict.equal(a.partialSig?.length, 1, "One valid signature per claim input required");
       const sig = a.partialSig[0];
       strict.equal(sig.pubkey.toString("hex"), r.key.publicKeyHex, "Wrong beneficiary signing key");
-      const decoded = import_bitcoinjs_lib5.default.script.signature.decode(sig.signature);
-      strict.equal(decoded.hashType, import_bitcoinjs_lib5.default.Transaction.SIGHASH_ALL);
+      const decoded = import_bitcoinjs_lib6.default.script.signature.decode(sig.signature);
+      strict.equal(decoded.hashType, import_bitcoinjs_lib6.default.Transaction.SIGHASH_ALL);
       const hash = tx.hashForSignature(i, b.redeemScript, decoded.hashType);
       strict.ok(secp256k1.verify(decoded.signature, hash, sig.pubkey, { lowS: true }), "Invalid claim signature");
-      after.finalizeInput(i, () => ({ finalScriptSig: import_bitcoinjs_lib5.default.script.compile([sig.signature, b.redeemScript]) }));
+      after.finalizeInput(i, () => ({ finalScriptSig: import_bitcoinjs_lib6.default.script.compile([sig.signature, b.redeemScript]) }));
     }
     strict.equal(sum2(request.releases.map((r) => r.valueSats)) - sum2(after.txOutputs.map((o) => o.value)), request.feeSats, "Claim mining fee changed");
     const raw = after.extractTransaction(true);
@@ -49743,15 +49856,15 @@ Call removeLoopDetectors before resuming.`);
   function finalizeCreation(request, signedBase64) {
     assertRecordNetwork(request, { legacyRegtest: true });
     const result = finalizeVerifiedCreatorRegtestTransaction(request.unsigned, signedBase64);
-    const tx = import_bitcoinjs_lib5.default.Transaction.fromHex(result.rawTransactionHex);
+    const tx = import_bitcoinjs_lib6.default.Transaction.fromHex(result.rawTransactionHex);
     strict.ok(request.feeSats >= tx.virtualSize() * request.rate, "Insufficient creator fee");
     return { ...result, vsize: tx.virtualSize(), feeSats: request.feeSats };
   }
   function recoveryManifest(creation, creatorRawHex) {
     assertRecordNetwork(creation, { legacyRegtest: true });
-    const tx = import_bitcoinjs_lib5.default.Transaction.fromHex(creatorRawHex);
-    const unsigned = import_bitcoinjs_lib5.default.Psbt.fromBase64(creation.unsigned.unsignedPsbtBase64, { network });
-    strict.equal(tx.getId(), import_bitcoinjs_lib5.default.Transaction.fromBuffer(unsigned.data.globalMap.unsignedTx.toBuffer()).getId());
+    const tx = import_bitcoinjs_lib6.default.Transaction.fromHex(creatorRawHex);
+    const unsigned = import_bitcoinjs_lib6.default.Psbt.fromBase64(creation.unsigned.unsignedPsbtBase64, { network });
+    strict.equal(tx.getId(), import_bitcoinjs_lib6.default.Transaction.fromBuffer(unsigned.data.globalMap.unsignedTx.toBuffer()).getId());
     const body = {
       format: creation.discovery ? "professional-public-recovery-v2" : "professional-public-recovery-v1",
       ...creation.discovery ? { discovery: creation.discovery } : {},
@@ -49792,7 +49905,7 @@ Call removeLoopDetectors before resuming.`);
       strict.equal(canonical(body.discovery), canonical(expected), "Recovery discovery changed");
       validateDiscoveryIntent({ gifts: body.releases, discovery: body.discovery });
     }
-    const tx = import_bitcoinjs_lib5.default.Transaction.fromHex(body.creatorRawHex);
+    const tx = import_bitcoinjs_lib6.default.Transaction.fromHex(body.creatorRawHex);
     strict.equal(tx.getId(), body.creatorTxid);
     const l = body.ledger, fees = previewFees(plan);
     strict.deepEqual(Object.keys(l).sort(), ["fundingSats", "principalSats", "serviceFeeSats", "creatorFeeSats", "changeSats", ...v2 ? ["discoverySats"] : []].sort());
@@ -49828,7 +49941,7 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib6 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib7 = __toESM(require_src2(), 1);
   var same2 = (a, b) => Buffer2.from(a).equals(Buffer2.from(b));
   var origins = (k) => [{ pubkey: Buffer2.from(k.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(k.masterFingerprintHex, "hex"), path: k.path }];
   function jadeRegistrationChallenge(wallet, independentWalletDigest) {
@@ -49836,7 +49949,7 @@ Call removeLoopDetectors before resuming.`);
     const walletDigest = digest(wallet);
     strict.equal(walletDigest, independentWalletDigest, "Independently pinned public wallet digest required");
     const keys = [wallet.creator, wallet.change, wallet.service, ...wallet.recipient];
-    const psbt = new import_bitcoinjs_lib6.default.Psbt({ network });
+    const psbt = new import_bitcoinjs_lib7.default.Psbt({ network });
     psbt.setVersion(2);
     keys.forEach((k, index) => psbt.addInput({
       hash: walletDigest,
@@ -49877,11 +49990,11 @@ Call removeLoopDetectors before resuming.`);
   }
   function verifyExactJadeRoleSignatures(unsignedPsbtBase64, signedPsbtBase64) {
     strict.ok(typeof signedPsbtBase64 === "string" && signedPsbtBase64.length <= 14e4, "Invalid proof size");
-    const before = import_bitcoinjs_lib6.default.Psbt.fromBase64(unsignedPsbtBase64, { network }), after = import_bitcoinjs_lib6.default.Psbt.fromBase64(signedPsbtBase64, { network });
+    const before = import_bitcoinjs_lib7.default.Psbt.fromBase64(unsignedPsbtBase64, { network }), after = import_bitcoinjs_lib7.default.Psbt.fromBase64(signedPsbtBase64, { network });
     strict.ok(same2(before.data.globalMap.unsignedTx.toBuffer(), after.data.globalMap.unsignedTx.toBuffer()), "Registration transaction changed");
     strict.deepEqual(Object.keys(after.data.globalMap), ["unsignedTx"]);
     strict.deepEqual(after.data.outputs, before.data.outputs, "Registration output origin changed");
-    const tx = import_bitcoinjs_lib6.default.Transaction.fromBuffer(before.data.globalMap.unsignedTx.toBuffer());
+    const tx = import_bitcoinjs_lib7.default.Transaction.fromBuffer(before.data.globalMap.unsignedTx.toBuffer());
     for (let i = 0; i < before.inputCount; i++) {
       const a = after.data.inputs[i], b = before.data.inputs[i];
       strict.ok(Object.keys(a).every((k) => ["witnessUtxo", "nonWitnessUtxo", "bip32Derivation", "sighashType", "partialSig"].includes(k)), "Unexpected proof metadata");
@@ -49890,9 +50003,9 @@ Call removeLoopDetectors before resuming.`);
       strict.equal(a.partialSig?.length, 1, "Every registered role must prove key possession");
       const sig = a.partialSig[0], pub = b.bip32Derivation[0].pubkey;
       strict.ok(same2(sig.pubkey, pub), "Wrong proof key");
-      const decoded = import_bitcoinjs_lib6.default.script.signature.decode(sig.signature);
-      strict.equal(decoded.hashType, import_bitcoinjs_lib6.default.Transaction.SIGHASH_ALL);
-      const script = import_bitcoinjs_lib6.default.payments.p2pkh({ pubkey: pub, network }).output;
+      const decoded = import_bitcoinjs_lib7.default.script.signature.decode(sig.signature);
+      strict.equal(decoded.hashType, import_bitcoinjs_lib7.default.Transaction.SIGHASH_ALL);
+      const script = import_bitcoinjs_lib7.default.payments.p2pkh({ pubkey: pub, network }).output;
       const hash = tx.hashForWitnessV0(i, script, b.witnessUtxo.value, decoded.hashType);
       strict.ok(secp256k1.verify(decoded.signature, hash, pub, { lowS: true }), "Invalid proof signature");
     }
@@ -49919,7 +50032,7 @@ Call removeLoopDetectors before resuming.`);
     strict.ok(["creator", "beneficiary"].includes(role));
     strict.match(planDigest, /^[0-9a-f]{64}$/);
     strict.match(challengeId, /^[0-9a-f-]{36}$/);
-    const keys = deriveRecoveryPublicKeys(account, 1), tx = import_bitcoinjs_lib7.default.Transaction.fromHex(utxo.fundingTxHex);
+    const keys = deriveRecoveryPublicKeys(account, 1), tx = import_bitcoinjs_lib8.default.Transaction.fromHex(utxo.fundingTxHex);
     strict.equal(tx.getId(), utxo.txid, "Identity funding TXID mismatch");
     strict.ok(Number.isSafeInteger(utxo.vout) && utxo.vout >= 0 && tx.outs[utxo.vout]);
     const output = tx.outs[utxo.vout];
@@ -49927,11 +50040,11 @@ Call removeLoopDetectors before resuming.`);
     strict.equal(output.script.toString("hex"), keyScript(keys.funding), "Identity funding belongs to another wallet");
     strict.ok(output.value >= IDENTITY_PROOF_FEE_SATS + 546, "Disposable identity-test funds insufficient");
     const binding2 = { format: "professional-local-account-possession-v1", network: ACTIVE_NETWORK, genesis: GENESIS, accountIdentity: accountIdentity(account), planDigest, role, challengeId };
-    const commitment = digest(binding2), psbt = new import_bitcoinjs_lib7.default.Psbt({ network });
+    const commitment = digest(binding2), psbt = new import_bitcoinjs_lib8.default.Psbt({ network });
     psbt.setVersion(2);
     psbt.addInput({ hash: utxo.txid, index: utxo.vout, sequence: 4294967293, witnessUtxo: { script: output.script, value: output.value }, sighashType: 1, bip32Derivation: [{ pubkey: Buffer2.from(keys.funding.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(account.masterFingerprintHex, "hex"), path: keys.funding.path }] });
     psbt.addOutput({ script: Buffer2.from(keyScript(keys.destination), "hex"), value: output.value - IDENTITY_PROOF_FEE_SATS, bip32Derivation: [{ pubkey: Buffer2.from(keys.destination.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(account.masterFingerprintHex, "hex"), path: keys.destination.path }] });
-    psbt.addOutput({ script: import_bitcoinjs_lib7.default.script.compile([import_bitcoinjs_lib7.default.opcodes.OP_RETURN, Buffer2.from(commitment, "hex")]), value: 0 });
+    psbt.addOutput({ script: import_bitcoinjs_lib8.default.script.compile([import_bitcoinjs_lib8.default.opcodes.OP_RETURN, Buffer2.from(commitment, "hex")]), value: 0 });
     return { ...binding2, account: { ...account }, utxo: { ...utxo }, unsignedPsbtBase64: psbt.toBase64(), commitment, feeSats: IDENTITY_PROOF_FEE_SATS, returnSats: output.value - IDENTITY_PROOF_FEE_SATS, broadcastAuthorized: false };
   }
   function verifyAccountProof(challenge, signed, context) {
@@ -49968,8 +50081,9 @@ Call removeLoopDetectors before resuming.`);
     return { wallet, discovery, pin: digest(wallet), setupMode: "LOCAL_ACCOUNT_PROOFS", servicePolicyId: policy.id };
   }
   function assembleGiftWallet({ account, plan }) {
+    currentServiceDestination();
     strict.deepEqual(Object.keys(account ?? {}).sort(), ["accountPath", "accountXpub", "masterFingerprintHex"]);
-    const keys = deriveRecoveryPublicKeys(account, 1), service = approvedServiceKey(CREATOR_SERVICE_POLICY);
+    const keys = deriveRecoveryPublicKeys(account, 1), service = currentServiceRecord();
     const wallet = publicWallet({
       format: "professional-regtest-public-wallet-v1",
       network: ACTIVE_NETWORK,
@@ -49992,12 +50106,12 @@ Call removeLoopDetectors before resuming.`);
   }
   function giftReceivingDetails(registration, plan) {
     const r = verifyGiftWallet(registration, plan), pubkey = Buffer2.from(r.wallet.creator.publicKeyHex, "hex");
-    const address = import_bitcoinjs_lib7.default.payments.p2wpkh({ pubkey, network }).address;
-    const jadeNetwork = ACTIVE_NETWORK === "regtest" ? import_bitcoinjs_lib7.default.networks.testnet : network;
-    const jadeAddress = import_bitcoinjs_lib7.default.payments.p2wpkh({ pubkey, network: jadeNetwork }).address;
+    const address = import_bitcoinjs_lib8.default.payments.p2wpkh({ pubkey, network }).address;
+    const jadeNetwork = ACTIVE_NETWORK === "regtest" ? import_bitcoinjs_lib8.default.networks.testnet : network;
+    const jadeAddress = import_bitcoinjs_lib8.default.payments.p2wpkh({ pubkey, network: jadeNetwork }).address;
     const scriptPubKeyHex = keyScript(r.wallet.creator);
-    strict.equal(import_bitcoinjs_lib7.default.address.toOutputScript(address, network).toString("hex"), scriptPubKeyHex);
-    strict.equal(import_bitcoinjs_lib7.default.address.toOutputScript(jadeAddress, jadeNetwork).toString("hex"), scriptPubKeyHex);
+    strict.equal(import_bitcoinjs_lib8.default.address.toOutputScript(address, network).toString("hex"), scriptPubKeyHex);
+    strict.equal(import_bitcoinjs_lib8.default.address.toOutputScript(jadeAddress, jadeNetwork).toString("hex"), scriptPubKeyHex);
     return {
       network: ACTIVE_NETWORK,
       genesis: GENESIS,
@@ -50122,7 +50236,7 @@ Call removeLoopDetectors before resuming.`);
 
   // creator-browser-entry.mjs
   init_buffer();
-  var import_bitcoinjs_lib10 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib11 = __toESM(require_src2(), 1);
   var import_qrcode = __toESM(require_browser(), 1);
 
   // ../lifecycle/public-wallet-registration.mjs
@@ -50134,14 +50248,14 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib8 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib9 = __toESM(require_src2(), 1);
   function fundedJadeRegistration({ wallet, independentWalletDigest, utxos }) {
     wallet = publicWallet(wallet);
     const walletDigest = digest(wallet);
     strict.equal(walletDigest, independentWalletDigest, "Independent wallet digest mismatch");
     const keys = [wallet.creator, wallet.change, wallet.service, ...wallet.recipient];
     strict.equal(utxos.length, keys.length, "One real funding outpoint per registered role required");
-    const psbt = new import_bitcoinjs_lib8.default.Psbt({ network });
+    const psbt = new import_bitcoinjs_lib9.default.Psbt({ network });
     psbt.setVersion(2);
     const seen = /* @__PURE__ */ new Set();
     const inputs = utxos.map((u, i) => {
@@ -50154,7 +50268,7 @@ Call removeLoopDetectors before resuming.`);
       strict.ok(!seen.has(id), "Duplicate proof outpoint");
       seen.add(id);
       strict.ok(typeof u.fundingTxHex === "string" && u.fundingTxHex.length <= 2e5);
-      const prior = import_bitcoinjs_lib8.default.Transaction.fromHex(u.fundingTxHex);
+      const prior = import_bitcoinjs_lib9.default.Transaction.fromHex(u.fundingTxHex);
       strict.equal(prior.getId(), u.txid, "Funding transaction ID mismatch");
       const output = prior.outs[u.vout];
       strict.ok(output, "Funding outpoint missing");
@@ -50165,7 +50279,7 @@ Call removeLoopDetectors before resuming.`);
         index: u.vout,
         sequence: 4294967293,
         witnessUtxo: { script: output.script, value: output.value },
-        sighashType: import_bitcoinjs_lib8.default.Transaction.SIGHASH_ALL,
+        sighashType: import_bitcoinjs_lib9.default.Transaction.SIGHASH_ALL,
         bip32Derivation: [{ pubkey: Buffer2.from(key.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(key.masterFingerprintHex, "hex"), path: key.path }]
       });
       return { txid: u.txid, vout: u.vout, valueSats: u.valueSats, scriptPubKeyHex: u.scriptPubKeyHex, fundingTxHex: u.fundingTxHex };
@@ -50176,7 +50290,7 @@ Call removeLoopDetectors before resuming.`);
       value: returnSats,
       bip32Derivation: [{ pubkey: Buffer2.from(wallet.change.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(wallet.change.masterFingerprintHex, "hex"), path: wallet.change.path }]
     });
-    psbt.addOutput({ script: import_bitcoinjs_lib8.default.script.compile([import_bitcoinjs_lib8.default.opcodes.OP_RETURN, Buffer2.from(walletDigest, "hex")]), value: 0 });
+    psbt.addOutput({ script: import_bitcoinjs_lib9.default.script.compile([import_bitcoinjs_lib9.default.opcodes.OP_RETURN, Buffer2.from(walletDigest, "hex")]), value: 0 });
     const body = {
       format: "professional-funded-jade-registration-v1",
       network: "regtest",
@@ -50228,7 +50342,7 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   init_sha256();
-  var import_bitcoinjs_lib9 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib10 = __toESM(require_src2(), 1);
   function verifyPriorJadePossession({ wallet, independentWalletDigest, unsignedPsbtBase64, signedPsbtBase64, independentUnsignedSha256 }) {
     wallet = publicWallet(wallet);
     strict.equal(digest(wallet), independentWalletDigest, "Independent wallet pin mismatch");
@@ -50236,9 +50350,9 @@ Call removeLoopDetectors before resuming.`);
     const bytes2 = Buffer2.from(unsignedPsbtBase64, "base64");
     strict.ok(bytes2.length <= 1e5);
     strict.equal(Buffer2.from(sha2562(bytes2)).toString("hex"), independentUnsignedSha256, "Independent unsigned hash mismatch");
-    const original = import_bitcoinjs_lib9.default.Psbt.fromBuffer(bytes2, { network }), keys = [wallet.creator, wallet.change, wallet.service, ...wallet.recipient];
+    const original = import_bitcoinjs_lib10.default.Psbt.fromBuffer(bytes2, { network }), keys = [wallet.creator, wallet.change, wallet.service, ...wallet.recipient];
     strict.equal(original.inputCount, keys.length);
-    const expected = new import_bitcoinjs_lib9.default.Psbt({ network });
+    const expected = new import_bitcoinjs_lib10.default.Psbt({ network });
     expected.setVersion(2);
     const seen = /* @__PURE__ */ new Set();
     const origin = (k) => [{ pubkey: Buffer2.from(k.publicKeyHex, "hex"), masterFingerprint: Buffer2.from(k.masterFingerprintHex, "hex"), path: k.path }];
@@ -50256,7 +50370,7 @@ Call removeLoopDetectors before resuming.`);
       });
     });
     expected.addOutput({ script: Buffer2.from(keyScript(wallet.change), "hex"), value: 1e5 * keys.length - 2500, bip32Derivation: origin(wallet.change) });
-    expected.addOutput({ script: import_bitcoinjs_lib9.default.script.compile([import_bitcoinjs_lib9.default.opcodes.OP_RETURN, Buffer2.from(independentWalletDigest, "hex")]), value: 0 });
+    expected.addOutput({ script: import_bitcoinjs_lib10.default.script.compile([import_bitcoinjs_lib10.default.opcodes.OP_RETURN, Buffer2.from(independentWalletDigest, "hex")]), value: 0 });
     strict.ok(expected.toBuffer().equals(bytes2), "Possession template/metadata changed");
     const signatures = verifyExactJadeRoleSignatures(unsignedPsbtBase64, signedPsbtBase64);
     return {
@@ -50608,7 +50722,7 @@ Call removeLoopDetectors before resuming.`);
     servicePolicy: CREATOR_SERVICE_POLICY,
     checkServicePolicy: () => approvedServiceKey(CREATOR_SERVICE_POLICY),
     verifyServiceWallet(wallet) {
-      const expected = approvedServiceKey(CREATOR_SERVICE_POLICY);
+      const expected = currentServiceRecord();
       if (canonical(wallet.service) !== canonical(expected)) throw Error("Service destination differs from approved build policy");
     },
     assembleCustomerWallet(options) {
@@ -50634,10 +50748,10 @@ Call removeLoopDetectors before resuming.`);
       return verifyLifecycleJadeReturn({ request, independentRequestDigest: request.requestDigest, signedPsbtBase64: signed });
     },
     decodeTransaction(raw) {
-      const tx = import_bitcoinjs_lib10.default.Transaction.fromHex(raw);
+      const tx = import_bitcoinjs_lib11.default.Transaction.fromHex(raw);
       return { txid: tx.getId(), outputs: tx.outs.map((o) => ({ valueSats: o.value, scriptPubKeyHex: o.script.toString("hex") })) };
     },
-    address: (key) => import_bitcoinjs_lib10.default.payments.p2wpkh({ pubkey: Buffer2.from(key.publicKeyHex, "hex"), network: activeBitcoinNetwork(import_bitcoinjs_lib10.default) }).address,
+    address: (key) => import_bitcoinjs_lib11.default.payments.p2wpkh({ pubkey: Buffer2.from(key.publicKeyHex, "hex"), network: activeBitcoinNetwork(import_bitcoinjs_lib11.default) }).address,
     drawAddress: (canvas, address) => import_qrcode.default.toCanvas(canvas, address, { width: 240, margin: 2 }),
     async unsignedQr(request) {
       return this.psbtQr(request.unsigned.unsignedPsbtBase64);

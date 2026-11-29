@@ -27,7 +27,7 @@ wire('register-coordinator-wallet',async()=>{throw Error('Use the dedicated gift
 async function displayRegistration(registration){
  E.requireGiftAddressAcknowledgement(registration,plan());E.verifyServiceWallet(registration.wallet);const wallet=registration.wallet,revision=creatorSession.revision;
  const address=E.address(wallet.creator);$('customer-payment-address').textContent=address;$('funding-test-address').textContent=address;$('funding-key-result').hidden=false;rows('gift-output-preview',plan().releases);
- $('service-public-key').value=wallet.service.publicKeyHex;$('jade-fingerprint').value=wallet.creator.masterFingerprintHex;
+ $('service-public-key').value=wallet.service.publicKeyHex||wallet.service.address;$('jade-fingerprint').value=wallet.creator.masterFingerprintHex;
  const canvas=document.createElement('canvas');await E.drawAddress(canvas,address);if(creatorSession.workflow.registration!==registration||revision!==creatorSession.revision)return;canvas.id='customer-address-qr';$('customer-address-qr').replaceWith(canvas);canvas.hidden=false;$('customer-qr-placeholder').hidden=true;$('copy-test-funding-address').disabled=false;
  $('copy-test-funding-address').onclick=()=>navigator.clipboard.writeText(address);unlock();message('Dedicated gift account validated; you reported checking its receiving address on Jade. Fund only this isolated Regtest address from your external wallet. Actual gift signature verification remains pending.');
 }

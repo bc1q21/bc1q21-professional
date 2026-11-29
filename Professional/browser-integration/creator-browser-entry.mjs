@@ -1,3 +1,4 @@
+import {currentServiceRecord} from '../service-destination.mjs';
 import {ACTIVE_NETWORK_PROFILE,activeBitcoinNetwork} from '../network-profiles.mjs';
 import {accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,assembleCustomerWallet,approvedServiceKey,assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement} from '../creator-wallet-setup.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
@@ -15,7 +16,7 @@ import {makeCryptoPsbtFrames} from '../crypto-psbt-frames.mjs';
 import {createJadeSignedCameraReceiver} from '../recipient-jade-signed-camera.browser.mjs';
 globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement,networkProfile:ACTIVE_NETWORK_PROFILE,accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,publicAccountReceiver,
  servicePolicy:CREATOR_SERVICE_POLICY,checkServicePolicy:()=>approvedServiceKey(CREATOR_SERVICE_POLICY),
- verifyServiceWallet(wallet){const expected=approvedServiceKey(CREATOR_SERVICE_POLICY);if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
+ verifyServiceWallet(wallet){const expected=currentServiceRecord();if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
  assembleCustomerWallet(options){return assembleCustomerWallet({...options,policy:CREATOR_SERVICE_POLICY});},
  signedPayload:payload=>readJadeSignedPayload(Buffer.from(payload)),
 prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,

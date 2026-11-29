@@ -163,7 +163,8 @@
     "Professional/verify-returned-signature.check.mjs",
     "Professional/verify-signed-funded-distribution.test.mjs",
     "Professional/verify-signed-psbt-return.check.mjs",
-    "Professional/verify-synthetic-signed-psbt.check.mjs"
+    "Professional/verify-synthetic-signed-psbt.check.mjs",
+    "Professional/shared-service-policy.test.mjs"
   ],
   "pythonFiles": [
     "test_regtest_rpc_config.py",
