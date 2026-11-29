@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity} from './network-profiles.mjs';
 import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 // bc1q21 Professional: independently derive a Bitcoin CLTV P2SH output from
 // an approved calendar release and the recipient's Jade PUBLIC child key.
@@ -5,8 +6,9 @@ import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 import bitcoin from 'bitcoinjs-lib';
 const fail=m=>{throw Error('Professional CLTV output: '+m)};
 export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
+ assertNetworkIdentity(intent,undefined,{requireGenesis:false});
  if(!['bc1q21-professional-funded-distribution-intent-v1','bc1q21-professional-funded-distribution-intent-v2'].includes(intent?.format)||
-    intent.network!=='regtest'||intent.signed!==false||
+    intent.network!==ACTIVE_NETWORK||intent.signed!==false||
     intent.broadcastAuthorized!==false||
     plan?.format!=='bc1q21-professional-retail-plan-preview-v1'||
     plan.status!=='UNFUNDED_PREVIEW_NOT_SIGNABLE'||
@@ -32,13 +34,13 @@ export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
    if(typeof key!=='string'||!/^(02|03)[0-9a-fA-F]{64}$/.test(key))
      fail('Compressed recipient public key required');
    const pubkey=Buffer.from(key,'hex');
-   try{bitcoin.payments.p2pkh({pubkey,network:bitcoin.networks.regtest})}
+   try{bitcoin.payments.p2pkh({pubkey,network:activeBitcoinNetwork(bitcoin)})}
    catch{fail('Invalid recipient public key')}
    const redeem=bitcoin.script.compile([
      bitcoin.script.number.encode(locktime),bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY,
      bitcoin.opcodes.OP_DROP,pubkey,bitcoin.opcodes.OP_CHECKSIG
    ]);
-   const output=bitcoin.payments.p2sh({redeem:{output:redeem},network:bitcoin.networks.regtest}).output;
+   const output=bitcoin.payments.p2sh({redeem:{output:redeem},network:activeBitcoinNetwork(bitcoin)}).output;
    if(!output||output.toString('hex')!==gift.scriptPubKeyHex?.toLowerCase())
      fail('Gift CLTV script does not match intended recipient and release date');
    releases.push(Object.freeze({date:planned.date,locktime,

@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from '../network-profiles.mjs';
 // Trusted local regtest coordinator. Never imported by customer browser pages.
 // RPC is a caller-authenticated Core adapter; lab authorization is NOT customer
 // identity, hardware attestation, or permission to operate on any other network.
@@ -127,7 +128,7 @@ export class RegtestGiftCoordinator{
   const revision=this.#revision,plan=this.#plan;
   await confirmedOutpoints(this.#rpc,utxos);
   assert.equal(this.#revision,revision,'Plan changed during funding inspection');
-  return this.#remember(prepareCreation({plan,wallet:this.#wallet,utxos,rate,feeEstimate}));
+  return this.#remember(prepareCreation({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,plan,wallet:this.#wallet,utxos,rate,feeEstimate}));
  }
  async claim({manifest,independentDigest,releaseNumbers,destinationScriptHex,rate=2}){
   manifest=JSON.parse(canonical(manifest));releaseNumbers=[...releaseNumbers];
@@ -136,7 +137,7 @@ export class RegtestGiftCoordinator{
   assert.equal(digest(manifest.wallet),digest(this.#wallet),'Recipient wallet does not match registered wallet');
   for(const n of releaseNumbers){const r=recovered.releases[n-1];assert.ok(r&&r.status==='CONFIRMED_UNSPENT'&&r.mature,'Release is spent, unconfirmed, or immature');}
   assert.equal(this.#revision,revision,'Authorization changed during recovery');
-  return this.#remember(prepareClaim({manifest,releaseNumbers,destinationScriptHex,rate}));
+  return this.#remember(prepareClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,manifest,releaseNumbers,destinationScriptHex,rate}));
  }
  async broadcastSigned({requestDigest,signedPsbtBase64,explicitRequestApproval}){
   assert.equal(this.#lab,true,'Regtest execution must be explicitly authorized');

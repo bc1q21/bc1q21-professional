@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "neverFund": true,
+  "source": "Independent scure BIP39/BIP32 bundles in Retail public source",
+  "accounts": [
+    {
+      "accountPath": "m/84'/0'/0'",
+      "accountXpub": "xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V",
+      "masterFingerprintHex": "73c5da0a"
+    },
+    {
+      "accountPath": "m/84'/1'/0'",
+      "accountXpub": "xpub6Bm9M1SxZdzL3TxdNV8897FgtTLBgehR1wVNnMyJ5VLRK5n3tFqXxrCVnVQj4zooN4eFSkf6Sma84reWc5ZCXMxPbLXQs3BcaBdTd4YQa3B",
+      "masterFingerprintHex": "73c5da0a"
+    }
+  ],
+  "rootPublic": {
+    "xpub": "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8",
+    "publicKeyHex": "03d902f35f560e0470c63313c7369168d9d7df2d49bf295fd9fb7cb109ccee0494",
+    "chainCodeHex": "7923408dadd3c7b56eed15567707ae5e5dca089de972e07f3b860450e2a3b70e"
+  }
+}

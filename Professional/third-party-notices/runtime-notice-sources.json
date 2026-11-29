@@ -521,7 +521,7 @@
   "bundledArtifacts": [
     {
       "path": "Professional/browser-integration/creator-browser.bundle.js",
-      "sha256": "1ff7e5da28eb052cd851f4274488cef6023dcf0034d03b5392368d8e376edf86",
+      "sha256": "abf87abc9a8cb7668cfd6c4ca2ddc56a5837c1a7e0c5f6392bf61bf6b3563896",
       "observedLockedPackages": [
         "@jspm/core",
         "@keystonehq/alias-sampling",
@@ -582,7 +582,7 @@
     },
     {
       "path": "Professional/browser-integration/professional-verifier.bundle.js",
-      "sha256": "b88d003bf418d0ebea0f3782b46c4e50c09db8599a4d67506e1ba84d14ef2f54",
+      "sha256": "6cc164aab1e0a4bc68e3c64a219286ef8b50fac0699c5b838a0ced4cdb09b856",
       "observedLockedPackages": [
         "@jspm/core",
         "@keystonehq/alias-sampling",
@@ -643,7 +643,7 @@
     },
     {
       "path": "Professional/browser-integration/beneficiary-discovery.worker.js",
-      "sha256": "63daf1e1e668cb18c83ef718def49faadc4c3efb96f395fedef5aee4e0bbce4a",
+      "sha256": "b854bf2d95641dc21a5aa7ef9b5292a2e2a6cd7eb2e313b6528082da6a28a7ef",
       "observedLockedPackages": [
         "@jspm/core",
         "@noble/curves",

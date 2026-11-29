@@ -1,4 +1,4 @@
-import {ACTIVE_NETWORK,assertNetworkIdentity} from '../network-profiles.mjs';
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertNetworkIdentity} from '../network-profiles.mjs';
 // Offline, public-only exact-request verification. No RPC or broadcast.
 import assert from 'node:assert/strict';
 import {Buffer} from 'buffer';
@@ -12,9 +12,10 @@ export function verifyJadeRequest(request,independentRequestDigest){
  assert.ok(Number.isSafeInteger(body.revision)&&body.revision>=0);
  const {format,network,genesis,revision,...payload}=body;
  let expected;
- if(body.kind==='create')expected=prepareCreation({plan:body.plan,wallet:body.wallet,utxos:body.intent.inputs,rate:body.rate,feeEstimate:body.feeEstimate,discovery:body.discovery??null});
- else {assert.equal(body.kind,'claim','Creator or claim request required');expected=prepareClaim({manifest:body.manifest,releaseNumbers:body.releaseNumbers,destinationScriptHex:body.destinationScriptHex,rate:body.rate});}
- assert.equal(canonical(payload),canonical(expected),'Request does not match independently reconstructed financial intent');
+ if(body.kind==='create')expected=prepareCreation({network,genesis,plan:body.plan,wallet:body.wallet,utxos:body.intent.inputs,rate:body.rate,feeEstimate:body.feeEstimate,discovery:body.discovery??null});
+ else {assert.equal(body.kind,'claim','Creator or claim request required');expected=prepareClaim({network,genesis,manifest:body.manifest,releaseNumbers:body.releaseNumbers,destinationScriptHex:body.destinationScriptHex,rate:body.rate});}
+ const {network:expectedNetwork,genesis:expectedGenesis,...expectedPayload}=expected;
+ assert.equal(canonical(payload),canonical(expectedPayload),'Request does not match independently reconstructed financial intent');
  return {requestDigest,kind:body.kind,unsignedPsbtBase64:body.kind==='create'?body.unsigned.unsignedPsbtBase64:body.unsignedPsbtBase64};
 }
 export function readJadeSignedPayload(raw){
@@ -27,7 +28,7 @@ export function readJadeSignedPayload(raw){
 export function verifyLifecycleJadeReturn({request,independentRequestDigest,signedPsbtBase64}){
  const reviewed=verifyJadeRequest(request,independentRequestDigest);
  const final=reviewed.kind==='create'?finalizeCreation(request,signedPsbtBase64):finalizeClaim(request,signedPsbtBase64);
- return {format:'professional-jade-return-inspection-v1',network:ACTIVE_NETWORK,kind:reviewed.kind,
+ return {format:'professional-jade-return-inspection-v1',network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:ACTIVE_GENESIS}:{}),kind:reviewed.kind,
   requestDigest:reviewed.requestDigest,txid:final.txid,vsize:final.vsize,feeSats:final.feeSats,
   signatureCryptographicallyVerified:true,transactionMatchesApprovedRequest:true,
   hardwareOriginAttested:false,chainVerified:false,broadcast:false,broadcastAuthorized:false,

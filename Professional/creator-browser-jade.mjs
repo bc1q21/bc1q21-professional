@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
 import {reviewedFeeContext} from './bitcoin-fees.mjs';
 import {engine,plan,guard,brand,rows} from './creator-browser-common.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
@@ -9,7 +10,7 @@ async function fresh(request){
  check();E.verifyJadeRequest(request,request.requestDigest);
  const r=w.registration,previous=w.funding;E.requireGiftAddressAcknowledgement(r,plan());if(!r||!previous||E.canonical(r.wallet)!==E.canonical(request.wallet))throw Error('Funding or wallet identity context changed');
  const funding=await inspectIndependentFunding({url:previous.url,wallet:r.wallet,outpoints:request.intent.inputs.map(i=>({txid:i.txid,vout:i.vout})),engine:E,applicationOrigin:location.origin,includeFees:false});check();
- const rebuilt=E.prepareBetaCreation({plan:plan(),wallet:r.wallet,utxos:funding.utxos,...reviewedFeeContext(request),discovery:r.discovery});
+ const rebuilt=E.prepareBetaCreation({network:ACTIVE_NETWORK,genesis:E.GENESIS,plan:plan(),wallet:r.wallet,utxos:funding.utxos,...reviewedFeeContext(request),discovery:r.discovery});
  if(rebuilt.unsigned.unsignedPsbtBase64!==request.unsigned.unsignedPsbtBase64)throw Error('Funding or fees changed. Return to Add Funds and review again.');
 }
 try{

@@ -55,8 +55,8 @@ test('fee lookup cannot cross a wrong service genesis or expose a POST transport
 });
 function claimFixture(){
  const key={publicKeyHex:'02'+'11'.repeat(32),path:"m/84'/1'/0'/1/0",masterFingerprintHex:'12345678'},r={txid:'aa'.repeat(32),vout:0,key,locktime:1000,rawTransactionHex:'00'};
- const engine={deriveRecoveryPublicKeys:()=>({recipient:[key],destination:key}),keyScript:()=> '0014'+'11'.repeat(20),prepareRecoveredClaim:o=>({rate:o.rate,unsignedPsbtBase64:'synthetic-rate-'+o.rate,inputs:o.releases})};
- let estimates=0;const network={url:source,tip:async()=>({height:10,hash:'tip',mediantime:1001}),request:async p=>p.endsWith('/hex')?'00':JSON.stringify(p.endsWith('/outspends')?[{spent:false}]:p.startsWith('/block/')?{in_best_chain:true}:{confirmed:true,block_height:9,block_hash:'block'}),estimateFees:async()=>{estimates++;return {...fee(),observedAt:Date.now()};}};
+ const engine={deriveRecoveryPublicKeys:()=>({recipient:[key],destination:key}),keyScript:()=> '0014'+'11'.repeat(20),verifyRecoveredFunding:()=>{},prepareRecoveredClaim:o=>({rate:o.rate,unsignedPsbtBase64:'synthetic-rate-'+o.rate,inputs:o.releases})};
+ let estimates=0;const network={url:source,tip:async()=>({height:10,hash:'bb'.repeat(32),mediantime:1001}),request:async p=>p.endsWith('/hex')?'00':JSON.stringify(p.endsWith('/outspends')?[{spent:false}]:p.startsWith('/block/')?{in_best_chain:true}:{confirmed:true,block_height:9,block_hash:'cc'.repeat(32)}),estimateFees:async()=>{estimates++;return {...fee(),observedAt:Date.now()};}};
  return {args:{engine,network,account:{},releases:[r]},estimates:()=>estimates};
 }
 test('beneficiary fetches fresh fees once; authorization and signed-transaction rechecks keep reviewed rate',async()=>{

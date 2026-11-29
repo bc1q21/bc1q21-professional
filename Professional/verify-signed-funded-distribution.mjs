@@ -1,4 +1,4 @@
-import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity,assertAccountPath} from './network-profiles.mjs';
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,activeBitcoinNetwork,assertNetworkIdentity,assertAccountPath} from './network-profiles.mjs';
 // bc1q21 Professional — verify Jade's signed creator PSBT against the exact
 // approved unsigned funded distribution. Offline, public-only, regtest only.
 // Requires all inputs signed by the expected Jade funding public key. No broadcast.
@@ -78,7 +78,7 @@ export function verifySignedFundedDistributionPsbt(unsigned, signedBase64) {
      fail('Cryptographic Bitcoin signature verification failed');
  }
  return Object.freeze({format:'bc1q21-professional-creator-signature-verified-v1',
-   network:ACTIVE_NETWORK,approvedPsbtSha256:digest,
+   network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:ACTIVE_GENESIS}:{}),approvedPsbtSha256:digest,
    inputSignaturesVerified:before.txInputs.length,
    transactionIntentBound:true,signatureCryptographicallyVerified:true,
    signed:true,broadcast:false});
@@ -108,7 +108,7 @@ export function finalizeVerifiedCreatorRegtestTransaction(unsigned,signedBase64)
    fail('Finalized transaction dimensions changed');
  return Object.freeze({
   format:'bc1q21-professional-finalized-creator-regtest-v1',
-  network:ACTIVE_NETWORK,txid,rawTransactionHex:raw.toString('hex'),
+  network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:ACTIVE_GENESIS}:{}),txid,rawTransactionHex:raw.toString('hex'),
   approvedPsbtSha256:verified.approvedPsbtSha256,
   inputSignaturesVerified:verified.inputSignaturesVerified,
   signatureCryptographicallyVerified:true,

@@ -164,7 +164,12 @@
     "Professional/verify-signed-funded-distribution.test.mjs",
     "Professional/verify-signed-psbt-return.check.mjs",
     "Professional/verify-synthetic-signed-psbt.check.mjs",
-    "Professional/shared-service-policy.test.mjs"
+    "Professional/shared-service-policy.test.mjs",
+    "Professional/m4-recovery.test.mjs",
+    "Professional/m4-mainnet-isolated.test.mjs",
+    "Professional/m4-standalone.test.mjs",
+    "Professional/emergency-recovery.test.mjs",
+    "Professional/emergency-reference.test.mjs"
   ],
   "pythonFiles": [
     "test_regtest_rpc_config.py",
@@ -175,7 +180,8 @@
     "test_regtest_intent_registry.py",
     "test_stored_plan_inspection.py",
     "test_trusted_core_funding.py",
-    "test_test_infrastructure.py"
+    "test_test_infrastructure.py",
+    "test_standalone_recovery.py"
   ],
   "browserFiles": [
     "Professional/confirmation-browser.check.mjs",

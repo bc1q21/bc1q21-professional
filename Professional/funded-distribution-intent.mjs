@@ -97,7 +97,7 @@ export function snapshotFundedDistributionIntent({ network, genesis, plan, utxos
   });
   const change = extra(changeOutput, 'Change');
   const serviceFee = extra(serviceFeeOutput, 'Service fee');
-  if(discovery)validateDiscoveryIntent({gifts,discovery});
+  if(discovery)validateDiscoveryIntent({network,genesis,gifts,discovery});
   const fee = sats(networkFeeSats, 'Network fee', true);
   const inputTotalSats = sum(inputs.map(i => i.valueSats));
   const outputTotalSats = sum([...gifts.map(g => g.valueSats),
@@ -111,7 +111,7 @@ export function snapshotFundedDistributionIntent({ network, genesis, plan, utxos
   return Object.freeze({
     format: discovery ? 'bc1q21-professional-funded-distribution-intent-v2' : 'bc1q21-professional-funded-distribution-intent-v1',
     ...(discovery ? {discovery:Object.freeze({...discovery,publicAccount:Object.freeze({...discovery.publicAccount}),key:Object.freeze({...discovery.key})})} : {}),
-    network: ACTIVE_NETWORK, inputs: Object.freeze(inputs), gifts: Object.freeze(gifts),
+    network: ACTIVE_NETWORK, ...(ACTIVE_NETWORK==='mainnet'?{genesis}:{}), inputs: Object.freeze(inputs), gifts: Object.freeze(gifts),
     change, serviceFee, networkFeeSats: fee, inputTotalSats, outputTotalSats,
     signed: false, signatureVerified: false, broadcastAuthorized: false,
     nextStep: 'CONSTRUCT_UNSIGNED_PSBT_AND_INDEPENDENTLY_VERIFY_INTENT'

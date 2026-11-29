@@ -18868,6 +18868,12 @@
   };
   Object.freeze(snapshot.source);
   var MAINNET_SERVICE_CANDIDATE = Object.freeze(snapshot);
+  var MAINNET_SERVICE_APPROVAL = Object.freeze({
+    "approved": true,
+    "method": "owner-reported-wallet-history",
+    "date": "2026-11-29",
+    "configSha256": "e2c514297c422e6a646a96500ddc968a8d53ed2f8678fcffdd24d885e15eeb8d"
+  });
 
   // ../shared-service-policy.mjs
   init_dirname();
@@ -18919,6 +18925,7 @@
   var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
 
   // ../lifecycle/public-model.mjs
+  var GENESIS = ACTIVE_GENESIS;
   var network = activeBitcoinNetwork(import_bitcoinjs_lib6.default);
 
   // ../recovery-proof/public-discovery.mjs
@@ -18973,6 +18980,8 @@
         const script = import_bitcoinjs_lib7.default.payments.p2sh({ redeem: { output: redeem }, network }).output.toString("hex");
         for (const u of byScript.get(script) || []) found.push({
           ...u,
+          network: ACTIVE_NETWORK_PROFILE.id,
+          genesis: GENESIS,
           date: new Date(time * 1e3).toISOString().slice(0, 10),
           locktime: time,
           key,

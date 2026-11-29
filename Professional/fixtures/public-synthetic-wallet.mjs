@@ -48,3 +48,11 @@ export function syntheticPublicKey(branch,index){
  if(![0,1].includes(branch)||!Number.isSafeInteger(index)||index<0||index>100000)throw Error('Invalid synthetic public child');
  const n=derive([84+HARD,HARD,HARD,branch,index]);const result=pub(n);n.key.fill(0);return result;
 }
+
+// Predictable Node-only test signing. Never imported into customer runtime.
+export function signSyntheticHash(branch,index,message){
+ if(![0,1].includes(branch)||!Number.isSafeInteger(index)||index<0||index>=24)throw Error('Invalid synthetic signer');
+ const node=derive([84+HARD,HARD,HARD,branch,index]);
+ try{return Buffer.from(secp256k1.sign(message,node.key,{lowS:true,prehash:false}).toCompactRawBytes());}
+ finally{node.key.fill(0);}
+}

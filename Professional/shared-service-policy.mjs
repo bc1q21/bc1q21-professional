@@ -1,3 +1,4 @@
+import {MAINNET_SERVICE_APPROVAL} from './mainnet-service-policy.mjs';
 // Public, deterministic validation only. No network access or remote JavaScript execution.
 import assert from 'node:assert/strict';
 import bitcoin from 'bitcoinjs-lib';
@@ -35,9 +36,15 @@ export function validateServiceSnapshot(snapshot){
  const expected=serviceSnapshot({sourceCommit:snapshot.source?.commit,sourceText:snapshot.source?.configuration,expectedConfigSha256:snapshot.source?.configSha256});
  assert.deepEqual(snapshot,expected,'Service policy content/provenance mismatch');return expected;
 }
-// This stage cannot grant Mainnet destination approval. A future reviewed change
-// must establish ownership and approval; neither callers nor imported data can do so.
+// A reviewed source approval binds exact config bytes, not a caller-supplied wallet.
+// Active network selection remains an independent gate.
 export function approvedMainnetServiceDestination(snapshot){
  validateServiceSnapshot(snapshot);
- throw Error('Mainnet service destination ownership verification and explicit approval pending');
+ const approval=MAINNET_SERVICE_APPROVAL; // Never accept caller-provided approval authority.
+ assert.deepEqual(Object.keys(approval).sort(),['approved','configSha256','date','method']);
+ assert.equal(approval.approved,true,'Mainnet service destination approval pending');
+ assert.equal(approval.configSha256,snapshot.source.configSha256,'Destination approval does not bind this configuration');
+ assert.equal(approval.method,'owner-reported-wallet-history','Unsupported approval evidence');
+ assert.match(approval.date,/^\d{4}-\d{2}-\d{2}$/);
+ return {...snapshot,approved:true,ownershipVerified:false,approval:{...approval}};
 }

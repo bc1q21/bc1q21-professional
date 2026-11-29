@@ -1,4 +1,4 @@
-import {verifyAddressServiceRecord} from '../service-destination.mjs';
+import {verifyAddressServiceRecord,validateHistoricalServiceRecord} from '../service-destination.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,activeBitcoinNetwork,assertNetworkIdentity,assertRecordNetwork,assertAccountPath} from '../network-profiles.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
 import {discoveryForPlan,validateDiscoveryIntent} from '../independent-recovery-profile.mjs';
@@ -30,12 +30,12 @@ export function coreSats(btc){
  assert.ok(Number.isSafeInteger(n)&&Math.abs(btc*1e8-n)<0.001,'Imprecise Core amount');return sats(n,true);
 }
 const hex=(s,n)=>typeof s==='string'&&new RegExp(`^[0-9a-f]{${n*2}}$`).test(s);
-export function publicWallet(wallet){
+export function publicWallet(wallet,{historicalService=false}={}){
  assert.deepEqual(Object.keys(wallet).sort(),['change','creator','format','genesis','network','recipient','service'].sort(),'Unexpected wallet fields');
  assert.equal(wallet.format,'professional-regtest-public-wallet-v1');assertNetworkIdentity(wallet);
  assert.ok(Array.isArray(wallet.recipient)&&wallet.recipient.length>=1&&wallet.recipient.length<=24);
  const addressService=ACTIVE_NETWORK==='mainnet';
- if(addressService)verifyAddressServiceRecord(wallet.service);
+ if(addressService){if(historicalService)validateHistoricalServiceRecord(wallet.service);else verifyAddressServiceRecord(wallet.service);}
  const keys=[wallet.creator,wallet.change,...(addressService?[]:[wallet.service]),...wallet.recipient];
  const seen=new Set();
  for(const k of keys){
@@ -52,7 +52,7 @@ export function publicWallet(wallet){
  assert.equal(new Set(wallet.recipient.map(k=>k.masterFingerprintHex)).size,1,'Recipient wallet fingerprints differ');
  // A mixed-origin wallet may use ONLY the independently trusted build service
  // key. Do not reinterpret the service key as belonging to the customer account.
- if(new Set(keys.map(origin)).size>1){
+ if(!historicalService&&new Set(keys.map(origin)).size>1){
   assert.equal(CREATOR_SERVICE_POLICY.approved,true,'Mixed-origin service policy not approved');
   assertNetworkIdentity(CREATOR_SERVICE_POLICY);
   assert.equal(canonical(wallet.service),canonical(CREATOR_SERVICE_POLICY.key),'Mixed-origin service destination differs from approved build policy');
@@ -61,15 +61,15 @@ export function publicWallet(wallet){
 }
 export const keyScript=k=>k?.kind==='mainnet-address-script'?verifyAddressServiceRecord(k):bitcoin.payments.p2wpkh({pubkey:Buffer.from(k.publicKeyHex,'hex'),network}).output.toString('hex');
 export const keyAddress=k=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(k.publicKeyHex,'hex'),network}).address;
-export function giftScripts(plan,wallet){
- plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet);
+export function giftScripts(plan,wallet,{historicalService=false}={}){
+ plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet,{historicalService});
  assert.equal(wallet.recipient.length,plan.releases.length);
  return plan.releases.map((r,i)=>{
   const key=wallet.recipient[i],locktime=Date.parse(r.date+'T00:00:00Z')/1000;
   const redeem=bitcoin.script.compile([bitcoin.script.number.encode(locktime),bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY,
    bitcoin.opcodes.OP_DROP,Buffer.from(key.publicKeyHex,'hex'),bitcoin.opcodes.OP_CHECKSIG]);
   const p2sh=bitcoin.payments.p2sh({redeem:{output:redeem},network});
-  return {date:r.date,locktime,valueSats:r.amountSats,scriptPubKeyHex:p2sh.output.toString('hex'),
+  return {...(ACTIVE_NETWORK==='mainnet'?{network:ACTIVE_NETWORK,genesis:GENESIS}:{}),date:r.date,locktime,valueSats:r.amountSats,scriptPubKeyHex:p2sh.output.toString('hex'),
    redeemScriptHex:redeem.toString('hex'),address:p2sh.address,key};
  });
 }
@@ -153,11 +153,11 @@ export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,disco
   // Explicitly expose any uneconomic remainder as mining fee; never hide it.
   networkFeeSats=boundedFee(total-plan.totalSats-fees.serviceFeeSats-(locator?.valueSats??0));change=0;
  }
- const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,plan,utxos,giftOutputs:gifts,
+ const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:GENESIS}:{}),plan,utxos,giftOutputs:gifts,
   changeOutput,discovery:locator,serviceFeeOutput:{valueSats:fees.serviceFeeSats,scriptPubKeyHex:keyScript(wallet.service)},networkFeeSats});
  verifyGiftCltvOutputs({intent,plan,recipientPublicKeys:wallet.recipient.map(k=>k.publicKeyHex)});
  const unsigned=buildUnsignedFundedDistributionPsbt(intent,wallet.creator);
- return {kind:'create',plan,wallet,intent,unsigned,rate,feeEstimate,...(locator?{discovery:locator}:{}),feeSats:networkFeeSats,
+ return {...(ACTIVE_NETWORK==='mainnet'?{network:ACTIVE_NETWORK,genesis:GENESIS}:{}),kind:'create',plan,wallet,intent,unsigned,rate,feeEstimate,...(locator?{discovery:locator}:{}),feeSats:networkFeeSats,
   fundingSats:total,principalSats:plan.totalSats,serviceFeeSats:fees.serviceFeeSats,changeSats:change,
   quote:fees,accumulationRequired};
 }
@@ -172,16 +172,14 @@ export function prepareClaim({manifest,releaseNumbers,destinationScriptHex,rate=
  assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
  assert.ok(Array.isArray(releaseNumbers)&&releaseNumbers.length>=1&&new Set(releaseNumbers).size===releaseNumbers.length,'Duplicate or empty claims');
  const releases=releaseNumbers.map(n=>{assert.ok(Number.isInteger(n)&&n>=1&&n<=manifest.releases.length,'Invalid release number');return manifest.releases[n-1];});
- const built=prepareRecoveredClaim({creatorTxid:manifest.creatorTxid,creatorRawHex:manifest.creatorRawHex,releases,destinationScriptHex,rate});
+ const built=prepareRecoveredClaim({network:ACTIVE_NETWORK,genesis:GENESIS,creatorTxid:manifest.creatorTxid,creatorRawHex:manifest.creatorRawHex,releases,destinationScriptHex,rate});
  const {network:claimNetwork,genesis:claimGenesis,chainVerified,signingAuthorized,broadcastAuthorized,creatorTxid,...payload}=built;
- return {...payload,kind:'claim',manifest,manifestDigest:manifest.digest,releaseNumbers:[...releaseNumbers]};
+ return {...payload,...(ACTIVE_NETWORK==='mainnet'?{network:ACTIVE_NETWORK,genesis:GENESIS}:{}),kind:'claim',manifest,manifestDigest:manifest.digest,releaseNumbers:[...releaseNumbers]};
 }
 // Shared unsigned construction; no manifest fabrication, authorization, chain
 // observation or signing. Recovery callers must independently establish those.
-export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,rate=2,...context}){
+export function verifyRecoveredFunding({creatorTxid,creatorRawHex,releases,...context}){
  assertRecordNetwork(context,{legacyRegtest:true});
- ratePolicy(rate);
- assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
  assert.ok(Array.isArray(releases)&&releases.length>=1&&releases.length<=24,'Invalid release count');
  releases.forEach(r=>assertRecordNetwork(r,{legacyRegtest:true}));
  const creator=bitcoin.Transaction.fromHex(creatorRawHex);assert.equal(creator.getId(),creatorTxid,'Recovery funding TXID mismatch');
@@ -190,6 +188,7 @@ export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destin
   assert.ok(Number.isInteger(r.vout)&&r.vout>=0&&!seen.has(r.vout),'Duplicate or invalid recovery outpoint');seen.add(r.vout);
   assert.ok(r.key&&hex(r.key.publicKeyHex,33)&&hex(r.key.masterFingerprintHex,4)&&/^m\/84'\/[01]'\/0'\/[01]\/\d+$/.test(r.key.path),'Invalid recovery signer');
   secp256k1.ProjectivePoint.fromHex(r.key.publicKeyHex);
+  assertAccountPath(r.key.path.split('/').slice(0,4).join('/'));
   const locktime=Date.parse(r.date+'T00:00:00Z')/1000;
   assert.ok(Number.isInteger(locktime)&&locktime>=500000000&&locktime<=0xffffffff&&r.date<='2105-12-31'&&new Date(locktime*1000).toISOString().slice(0,10)===r.date,'Invalid recovery date');
   assert.equal(r.locktime,locktime);
@@ -201,6 +200,12 @@ export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destin
   assert.equal(creator.outs[r.vout].script.toString('hex'),r.scriptPubKeyHex,'Recovery funding script mismatch');
   sats(r.valueSats);assert.equal(creator.outs[r.vout].value,r.valueSats,'Recovery funding amount mismatch');
  }
+ return {network:ACTIVE_NETWORK,genesis:GENESIS,releaseCount:releases.length,chainVerified:false};
+}
+export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,rate=2,...context}){
+ verifyRecoveredFunding({creatorTxid,creatorRawHex,releases,...context});
+ ratePolicy(rate);
+ assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
  const feeSats=boundedFee(Math.ceil(claimSize(releases,destinationScriptHex)*rate));
  const principalSats=sum(releases.map(r=>r.valueSats)),payoutSats=principalSats-feeSats;
  assert.ok(payoutSats>=546,'Claim fee leaves dust or nonpositive payout');
@@ -301,19 +306,19 @@ export function validateRecovery(manifest,independentDigest){
  assert.ok(v2||body.format==='professional-public-recovery-v1');assertNetworkIdentity(body);
  assert.ok(hex(independentDigest,32),'Independent authenticated recovery digest required');
  assert.equal(digest(body),claimed,'Recovery record changed');assert.equal(claimed,independentDigest,'Independent recovery digest mismatch');
- const wallet=publicWallet(body.wallet),plan=validatePublicPlan(body.plan.releases,body.plan.totalSats);
+ const wallet=publicWallet(body.wallet,{historicalService:true}),plan=validatePublicPlan(body.plan.releases,body.plan.totalSats);
  assert.equal(canonical(body.plan),canonical(plan),'Noncanonical recovery plan');
- assert.deepEqual(body.releases,giftScripts(plan,wallet).map((g,vout)=>({...g,vout})),'Recovery script or public wallet mismatch');
- if(v2){const expected=discoveryForPlan({plan,wallet,publicAccount:body.discovery.publicAccount,index:body.discovery.index});assert.equal(canonical(body.discovery),canonical(expected),'Recovery discovery changed');validateDiscoveryIntent({gifts:body.releases,discovery:body.discovery});}
+ assert.deepEqual(body.releases,giftScripts(plan,wallet,{historicalService:true}).map((g,vout)=>({...g,vout})),'Recovery script or public wallet mismatch');
+ if(v2){const expected=discoveryForPlan({plan,wallet,publicAccount:body.discovery.publicAccount,index:body.discovery.index});assert.equal(canonical(body.discovery),canonical(expected),'Recovery discovery changed');validateDiscoveryIntent({network:ACTIVE_NETWORK,genesis:GENESIS,gifts:body.releases,discovery:body.discovery});}
  const tx=bitcoin.Transaction.fromHex(body.creatorRawHex);assert.equal(tx.getId(),body.creatorTxid);
- const l=body.ledger,fees=previewFees(plan);
+ const l=body.ledger;
  assert.deepEqual(Object.keys(l).sort(),['fundingSats','principalSats','serviceFeeSats','creatorFeeSats','changeSats',...(v2?['discoverySats']:[])].sort());
- Object.values(l).forEach(n=>sats(n,true));assert.equal(l.principalSats,plan.totalSats);assert.equal(l.serviceFeeSats,fees.serviceFeeSats);
+ Object.values(l).forEach(n=>sats(n,true));assert.equal(l.principalSats,plan.totalSats);// Historical fee authorization is not required to redeem an already funded output.
  assert.equal(l.fundingSats,sum([l.principalSats,l.serviceFeeSats,l.creatorFeeSats,l.changeSats,...(v2?[l.discoverySats]:[])]));
  assert.ok(l.creatorFeeSats>0&&l.creatorFeeSats<=100000);
  assert.equal(tx.outs.length,body.releases.length+1+(v2?1:0)+(l.changeSats?1:0));
  body.releases.forEach(r=>{assert.equal(tx.outs[r.vout].value,r.valueSats);assert.equal(tx.outs[r.vout].script.toString('hex'),r.scriptPubKeyHex);});
- const service=tx.outs[body.releases.length];assert.equal(service.value,l.serviceFeeSats);assert.equal(service.script.toString('hex'),keyScript(wallet.service));
+ const service=tx.outs[body.releases.length];assert.equal(service.value,l.serviceFeeSats);assert.equal(service.script.toString('hex'),wallet.service.kind==='mainnet-address-script'?validateHistoricalServiceRecord(wallet.service):keyScript(wallet.service));
  if(v2){const o=tx.outs[body.releases.length+1];assert.equal(l.discoverySats,body.discovery.valueSats);assert.equal(o.value,l.discoverySats);assert.equal(o.script.toString('hex'),body.discovery.scriptPubKeyHex);}
  if(l.changeSats){const change=tx.outs.at(-1);assert.ok(l.changeSats>=546);assert.equal(change.value,l.changeSats);assert.equal(change.script.toString('hex'),keyScript(wallet.change));}
  return body;

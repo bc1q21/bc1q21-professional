@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from '../network-profiles.mjs';
 // Controlled unsigned preparation only. No signing session, QR, Core mutation or broadcast.
 import bitcoin from 'bitcoinjs-lib';
 import {createHash,randomUUID} from 'node:crypto';
@@ -31,7 +32,7 @@ export class RecipientClaimPreparation {
   return {accepted,manifest,pin};
  }
  engine(context,releaseNumber){
-  const request=prepareClaim({manifest:context.manifest,releaseNumbers:[releaseNumber],destinationScriptHex:context.accepted.package.body.recipient.destinationScriptHex,rate:2});
+  const request=prepareClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,manifest:context.manifest,releaseNumbers:[releaseNumber],destinationScriptHex:context.accepted.package.body.recipient.destinationScriptHex,rate:2});
   const approved=context.accepted.package.body.customerHandoff.psbts.find(p=>p.releaseNumber===releaseNumber);
   if(!approved||request.unsignedPsbtBase64!==approved.approvedUnsignedBase64||createHash('sha256').update(Buffer.from(request.unsignedPsbtBase64,'base64')).digest('hex')!==approved.expectedApprovedSha256)fail('Claim differs from package-approved transaction.');
   const psbt=bitcoin.Psbt.fromBase64(request.unsignedPsbtBase64,{network}),tx=bitcoin.Transaction.fromBuffer(psbt.data.globalMap.unsignedTx.toBuffer()),r=request.releases[0];

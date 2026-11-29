@@ -17,3 +17,9 @@ const snapshot={
 };
 Object.freeze(snapshot.source);
 export const MAINNET_SERVICE_CANDIDATE=Object.freeze(snapshot);
+export const MAINNET_SERVICE_APPROVAL=Object.freeze({
+  "approved": true,
+  "method": "owner-reported-wallet-history",
+  "date": "2026-11-29",
+  "configSha256": "e2c514297c422e6a646a96500ddc968a8d53ed2f8678fcffdd24d885e15eeb8d"
+});
