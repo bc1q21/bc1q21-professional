@@ -12294,8 +12294,8 @@
     if (legacyRegtest && record && typeof record === "object" && !Array.isArray(record) && record.network === void 0 && record.genesis === void 0 && ACTIVE_NETWORK === "regtest") return ACTIVE_NETWORK_PROFILE;
     return assertNetworkIdentity(record, ACTIVE_NETWORK_PROFILE, { requireGenesis: !(legacyRegtest && ACTIVE_NETWORK === "regtest") });
   }
-  function activeBitcoinNetwork(bitcoin7) {
-    return bitcoin7.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
+  function activeBitcoinNetwork(bitcoin8) {
+    return bitcoin8.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
   }
 
   // ../recovery-proof/public-discovery.mjs
@@ -16936,7 +16936,7 @@
   var sha5122 = sha512;
 
   // ../recovery-proof/public-discovery.mjs
-  var import_bitcoinjs_lib6 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib7 = __toESM(require_src2(), 1);
   var import_bs58check2 = __toESM(require_bs58check(), 1);
 
   // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@noble/curves/esm/secp256k1.js
@@ -18829,6 +18829,11 @@
   init_buffer2();
   init_process2();
 
+  // ../service-destination.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+
   // ../creator-service-policy.mjs
   init_dirname();
   init_buffer2();
@@ -18841,18 +18846,48 @@
     key: Object.freeze({ masterFingerprintHex: "e29ac13c", path: "m/84'/0'/0'/0/2", publicKeyHex: "03a82a699f1554465b9994bc60e6779a0433d2476ba894995b29032c6ebcde4057" })
   });
 
+  // ../mainnet-service-policy.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var snapshot = {
+    "format": "bc1q21-mainnet-service-policy-v1",
+    "network": "mainnet",
+    "genesis": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+    "approved": false,
+    "ownershipVerified": false,
+    "address": "bc1qvqajk78h2tqvajyzy8ffgd3p7a693gem9gvk2x",
+    "scriptPubKeyHex": "0014603b2b78f752c0cec88221d2943621f77458a33b",
+    "source": {
+      "repository": "bc1q21/bc1q21",
+      "path": "Frontend/service-fee-address.js",
+      "commit": "c5963c3f12f60599f91c0205ed96283e4d2e447f",
+      "configSha256": "e2c514297c422e6a646a96500ddc968a8d53ed2f8678fcffdd24d885e15eeb8d",
+      "configuration": "window.BC1Q21_SERVICE_FEE_ADDRESS = 'bc1qvqajk78h2tqvajyzy8ffgd3p7a693gem9gvk2x';\n"
+    }
+  };
+  Object.freeze(snapshot.source);
+  var MAINNET_SERVICE_CANDIDATE = Object.freeze(snapshot);
+
+  // ../shared-service-policy.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var import_bitcoinjs_lib = __toESM(require_src2(), 1);
+  init_buffer();
+
   // ../independent-recovery-profile.mjs
   init_dirname();
   init_buffer2();
   init_process2();
   init_buffer();
-  var import_bitcoinjs_lib = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib2 = __toESM(require_src2(), 1);
   var import_bs58check = __toESM(require_bs58check(), 1);
   var RECOVERY_PROFILE = Object.freeze({ id: "professional-public-date-discovery-v1", accountPath: "m/84'/0'/0'", accountPaths: ACTIVE_NETWORK_PROFILE.accountPaths, firstDate: "1985-11-06", lastDate: "2105-12-31", maxReleases: 24, minDiscoveryIndex: 1, maxDiscoveryIndex: 20, discoveryValueSats: 546 });
 
   // ../lifecycle/public-model.mjs
   init_buffer();
-  var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib6 = __toESM(require_src2(), 1);
 
   // ../public-date-planner.mjs
   init_dirname();
@@ -18868,23 +18903,23 @@
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib2 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib3 = __toESM(require_src2(), 1);
   init_buffer();
 
   // ../verify-gift-cltv-outputs.mjs
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib3 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib4 = __toESM(require_src2(), 1);
 
   // ../verify-signed-funded-distribution.mjs
   init_dirname();
   init_buffer2();
   init_process2();
-  var import_bitcoinjs_lib4 = __toESM(require_src2(), 1);
+  var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
 
   // ../lifecycle/public-model.mjs
-  var network = activeBitcoinNetwork(import_bitcoinjs_lib5.default);
+  var network = activeBitcoinNetwork(import_bitcoinjs_lib6.default);
 
   // ../recovery-proof/public-discovery.mjs
   var PROFILE = Object.freeze({ accountPath: "m/84'/0'/0'", accountPaths: ACTIVE_NETWORK_PROFILE.accountPaths, firstDate: "1985-11-06", lastDate: "2105-12-31", keyCount: 24 });
@@ -18922,7 +18957,7 @@
     strict.ok(Array.isArray(publicOutpoints) && publicOutpoints.length <= 1e4, "Candidate outputs exceed proof bounds");
     const keys = publicChildren(publicAccount), byScript = /* @__PURE__ */ new Map();
     for (const u of publicOutpoints) {
-      const tx = import_bitcoinjs_lib6.default.Transaction.fromHex(u.rawTransactionHex);
+      const tx = import_bitcoinjs_lib7.default.Transaction.fromHex(u.rawTransactionHex);
       strict.equal(tx.getId(), u.txid, "Fixture TXID mismatch");
       strict.ok(Number.isInteger(u.vout) && u.vout >= 0 && tx.outs[u.vout], "Fixture outpoint missing");
       const out = tx.outs[u.vout], id = `${u.txid}:${u.vout}`;
@@ -18934,8 +18969,8 @@
     const found = [];
     for (const key of byScript.size ? keys.recipient : []) {
       for (let time = retailDateToCltvTimestamp(PROFILE.firstDate), end = retailDateToCltvTimestamp(PROFILE.lastDate); time <= end; time += 86400) {
-        const redeem = import_bitcoinjs_lib6.default.script.compile([import_bitcoinjs_lib6.default.script.number.encode(time), import_bitcoinjs_lib6.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib6.default.opcodes.OP_DROP, Buffer2.from(key.publicKeyHex, "hex"), import_bitcoinjs_lib6.default.opcodes.OP_CHECKSIG]);
-        const script = import_bitcoinjs_lib6.default.payments.p2sh({ redeem: { output: redeem }, network }).output.toString("hex");
+        const redeem = import_bitcoinjs_lib7.default.script.compile([import_bitcoinjs_lib7.default.script.number.encode(time), import_bitcoinjs_lib7.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib7.default.opcodes.OP_DROP, Buffer2.from(key.publicKeyHex, "hex"), import_bitcoinjs_lib7.default.opcodes.OP_CHECKSIG]);
+        const script = import_bitcoinjs_lib7.default.payments.p2sh({ redeem: { output: redeem }, network }).output.toString("hex");
         for (const u of byScript.get(script) || []) found.push({
           ...u,
           date: new Date(time * 1e3).toISOString().slice(0, 10),
@@ -18948,7 +18983,7 @@
     }
     return {
       releases: found.sort((a, b) => a.locktime - b.locktime || a.id.localeCompare(b.id)),
-      destinationScriptHex: import_bitcoinjs_lib6.default.payments.p2wpkh({ pubkey: Buffer2.from(keys.destination.publicKeyHex, "hex"), network }).output.toString("hex"),
+      destinationScriptHex: import_bitcoinjs_lib7.default.payments.p2wpkh({ pubkey: Buffer2.from(keys.destination.publicKeyHex, "hex"), network }).output.toString("hex"),
       publicAccountOriginVerified: false,
       chainVerified: false,
       fixtureOnly: true

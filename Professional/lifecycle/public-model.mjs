@@ -1,3 +1,4 @@
+import {verifyAddressServiceRecord} from '../service-destination.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,activeBitcoinNetwork,assertNetworkIdentity,assertRecordNetwork,assertAccountPath} from '../network-profiles.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
 import {discoveryForPlan,validateDiscoveryIntent} from '../independent-recovery-profile.mjs';
@@ -33,7 +34,9 @@ export function publicWallet(wallet){
  assert.deepEqual(Object.keys(wallet).sort(),['change','creator','format','genesis','network','recipient','service'].sort(),'Unexpected wallet fields');
  assert.equal(wallet.format,'professional-regtest-public-wallet-v1');assertNetworkIdentity(wallet);
  assert.ok(Array.isArray(wallet.recipient)&&wallet.recipient.length>=1&&wallet.recipient.length<=24);
- const keys=[wallet.creator,wallet.change,wallet.service,...wallet.recipient];
+ const addressService=ACTIVE_NETWORK==='mainnet';
+ if(addressService)verifyAddressServiceRecord(wallet.service);
+ const keys=[wallet.creator,wallet.change,...(addressService?[]:[wallet.service]),...wallet.recipient];
  const seen=new Set();
  for(const k of keys){
   assert.deepEqual(Object.keys(k).sort(),['publicKeyHex','masterFingerprintHex','path'].sort());
@@ -56,7 +59,7 @@ export function publicWallet(wallet){
  }
  return JSON.parse(canonical(wallet));
 }
-export const keyScript=k=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(k.publicKeyHex,'hex'),network}).output.toString('hex');
+export const keyScript=k=>k?.kind==='mainnet-address-script'?verifyAddressServiceRecord(k):bitcoin.payments.p2wpkh({pubkey:Buffer.from(k.publicKeyHex,'hex'),network}).output.toString('hex');
 export const keyAddress=k=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(k.publicKeyHex,'hex'),network}).address;
 export function giftScripts(plan,wallet){
  plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet);

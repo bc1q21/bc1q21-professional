@@ -1,4 +1,5 @@
 import {CREATOR_SERVICE_POLICY} from './creator-service-policy.mjs';
+import {currentServiceDestination,currentServiceRecord} from './service-destination.mjs';
 import {ACTIVE_NETWORK,assertNetworkIdentity,assertRecordNetwork} from './network-profiles.mjs';
 // Public-only browser wallet setup. Reuses existing Jade PSBT signature checks.
 import assert from 'node:assert/strict';
@@ -63,8 +64,9 @@ export function assembleCustomerWallet({creatorAccount,beneficiaryAccount,creato
 // Current customer path: one dedicated gift account. Historical proof APIs above
 // remain available for old test/recovery records, never as a new customer gate.
 export function assembleGiftWallet({account,plan}){
+ currentServiceDestination(); // Mainnet candidate cannot bypass pending destination approval.
  assert.deepEqual(Object.keys(account??{}).sort(),['accountPath','accountXpub','masterFingerprintHex']);
- const keys=deriveRecoveryPublicKeys(account,1),service=approvedServiceKey(CREATOR_SERVICE_POLICY);
+ const keys=deriveRecoveryPublicKeys(account,1),service=currentServiceRecord();
  const wallet=publicWallet({format:'professional-regtest-public-wallet-v1',network:ACTIVE_NETWORK,genesis:GENESIS,
   creator:keys.funding,change:keys.destination,recipient:keys.recipient.slice(0,plan.releases.length),service});
  const discovery={publicAccount:{...account},index:1};discoveryForPlan({plan,wallet,...discovery});
