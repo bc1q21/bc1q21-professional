@@ -1,4 +1,4 @@
-import {currentServiceRecord} from '../service-destination.mjs';
+import {currentServiceRecord,currentServiceDestination} from '../service-destination.mjs';
 import {ACTIVE_NETWORK_PROFILE,activeBitcoinNetwork} from '../network-profiles.mjs';
 import {accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,assembleCustomerWallet,approvedServiceKey,assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement} from '../creator-wallet-setup.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
@@ -7,7 +7,7 @@ import {publicAccountReceiver} from '../public-account-camera.mjs';
 import {Buffer} from 'buffer';
 import bitcoin from 'bitcoinjs-lib';
 import QRCode from 'qrcode';
-import {prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript} from '../lifecycle/public-model.mjs';
+import {prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript} from '../lifecycle/public-model.mjs';
 import {deriveRecoveryPublicKeys} from '../independent-recovery-profile.mjs';
 import {verifyWalletRegistration} from '../lifecycle/public-wallet-registration.mjs';
 import {verifyJadeRequest,verifyLifecycleJadeReturn,readJadeSignedPayload} from '../lifecycle/jade-signed-return.mjs';
@@ -15,11 +15,11 @@ import {finalizeVerifiedCreatorRegtestTransaction} from '../verify-signed-funded
 import {makeCryptoPsbtFrames} from '../crypto-psbt-frames.mjs';
 import {createJadeSignedCameraReceiver} from '../recipient-jade-signed-camera.browser.mjs';
 globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement,networkProfile:ACTIVE_NETWORK_PROFILE,accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,publicAccountReceiver,
- servicePolicy:CREATOR_SERVICE_POLICY,checkServicePolicy:()=>approvedServiceKey(CREATOR_SERVICE_POLICY),
+ servicePolicy:CREATOR_SERVICE_POLICY,checkServicePolicy:()=>currentServiceDestination(),
  verifyServiceWallet(wallet){const expected=currentServiceRecord();if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
  assembleCustomerWallet(options){return assembleCustomerWallet({...options,policy:CREATOR_SERVICE_POLICY});},
  signedPayload:payload=>readJadeSignedPayload(Buffer.from(payload)),
-prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
+prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
  verifySignedBase64(request,signed){return verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});},
  decodeTransaction(raw){const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};},
  address:key=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(key.publicKeyHex,'hex'),network:activeBitcoinNetwork(bitcoin)}).address,

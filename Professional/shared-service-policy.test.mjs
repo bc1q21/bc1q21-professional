@@ -27,7 +27,11 @@ test('substitution and malformed provenance cannot validate as the candidate',()
 });
 test('Mainnet policy remains unapproved and cannot override Regtest build',()=>{
  assert.equal(ACTIVE_NETWORK,'regtest');assert.equal(currentServiceDestination().policy,CREATOR_SERVICE_POLICY);
- assert.throws(()=>currentServiceDestination(NETWORK_PROFILES.mainnet));assert.throws(()=>approvedMainnetServiceDestination(candidate),/approval pending/);
+ assert.throws(()=>currentServiceDestination(NETWORK_PROFILES.mainnet));assert.equal(approvedMainnetServiceDestination(candidate).approval.method,'owner-reported-wallet-history');
+ assert.equal(approvedMainnetServiceDestination(candidate).ownershipVerified,false);
+ const changedText="window.BC1Q21_SERVICE_FEE_ADDRESS = '"+bitcoin.address.fromOutputScript(Buffer.from('0014'+'09'.repeat(20),'hex'),bitcoin.networks.bitcoin)+"';\n";
+ const changed=serviceSnapshot({sourceCommit:candidate.source.commit,sourceText:changedText,expectedConfigSha256:configSha256(changedText)});
+ assert.throws(()=>approvedMainnetServiceDestination(changed,{approved:true,method:'owner-reported-wallet-history',date:'2026-11-29',configSha256:changed.source.configSha256}),/bind/);
  const s=clone(candidate);s.approved=true;s.ownershipVerified=true;assert.throws(()=>approvedMainnetServiceDestination(s));
  assert(Object.isFrozen(candidate));assert(Object.isFrozen(candidate.source));
 });

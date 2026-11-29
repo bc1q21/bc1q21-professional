@@ -70,7 +70,7 @@ export function assembleGiftWallet({account,plan}){
  const wallet=publicWallet({format:'professional-regtest-public-wallet-v1',network:ACTIVE_NETWORK,genesis:GENESIS,
   creator:keys.funding,change:keys.destination,recipient:keys.recipient.slice(0,plan.releases.length),service});
  const discovery={publicAccount:{...account},index:1};discoveryForPlan({plan,wallet,...discovery});
- return {format:'professional-single-gift-wallet-v1',setupMode:'SINGLE_GIFT_ACCOUNT',account:{...account},wallet,discovery,pin:digest(wallet),servicePolicyId:CREATOR_SERVICE_POLICY.id};
+ return {format:'professional-single-gift-wallet-v1',setupMode:'SINGLE_GIFT_ACCOUNT',account:{...account},wallet,discovery,pin:digest(wallet),servicePolicyId:ACTIVE_NETWORK==='regtest'?CREATOR_SERVICE_POLICY.id:currentServiceRecord().policyDigest};
 }
 export function verifyGiftWallet(registration,plan){
  assert.ok(registration&&registration.format==='professional-single-gift-wallet-v1','Connect the dedicated gift account');

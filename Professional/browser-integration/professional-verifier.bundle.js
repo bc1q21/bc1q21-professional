@@ -49553,7 +49553,7 @@ Call removeLoopDetectors before resuming.`);
     });
     const change = extra(changeOutput, "Change");
     const serviceFee = extra(serviceFeeOutput, "Service fee");
-    if (discovery) validateDiscoveryIntent({ gifts, discovery });
+    if (discovery) validateDiscoveryIntent({ network, genesis, gifts, discovery });
     const fee = sats(networkFeeSats, "Network fee", true);
     const inputTotalSats = sum(inputs.map((i) => i.valueSats));
     const outputTotalSats = sum([
@@ -49570,6 +49570,7 @@ Call removeLoopDetectors before resuming.`);
       format: discovery ? "bc1q21-professional-funded-distribution-intent-v2" : "bc1q21-professional-funded-distribution-intent-v1",
       ...discovery ? { discovery: Object.freeze({ ...discovery, publicAccount: Object.freeze({ ...discovery.publicAccount }), key: Object.freeze({ ...discovery.key }) }) } : {},
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis } : {},
       inputs: Object.freeze(inputs),
       gifts: Object.freeze(gifts),
       change,
@@ -49656,6 +49657,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-funded-distribution-unsigned-psbt-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: intent.genesis } : {},
       unsignedPsbtBase64: raw.toString("base64"),
       psbtSha256: Buffer2.from(sha2562(raw)).toString("hex"),
       unsignedTxSha256: Buffer2.from(sha2562(unsignedTx)).toString("hex"),
@@ -49679,7 +49681,8 @@ Call removeLoopDetectors before resuming.`);
     throw Error("Professional CLTV output: " + m);
   };
   function verifyGiftCltvOutputs({ intent, plan, recipientPublicKeys }) {
-    if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== "regtest" || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
+    assertNetworkIdentity(intent, void 0, { requireGenesis: false });
+    if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== ACTIVE_NETWORK || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
       fail11("Approved regtest gift schedule and recipient public keys required");
     if (intent.format.endsWith("-v2")) validateDiscoveryIntent(intent);
     else if (intent.discovery !== void 0) fail11("Discovery requires version-two intent");
@@ -49698,7 +49701,7 @@ Call removeLoopDetectors before resuming.`);
         fail11("Compressed recipient public key required");
       const pubkey = Buffer2.from(key, "hex");
       try {
-        import_bitcoinjs_lib7.default.payments.p2pkh({ pubkey, network: import_bitcoinjs_lib7.default.networks.regtest });
+        import_bitcoinjs_lib7.default.payments.p2pkh({ pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib7.default) });
       } catch {
         fail11("Invalid recipient public key");
       }
@@ -49709,7 +49712,7 @@ Call removeLoopDetectors before resuming.`);
         pubkey,
         import_bitcoinjs_lib7.default.opcodes.OP_CHECKSIG
       ]);
-      const output = import_bitcoinjs_lib7.default.payments.p2sh({ redeem: { output: redeem }, network: import_bitcoinjs_lib7.default.networks.regtest }).output;
+      const output = import_bitcoinjs_lib7.default.payments.p2sh({ redeem: { output: redeem }, network: activeBitcoinNetwork(import_bitcoinjs_lib7.default) }).output;
       if (!output || output.toString("hex") !== gift.scriptPubKeyHex?.toLowerCase())
         fail11("Gift CLTV script does not match intended recipient and release date");
       releases.push(Object.freeze({
@@ -49820,6 +49823,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-creator-signature-verified-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {},
       approvedPsbtSha256: digest3,
       inputSignaturesVerified: before.txInputs.length,
       transactionIntentBound: true,
@@ -49853,6 +49857,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-finalized-creator-regtest-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {},
       txid,
       rawTransactionHex: raw.toString("hex"),
       approvedPsbtSha256: verified.approvedPsbtSha256,

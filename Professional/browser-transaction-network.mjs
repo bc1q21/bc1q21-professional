@@ -1,3 +1,4 @@
+import {readServiceText,validateTip,validateTransactionStatus,validateBestChain} from './bitcoin-service-evidence.mjs';
 import {fetchFeeQuote} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
 // Customer-selected network only. All transaction validation remains local.
@@ -7,7 +8,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
  const base=independentServiceURL(url,applicationOrigin);
  async function transport(path,{raw,optional=false}={}){
   const r=await fetcher(base+path,{method:raw===undefined?'GET':'POST',body:raw,headers:raw===undefined?{}:{'Content-Type':'text/plain'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
-  const text=await r.text();if(text.length>2000000)throw Error('Oversize Bitcoin service response');
+  const text=await readServiceText(r);if(text.length>2000000)throw Error('Oversize Bitcoin service response');
   if(optional&&r.status===404)return null;
   if(!r.ok)throw Error('Bitcoin service HTTP '+r.status+': '+text.slice(0,160));return text;
  }
@@ -19,15 +20,16 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
  async function tip(){
   if(await request('/block-height/0')!==ACTIVE_GENESIS)throw Error('Regtest genesis required');
   const hash=await request('/blocks/tip/hash');if(!/^[0-9a-f]{64}$/.test(hash))throw Error('Invalid tip');
-  const b=JSON.parse(await request('/block/'+hash));if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return {...b,hash};
+  const b=JSON.parse(await request('/block/'+hash));if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return validateTip({...b,hash});
  }
  async function observe(raw){
   const expected=engine.decodeTransaction(raw),t=await tip();const text=await request('/tx/'+expected.txid+'/status',{optional:true});if(text===null)return {state:'NOT OBSERVED',txid:expected.txid,tip:t};
-  const status=JSON.parse(text),chainRaw=await request('/tx/'+expected.txid+'/hex');
+  const status=validateTransactionStatus(JSON.parse(text),t),chainRaw=await request('/tx/'+expected.txid+'/hex');
   if(chainRaw!==raw||engine.decodeTransaction(chainRaw).txid!==expected.txid)throw Error('Observed transaction bytes differ');
-  if(status.confirmed!==true)return {state:'MEMPOOL OBSERVED',txid:expected.txid,confirmations:0,tip:t};
+  if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
+  if(status.confirmed===false)return {state:'MEMPOOL OBSERVED',txid:expected.txid,confirmations:0,tip:t};
   const b=JSON.parse(await request('/block/'+status.block_hash+'/status'));
-  if(b.in_best_chain!==true||!Number.isSafeInteger(status.block_height)||status.block_height>t.height)throw Error('Transaction confirmation reorganized or invalid');
+  validateBestChain(b,status);
   if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
   return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,confirmations:t.height-status.block_height+1,tip:t};
  }

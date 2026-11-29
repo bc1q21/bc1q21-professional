@@ -1,0 +1,8 @@
+{
+  "repository": "bitcoin/bips",
+  "commit": "9f3d3bc6a60db16efbdc71ac8f7ea30217fc0c39",
+  "path": "bip-0039/english.txt",
+  "sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+  "license": "MIT",
+  "words": 2048
+}

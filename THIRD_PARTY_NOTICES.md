@@ -3405,3 +3405,11 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Emergency recovery BIP39 English wordlist
+
+The separate offline recovery tool includes the 2048-word BIP39 English list from
+bitcoin/bips at the immutable revision recorded in
+Professional/independent-recovery/wordlist-source.json. BIP39 is MIT licensed; full
+notice and attribution are in Professional/independent-recovery/WORDLIST_NOTICE.md.
+No new npm dependency or hosted private-key component is introduced.

@@ -81,7 +81,7 @@ export function buildUnsignedFundedDistributionPsbt(intent, signer) {
     fail('Signed input prohibited');
   return Object.freeze({
     format:'bc1q21-professional-funded-distribution-unsigned-psbt-v1',
-    network:ACTIVE_NETWORK, unsignedPsbtBase64:raw.toString('base64'),
+    network:ACTIVE_NETWORK, ...(ACTIVE_NETWORK==='mainnet'?{genesis:intent.genesis}:{}), unsignedPsbtBase64:raw.toString('base64'),
     psbtSha256:Buffer.from(sha256(raw)).toString('hex'),
     unsignedTxSha256:Buffer.from(sha256(unsignedTx)).toString('hex'),
     fundingInputCount:intent.inputs.length, giftOutputCount:intent.gifts.length,

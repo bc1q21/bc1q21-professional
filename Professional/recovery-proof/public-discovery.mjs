@@ -36,7 +36,7 @@ export function publicChildren({accountXpub,masterFingerprintHex,accountPath,dis
 export function discover({publicAccount,chainFixture}){
  assertNetworkIdentity(chainFixture);
  assert.equal(chainFixture.completeScriptIndex,true,'Complete independent chain index required; creator address history is insufficient');
- return matchPublicOutputs({publicAccount,publicOutpoints:chainFixture.utxos});
+ return matchPublicOutputs({network:chainFixture.network,genesis:chainFixture.genesis,publicAccount,publicOutpoints:chainFixture.utxos});
 }
 // Match only supplied candidate transaction outputs. No claim of global coverage.
 export function matchPublicOutputs({publicAccount,publicOutpoints,...context}){
@@ -57,7 +57,7 @@ export function matchPublicOutputs({publicAccount,publicOutpoints,...context}){
   for(let time=retailDateToCltvTimestamp(PROFILE.firstDate),end=retailDateToCltvTimestamp(PROFILE.lastDate);time<=end;time+=86400){
    const redeem=bitcoin.script.compile([bitcoin.script.number.encode(time),bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY,bitcoin.opcodes.OP_DROP,Buffer.from(key.publicKeyHex,'hex'),bitcoin.opcodes.OP_CHECKSIG]);
    const script=bitcoin.payments.p2sh({redeem:{output:redeem},network}).output.toString('hex');
-   for(const u of byScript.get(script)||[])found.push({...u,date:new Date(time*1000).toISOString().slice(0,10),locktime:time,key,
+   for(const u of byScript.get(script)||[])found.push({...u,network:ACTIVE_NETWORK_PROFILE.id,genesis:GENESIS,date:new Date(time*1000).toISOString().slice(0,10),locktime:time,key,
     redeemScriptHex:redeem.toString('hex'),scriptPubKeyHex:script});
   }
  }
@@ -68,5 +68,5 @@ export function prepareDiscoveredClaim(discovery,selected){
  assert.ok(Array.isArray(selected)&&selected.length>0&&new Set(selected).size===selected.length,'Explicit unique selection required');
  const releases=selected.map(id=>{const r=discovery.releases.find(x=>x.id===id);assert.ok(r,'Unknown discovered outpoint');return r;});
  assert.equal(new Set(releases.map(r=>r.txid)).size,1,'Proof currently supports one creator transaction per claim');
- return prepareRecoveredClaim({creatorTxid:releases[0].txid,creatorRawHex:releases[0].rawTransactionHex,releases,destinationScriptHex:discovery.destinationScriptHex});
+ return prepareRecoveredClaim({network:ACTIVE_NETWORK_PROFILE.id,genesis:GENESIS,creatorTxid:releases[0].txid,creatorRawHex:releases[0].rawTransactionHex,releases,destinationScriptHex:discovery.destinationScriptHex});
 }

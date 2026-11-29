@@ -1,3 +1,4 @@
+import {MAINNET_SERVICE_APPROVAL} from './mainnet-service-policy.mjs';
 // Preparation only. Reads immutable local Git objects; writes new review overlays.
 import {readFileSync,mkdirSync,writeFileSync,existsSync,realpathSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
@@ -6,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {serviceSnapshot} from './shared-service-policy.mjs';
-export const snapshotModule=s=>`// Generated from the exact reviewed Retail commit; candidate only, not approval.\nconst snapshot=${JSON.stringify(s,null,2)};\nObject.freeze(snapshot.source);\nexport const MAINNET_SERVICE_CANDIDATE=Object.freeze(snapshot);\n`;
+export const snapshotModule=s=>`// Generated from the exact reviewed Retail commit; candidate only, not approval.\nconst snapshot=${JSON.stringify(s,null,2)};\nObject.freeze(snapshot.source);\nexport const MAINNET_SERVICE_CANDIDATE=Object.freeze(snapshot);\nexport const MAINNET_SERVICE_APPROVAL=Object.freeze(${JSON.stringify(MAINNET_SERVICE_APPROVAL.configSha256===s.source.configSha256?MAINNET_SERVICE_APPROVAL:{approved:false,method:'owner-reported-wallet-history',date:'2026-11-29',configSha256:s.source.configSha256},null,2)});\n`;
 export function prepareSharedContent({sourceCommit,sourceText,expectedConfigSha256,html}){
  const snapshot=serviceSnapshot({sourceCommit,sourceText,expectedConfigSha256});
  const tags=html.match(/<script\b[^>]*>/gi)||[];

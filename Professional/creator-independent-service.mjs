@@ -1,3 +1,4 @@
+import {readServiceText,validateTransactionStatus,validateBestChain,validateOutspend} from './bitcoin-service-evidence.mjs';
 import {fetchFeeQuote,feeDecision} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
 // Read-only independent Esplora connection. Never a bc1q21 relay or coordinator.
@@ -12,7 +13,7 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
  const base=independentServiceURL(url,applicationOrigin),get=async(path,text=false)=>{
   const r=await fetcher(base+path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('Independent service unavailable: HTTP '+r.status);
-  const data=await r.text();if(data.length>2000000)throw Error('Service response too large');return text?data.trim():JSON.parse(data);
+  const data=await readServiceText(r);if(data.length>2000000)throw Error('Service response too large');return text?data.trim():JSON.parse(data);
  };
  if(await get('/block-height/0',true)!==ACTIVE_GENESIS)throw Error('Only isolated Bitcoin regtest is supported');
  const tip=await get('/blocks/tip/hash',true);if(!/^[0-9a-f]{64}$/.test(tip))throw Error('Invalid independent chain tip');
@@ -29,10 +30,10 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
   const id=u.txid+':'+u.vout;if(seen.has(id))throw Error('Duplicate funding outpoint');seen.add(id);
   const fundingTxHex=await get('/tx/'+u.txid+'/hex',true),raw=engine.decodeTransaction(fundingTxHex),o=raw.outputs[u.vout];
   if(raw.txid!==u.txid||!o||o.scriptPubKeyHex!==script||o.valueSats!==u.value)throw Error('Funding raw transaction, script or amount mismatch');
-  const status=await get('/tx/'+u.txid+'/status');
+  const status=validateTransactionStatus(await get('/tx/'+u.txid+'/status'),{height:block.height});
   if(status.confirmed!==true||!Number.isSafeInteger(status.block_height)||status.block_height<0||status.block_height>block.height||!/^[0-9a-f]{64}$/.test(status.block_hash))throw Error('Funding not confirmed');
-  if((await get('/block/'+status.block_hash+'/status')).in_best_chain!==true)throw Error('Funding block was reorganized');
-  const spent=await get('/tx/'+u.txid+'/outspends');if(!Array.isArray(spent)||spent[u.vout]?.spent!==false)throw Error('Funding output spent or unavailable');
+  validateBestChain(await get('/block/'+status.block_hash+'/status'),status);
+  const spent=await get('/tx/'+u.txid+'/outspends');if(validateOutspend(spent,u.vout))throw Error('Funding output spent or unavailable');
   inputs.push({txid:u.txid,vout:u.vout,valueSats:o.valueSats,scriptPubKeyHex:script,fundingTxHex});
  }
  let feeQuote=null,feeEstimate=null;

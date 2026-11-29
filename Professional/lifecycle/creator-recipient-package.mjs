@@ -1,3 +1,4 @@
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from '../network-profiles.mjs';
 // Public recovery package preparation only. No delivery, claim signing or submission.
 import {createHash,randomUUID} from 'node:crypto';
 import {canonical,digest,recoveryManifest,validateRecovery,prepareClaim,keyScript,keyAddress,finalizeCreation} from './public-model.mjs';
@@ -7,7 +8,7 @@ import {PlanRequestError} from './creator-plan-store.mjs';
 const fail=(m,s=409)=>{throw new PlanRequestError(m,s);};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 function handoffFor(manifest,destination){
- const claims=manifest.releases.map((_,i)=>prepareClaim({manifest,releaseNumbers:[i+1],destinationScriptHex:destination,rate:2}));
+ const claims=manifest.releases.map((_,i)=>prepareClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,manifest,releaseNumbers:[i+1],destinationScriptHex:destination,rate:2}));
  const gift={fundingAddress:keyAddress(manifest.wallet.creator),releases:claims.map((c,i)=>({releaseNumber:i+1,fundingTxid:manifest.creatorTxid,fundingVout:i,lockHeight:manifest.releases[i].locktime,amountSats:c.payoutSats,destinationScriptHex:destination,fundingScriptHex:manifest.releases[i].scriptPubKeyHex,inputSats:c.principalSats}))};
  return prepareProfessionalCustomerHandoff({gift,psbts:claims.map((c,i)=>({releaseNumber:i+1,approvedUnsignedBase64:c.unsignedPsbtBase64,expectedApprovedSha256:sha(Buffer.from(c.unsignedPsbtBase64,'base64'))}))});
 }

@@ -5,20 +5,23 @@ manually maintained address. Professional consumes an immutable generated snapsh
 not remote JavaScript or a runtime configuration endpoint. Regtest continues to
 use its existing disposable key policy. Neither platform's fee formula changes.
 
-## Current qualification gate
+## Approval and independent activation gate
 
-`mainnet-service-policy.mjs` records the candidate, exact Retail commit, exact
-configuration text and SHA-256, network/genesis, address and independently decoded
-P2WPKH script. `approved` and `ownershipVerified` are false. The selector rejects a
-Mainnet profile override. Even a structurally valid snapshot cannot authorize
-Mainnet: `approvedMainnetServiceDestination()` deliberately fails pending a separately
-reviewed ownership/approval change. Editing imported recovery data or flags does
-not grant that approval. No fingerprint, account path, xpub or secret is required
-for a receiving-only Mainnet service output. Existing Regtest metadata is retained.
+The immutable MAINNET_SERVICE_APPROVAL source record binds the owner's explicit
+approval to the exact configuration digest. Its evidence method is owner-reported
+BlueWallet wallet-history verification (November 29, 2026), not hardware or independent
+cryptographic ownership proof. The generated candidate keeps approved/ownership flags
+false: candidate generation alone never grants approval. The approval helper validates
+the separate decision; currentServiceDestination still rejects a Mainnet profile
+override in the independently Regtest-pinned build. Future changed configuration
+bytes generate a pending approval record rather than inheriting approval. Recording
+an approval decision is not a second manual address entry or automatic deployment.
 
-The current approved software remains Regtest-only. This implementation establishes
-the address/script policy representation and gated construction boundary; it does
-not qualify Mainnet transaction creation, recovery, signing or broadcast.
+Mainnet service output uses address/script/policy digest without service fingerprint,
+origin, xpub or secrets. Historical recovery validates actual old funded service
+outputs without requiring the current creator policy. Creator construction still
+requires the exact current approved policy. Mainnet activation/physical qualification
+remain separate gates. See INDEPENDENT_RECOVERY.md and M4_QUALIFICATION.md.
 
 ## One-edit release preparation
 
@@ -97,8 +100,9 @@ and final Mainnet acceptance. This stage does not claim that qualification compl
 
 ## Future checkpoints
 
-- Owner verifies receiving-wallet control offline and explicitly approves the exact
-  address/script before Mainnet qualification. Candidate generation never grants this.
+- The owner-approved destination is recorded with its actual owner-reported evidence
+  method. Future changed destinations require explicit owner approval; candidate
+  generation never grants it. Mainnet activation is independent.
 - M4 qualifies recovery of historical policy versions without requiring the current
   service destination; do not reject a valid historic gift just because fees moved.
 - M7 reconciles changed bundle bytes, provenance, allowlist checksums and existing

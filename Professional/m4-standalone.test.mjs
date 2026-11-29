@@ -1,0 +1,51 @@
+// Synthetic standalone protocol replay. No hosted app, creator package, live RPC or hardware.
+import test from 'node:test';import assert from 'node:assert/strict';
+import bitcoin from 'bitcoinjs-lib';
+import {PUBLIC_SYNTHETIC_ACCOUNT,syntheticPublicKey,signSyntheticHash} from './fixtures/public-synthetic-wallet.mjs';
+import {assembleGiftWallet} from './creator-wallet-setup.mjs';
+import {createPublicPlan} from './public-date-planner.mjs';
+import * as E from './lifecycle/public-model.mjs';
+import {deriveRecoveryPublicKeys} from './independent-recovery-profile.mjs';
+import {matchPublicOutputs} from './recovery-proof/public-discovery.mjs';
+import {discoverBeneficiary,prepareBeneficiaryClaim,verifyBeneficiaryReleases} from './beneficiary-browser-engine.mjs';
+import {transactionNetwork} from './browser-transaction-network.mjs';
+import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
+const hash=n=>n.toString(16).padStart(64,'0');
+test('retained public recovery protocol discovers, checks maturity, prepares and verifies an exact signed claim without bc1q21 or a creator record',async()=>{
+ const account={accountXpub:PUBLIC_SYNTHETIC_ACCOUNT.xpub,accountPath:PUBLIC_SYNTHETIC_ACCOUNT.origin,masterFingerprintHex:PUBLIC_SYNTHETIC_ACCOUNT.fingerprint};
+ const plan=createPublicPlan({btc:'0.00030000',count:3,period:'monthly',start:'2030-01-02'}),r=assembleGiftWallet({account,plan});
+ const gifts=E.giftScripts(plan,r.wallet),creator=new bitcoin.Transaction();creator.version=2;creator.addInput(Buffer.alloc(32,9),0);
+ gifts.forEach(g=>creator.addOutput(Buffer.from(g.scriptPubKeyHex,'hex'),g.valueSats));creator.addOutput(Buffer.from(E.keyScript(deriveRecoveryPublicKeys(account,1).discovery),'hex'),546);
+ const txid=creator.getId(),raw=creator.toHex(),keys=deriveRecoveryPublicKeys(account,1),marker=E.keyAddress(keys.discovery);
+ let tip={height:11,hash:hash(11),mediantime:gifts[0].locktime},signedRaw=null,confirmed=false,spent=false,posts=0;
+ const status=()=>({confirmed:true,block_hash:hash(10),block_height:10});
+ const engine={...E,GENESIS:ACTIVE_GENESIS,deriveRecoveryPublicKeys,address:E.keyAddress,decodeTransaction:text=>{const t=bitcoin.Transaction.fromHex(text);return {txid:t.getId(),outputs:t.outs.map(o=>({scriptPubKeyHex:o.script.toString('hex'),valueSats:o.value}))};}};
+ const fetcher=async(url,options)=>{assert.equal(new URL(url).origin,'https://independent.invalid');const path=new URL(url).pathname;let body,code=200;
+  if(options.method==='POST'){assert.equal(path,'/tx');posts++;signedRaw=options.body;spent=true;body=bitcoin.Transaction.fromHex(signedRaw).getId();}
+  else if(path==='/block-height/0')body=ACTIVE_GENESIS;
+  else if(path==='/blocks/tip/hash')body=tip.hash;
+  else if(path==='/block/'+tip.hash)body={...tip,id:tip.hash};
+  else if(path.startsWith('/address/'))body=path==='/address/'+marker+'/txs'?[{txid,status:status()}]:[];
+  else if(path==='/tx/'+txid+'/hex')body=raw;
+  else if(path==='/tx/'+txid+'/status')body=status();
+  else if(path==='/tx/'+txid+'/outspends')body=gifts.map((_,i)=>({spent:spent&&i===0})).concat({spent:false});
+  else if(path.startsWith('/block/')&&path.endsWith('/status'))body={in_best_chain:true};
+  else if(path==='/fee-estimates')body={'6':2,'12':1};
+  else if(signedRaw&&path==='/tx/'+bitcoin.Transaction.fromHex(signedRaw).getId()+'/hex')body=signedRaw;
+  else if(signedRaw&&path==='/tx/'+bitcoin.Transaction.fromHex(signedRaw).getId()+'/status')body=confirmed?{confirmed:true,block_hash:tip.hash,block_height:tip.height}:{confirmed:false};
+  else {body='not found';code=404;}
+  return {ok:code===200,status:code,text:async()=>typeof body==='string'?body:JSON.stringify(body)};
+ };
+ const network=transactionNetwork({url:'https://independent.invalid',engine,applicationOrigin:'http://127.0.0.1:8766',fetcher});
+ const releases=await discoverBeneficiary({account,network,engine,match:matchPublicOutputs});assert.equal(releases.length,3);assert(releases.every(x=>!x.mature));
+ await assert.rejects(prepareBeneficiaryClaim({releases:[releases[0]],account,network,engine}),/immature/);
+ tip={height:12,hash:hash(12),mediantime:gifts[0].locktime+1};
+ const claim=await prepareBeneficiaryClaim({releases:[releases[0]],account,network,engine});
+ assert.equal(claim.payoutSats+claim.feeSats,10000);assert.equal(claim.genesis,ACTIVE_GENESIS);
+ const psbt=bitcoin.Psbt.fromBase64(claim.unsignedPsbtBase64);psbt.signInput(0,{publicKey:syntheticPublicKey(1,0),sign:h=>signSyntheticHash(1,0,h)});
+ const encoded=psbt.toBase64(),signed=E.finalizeRecoveredClaim(claim,encoded);assert.equal(psbt.toBase64(),encoded);
+ const state={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS};const result=await network.submit({raw:signed.rawTransactionHex,state,revalidate:()=>prepareBeneficiaryClaim({releases:[releases[0]],account,network,engine,reviewedRate:claim.rate})});
+ assert.equal(result.state,'MEMPOOL OBSERVED');assert.equal(posts,1);await assert.rejects(network.submit({raw:signed.rawTransactionHex,state,revalidate:async()=>{}}),/already attempted/);
+ confirmed=true;tip={height:13,hash:hash(13),mediantime:gifts[0].locktime+2};assert.equal((await network.observe(signed.rawTransactionHex)).state,'CONFIRMED');
+ const fresh=await verifyBeneficiaryReleases({releases,account,network,engine});assert.equal(fresh[0].unspent,false);assert(fresh.slice(1).every(x=>x.unspent&&!x.mature));
+});

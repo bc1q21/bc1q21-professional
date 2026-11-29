@@ -107,3 +107,13 @@ Bitcoin-dependent and physical-hardware acceptance remains an explicitly authori
 manual activity outside every automated profile above. No new blockchain or hardware
 acceptance occurred in Phase 2D. Private evidence remains excluded. Publication also
 requires the separately tracked history/privacy and redistribution decisions.
+
+## Independent emergency recovery qualification
+
+The default suite includes a second Python/OpenSSL implementation using the pinned
+cryptography test dependency. Missing dependencies fail explicitly. Predictable public
+test words are disposable and must never receive money. No private words are accepted
+by tests. See independent-recovery/README.md. The optional Core runner needs an existing
+trusted bitcoind and creates a new isolated Regtest instance; it is not run by default
+and must never be pointed at an existing node/datadir. No actual Core acceptance was
+executed in the current environment.

@@ -46859,6 +46859,12 @@ Call removeLoopDetectors before resuming.`);
   };
   Object.freeze(snapshot.source);
   var MAINNET_SERVICE_CANDIDATE = Object.freeze(snapshot);
+  var MAINNET_SERVICE_APPROVAL = Object.freeze({
+    "approved": true,
+    "method": "owner-reported-wallet-history",
+    "date": "2026-11-29",
+    "configSha256": "e2c514297c422e6a646a96500ddc968a8d53ed2f8678fcffdd24d885e15eeb8d"
+  });
 
   // ../shared-service-policy.mjs
   init_dirname();
@@ -46909,7 +46915,13 @@ Call removeLoopDetectors before resuming.`);
   }
   function approvedMainnetServiceDestination(snapshot2) {
     validateServiceSnapshot(snapshot2);
-    throw Error("Mainnet service destination ownership verification and explicit approval pending");
+    const approval = MAINNET_SERVICE_APPROVAL;
+    strict.deepEqual(Object.keys(approval).sort(), ["approved", "configSha256", "date", "method"]);
+    strict.equal(approval.approved, true, "Mainnet service destination approval pending");
+    strict.equal(approval.configSha256, snapshot2.source.configSha256, "Destination approval does not bind this configuration");
+    strict.equal(approval.method, "owner-reported-wallet-history", "Unsupported approval evidence");
+    strict.match(approval.date, /^\d{4}-\d{2}-\d{2}$/);
+    return { ...snapshot2, approved: true, ownershipVerified: false, approval: { ...approval } };
   }
 
   // ../service-destination.mjs
@@ -46942,6 +46954,13 @@ Call removeLoopDetectors before resuming.`);
   function verifyAddressServiceRecord(record) {
     strict.equal(ACTIVE_NETWORK_PROFILE, NETWORK_PROFILES.mainnet, "Address service policy is Mainnet only");
     strict.deepEqual(record, currentServiceRecord(), "Service address or policy changed");
+    return record.scriptPubKeyHex;
+  }
+  function validateHistoricalServiceRecord(record) {
+    strict.ok(record && record.kind === "mainnet-address-script");
+    strict.deepEqual(Object.keys(record).sort(), ["address", "kind", "policyDigest", "scriptPubKeyHex"]);
+    strict.match(record.policyDigest, /^[0-9a-f]{64}$/);
+    strict.equal(mainnetServiceDestination(record.address).scriptPubKeyHex, record.scriptPubKeyHex);
     return record.scriptPubKeyHex;
   }
 
@@ -49212,7 +49231,7 @@ Call removeLoopDetectors before resuming.`);
     });
     const change = extra(changeOutput, "Change");
     const serviceFee = extra(serviceFeeOutput, "Service fee");
-    if (discovery) validateDiscoveryIntent({ gifts, discovery });
+    if (discovery) validateDiscoveryIntent({ network: network2, genesis, gifts, discovery });
     const fee = sats(networkFeeSats, "Network fee", true);
     const inputTotalSats = sum(inputs.map((i) => i.valueSats));
     const outputTotalSats = sum([
@@ -49229,6 +49248,7 @@ Call removeLoopDetectors before resuming.`);
       format: discovery ? "bc1q21-professional-funded-distribution-intent-v2" : "bc1q21-professional-funded-distribution-intent-v1",
       ...discovery ? { discovery: Object.freeze({ ...discovery, publicAccount: Object.freeze({ ...discovery.publicAccount }), key: Object.freeze({ ...discovery.key }) }) } : {},
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis } : {},
       inputs: Object.freeze(inputs),
       gifts: Object.freeze(gifts),
       change,
@@ -49315,6 +49335,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-funded-distribution-unsigned-psbt-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: intent.genesis } : {},
       unsignedPsbtBase64: raw.toString("base64"),
       psbtSha256: Buffer2.from(sha2562(raw)).toString("hex"),
       unsignedTxSha256: Buffer2.from(sha2562(unsignedTx)).toString("hex"),
@@ -49338,7 +49359,8 @@ Call removeLoopDetectors before resuming.`);
     throw Error("Professional CLTV output: " + m);
   };
   function verifyGiftCltvOutputs({ intent, plan, recipientPublicKeys }) {
-    if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== "regtest" || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
+    assertNetworkIdentity(intent, void 0, { requireGenesis: false });
+    if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== ACTIVE_NETWORK || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
       fail6("Approved regtest gift schedule and recipient public keys required");
     if (intent.format.endsWith("-v2")) validateDiscoveryIntent(intent);
     else if (intent.discovery !== void 0) fail6("Discovery requires version-two intent");
@@ -49357,7 +49379,7 @@ Call removeLoopDetectors before resuming.`);
         fail6("Compressed recipient public key required");
       const pubkey = Buffer2.from(key, "hex");
       try {
-        import_bitcoinjs_lib4.default.payments.p2pkh({ pubkey, network: import_bitcoinjs_lib4.default.networks.regtest });
+        import_bitcoinjs_lib4.default.payments.p2pkh({ pubkey, network: activeBitcoinNetwork(import_bitcoinjs_lib4.default) });
       } catch {
         fail6("Invalid recipient public key");
       }
@@ -49368,7 +49390,7 @@ Call removeLoopDetectors before resuming.`);
         pubkey,
         import_bitcoinjs_lib4.default.opcodes.OP_CHECKSIG
       ]);
-      const output = import_bitcoinjs_lib4.default.payments.p2sh({ redeem: { output: redeem }, network: import_bitcoinjs_lib4.default.networks.regtest }).output;
+      const output = import_bitcoinjs_lib4.default.payments.p2sh({ redeem: { output: redeem }, network: activeBitcoinNetwork(import_bitcoinjs_lib4.default) }).output;
       if (!output || output.toString("hex") !== gift.scriptPubKeyHex?.toLowerCase())
         fail6("Gift CLTV script does not match intended recipient and release date");
       releases.push(Object.freeze({
@@ -49468,6 +49490,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-creator-signature-verified-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {},
       approvedPsbtSha256: digest2,
       inputSignaturesVerified: before.txInputs.length,
       transactionIntentBound: true,
@@ -49501,6 +49524,7 @@ Call removeLoopDetectors before resuming.`);
     return Object.freeze({
       format: "bc1q21-professional-finalized-creator-regtest-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {},
       txid,
       rawTransactionHex: raw.toString("hex"),
       approvedPsbtSha256: verified.approvedPsbtSha256,
@@ -49534,13 +49558,16 @@ Call removeLoopDetectors before resuming.`);
     return sats2(ns.reduce((a, b) => a + sats2(b, true), 0), true);
   }
   var hex2 = (s, n) => typeof s === "string" && new RegExp(`^[0-9a-f]{${n * 2}}$`).test(s);
-  function publicWallet(wallet) {
+  function publicWallet(wallet, { historicalService = false } = {}) {
     strict.deepEqual(Object.keys(wallet).sort(), ["change", "creator", "format", "genesis", "network", "recipient", "service"].sort(), "Unexpected wallet fields");
     strict.equal(wallet.format, "professional-regtest-public-wallet-v1");
     assertNetworkIdentity(wallet);
     strict.ok(Array.isArray(wallet.recipient) && wallet.recipient.length >= 1 && wallet.recipient.length <= 24);
     const addressService = ACTIVE_NETWORK === "mainnet";
-    if (addressService) verifyAddressServiceRecord(wallet.service);
+    if (addressService) {
+      if (historicalService) validateHistoricalServiceRecord(wallet.service);
+      else verifyAddressServiceRecord(wallet.service);
+    }
     const keys = [wallet.creator, wallet.change, ...addressService ? [] : [wallet.service], ...wallet.recipient];
     const seen = /* @__PURE__ */ new Set();
     for (const k of keys) {
@@ -49556,7 +49583,7 @@ Call removeLoopDetectors before resuming.`);
     strict.equal(wallet.creator.masterFingerprintHex, wallet.change.masterFingerprintHex, "Creator/change wallet fingerprints differ");
     strict.equal(new Set(wallet.recipient.map(origin)).size, 1, "Mixed account origins prohibited within recipient roles");
     strict.equal(new Set(wallet.recipient.map((k) => k.masterFingerprintHex)).size, 1, "Recipient wallet fingerprints differ");
-    if (new Set(keys.map(origin)).size > 1) {
+    if (!historicalService && new Set(keys.map(origin)).size > 1) {
       strict.equal(CREATOR_SERVICE_POLICY.approved, true, "Mixed-origin service policy not approved");
       assertNetworkIdentity(CREATOR_SERVICE_POLICY);
       strict.equal(canonical(wallet.service), canonical(CREATOR_SERVICE_POLICY.key), "Mixed-origin service destination differs from approved build policy");
@@ -49564,9 +49591,9 @@ Call removeLoopDetectors before resuming.`);
     return JSON.parse(canonical(wallet));
   }
   var keyScript = (k) => k?.kind === "mainnet-address-script" ? verifyAddressServiceRecord(k) : import_bitcoinjs_lib6.default.payments.p2wpkh({ pubkey: Buffer2.from(k.publicKeyHex, "hex"), network }).output.toString("hex");
-  function giftScripts(plan, wallet) {
+  function giftScripts(plan, wallet, { historicalService = false } = {}) {
     plan = validatePublicPlan(plan.releases, plan.totalSats);
-    wallet = publicWallet(wallet);
+    wallet = publicWallet(wallet, { historicalService });
     strict.equal(wallet.recipient.length, plan.releases.length);
     return plan.releases.map((r, i) => {
       const key = wallet.recipient[i], locktime = Date.parse(r.date + "T00:00:00Z") / 1e3;
@@ -49579,6 +49606,7 @@ Call removeLoopDetectors before resuming.`);
       ]);
       const p2sh = import_bitcoinjs_lib6.default.payments.p2sh({ redeem: { output: redeem }, network });
       return {
+        ...ACTIVE_NETWORK === "mainnet" ? { network: ACTIVE_NETWORK, genesis: GENESIS } : {},
         date: r.date,
         locktime,
         valueSats: r.amountSats,
@@ -49684,6 +49712,7 @@ Call removeLoopDetectors before resuming.`);
     }
     const intent = snapshotFundedDistributionIntent({
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: GENESIS } : {},
       plan,
       utxos,
       giftOutputs: gifts,
@@ -49695,6 +49724,7 @@ Call removeLoopDetectors before resuming.`);
     verifyGiftCltvOutputs({ intent, plan, recipientPublicKeys: wallet.recipient.map((k) => k.publicKeyHex) });
     const unsigned = buildUnsignedFundedDistributionPsbt(intent, wallet.creator);
     return {
+      ...ACTIVE_NETWORK === "mainnet" ? { network: ACTIVE_NETWORK, genesis: GENESIS } : {},
       kind: "create",
       plan,
       wallet,
@@ -49727,14 +49757,12 @@ Call removeLoopDetectors before resuming.`);
       strict.ok(Number.isInteger(n) && n >= 1 && n <= manifest.releases.length, "Invalid release number");
       return manifest.releases[n - 1];
     });
-    const built = prepareRecoveredClaim({ creatorTxid: manifest.creatorTxid, creatorRawHex: manifest.creatorRawHex, releases, destinationScriptHex, rate });
+    const built = prepareRecoveredClaim({ network: ACTIVE_NETWORK, genesis: GENESIS, creatorTxid: manifest.creatorTxid, creatorRawHex: manifest.creatorRawHex, releases, destinationScriptHex, rate });
     const { network: claimNetwork, genesis: claimGenesis, chainVerified, signingAuthorized, broadcastAuthorized, creatorTxid, ...payload } = built;
-    return { ...payload, kind: "claim", manifest, manifestDigest: manifest.digest, releaseNumbers: [...releaseNumbers] };
+    return { ...payload, ...ACTIVE_NETWORK === "mainnet" ? { network: ACTIVE_NETWORK, genesis: GENESIS } : {}, kind: "claim", manifest, manifestDigest: manifest.digest, releaseNumbers: [...releaseNumbers] };
   }
-  function prepareRecoveredClaim({ creatorTxid, creatorRawHex, releases, destinationScriptHex, rate = 2, ...context }) {
+  function verifyRecoveredFunding({ creatorTxid, creatorRawHex, releases, ...context }) {
     assertRecordNetwork(context, { legacyRegtest: true });
-    ratePolicy(rate);
-    strict.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex), "Unsupported beneficiary destination");
     strict.ok(Array.isArray(releases) && releases.length >= 1 && releases.length <= 24, "Invalid release count");
     releases.forEach((r) => assertRecordNetwork(r, { legacyRegtest: true }));
     const creator = import_bitcoinjs_lib6.default.Transaction.fromHex(creatorRawHex);
@@ -49745,6 +49773,7 @@ Call removeLoopDetectors before resuming.`);
       seen.add(r.vout);
       strict.ok(r.key && hex2(r.key.publicKeyHex, 33) && hex2(r.key.masterFingerprintHex, 4) && /^m\/84'\/[01]'\/0'\/[01]\/\d+$/.test(r.key.path), "Invalid recovery signer");
       secp256k1.ProjectivePoint.fromHex(r.key.publicKeyHex);
+      assertAccountPath(r.key.path.split("/").slice(0, 4).join("/"));
       const locktime = Date.parse(r.date + "T00:00:00Z") / 1e3;
       strict.ok(Number.isInteger(locktime) && locktime >= 5e8 && locktime <= 4294967295 && r.date <= "2105-12-31" && new Date(locktime * 1e3).toISOString().slice(0, 10) === r.date, "Invalid recovery date");
       strict.equal(r.locktime, locktime);
@@ -49757,6 +49786,12 @@ Call removeLoopDetectors before resuming.`);
       sats2(r.valueSats);
       strict.equal(creator.outs[r.vout].value, r.valueSats, "Recovery funding amount mismatch");
     }
+    return { network: ACTIVE_NETWORK, genesis: GENESIS, releaseCount: releases.length, chainVerified: false };
+  }
+  function prepareRecoveredClaim({ creatorTxid, creatorRawHex, releases, destinationScriptHex, rate = 2, ...context }) {
+    verifyRecoveredFunding({ creatorTxid, creatorRawHex, releases, ...context });
+    ratePolicy(rate);
+    strict.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex), "Unsupported beneficiary destination");
     const feeSats = boundedFee(Math.ceil(claimSize(releases, destinationScriptHex) * rate));
     const principalSats = sum2(releases.map((r) => r.valueSats)), payoutSats = principalSats - feeSats;
     strict.ok(payoutSats >= 546, "Claim fee leaves dust or nonpositive payout");
@@ -49897,21 +49932,20 @@ Call removeLoopDetectors before resuming.`);
     strict.ok(hex2(independentDigest, 32), "Independent authenticated recovery digest required");
     strict.equal(digest(body), claimed, "Recovery record changed");
     strict.equal(claimed, independentDigest, "Independent recovery digest mismatch");
-    const wallet = publicWallet(body.wallet), plan = validatePublicPlan(body.plan.releases, body.plan.totalSats);
+    const wallet = publicWallet(body.wallet, { historicalService: true }), plan = validatePublicPlan(body.plan.releases, body.plan.totalSats);
     strict.equal(canonical(body.plan), canonical(plan), "Noncanonical recovery plan");
-    strict.deepEqual(body.releases, giftScripts(plan, wallet).map((g, vout) => ({ ...g, vout })), "Recovery script or public wallet mismatch");
+    strict.deepEqual(body.releases, giftScripts(plan, wallet, { historicalService: true }).map((g, vout) => ({ ...g, vout })), "Recovery script or public wallet mismatch");
     if (v2) {
       const expected = discoveryForPlan({ plan, wallet, publicAccount: body.discovery.publicAccount, index: body.discovery.index });
       strict.equal(canonical(body.discovery), canonical(expected), "Recovery discovery changed");
-      validateDiscoveryIntent({ gifts: body.releases, discovery: body.discovery });
+      validateDiscoveryIntent({ network: ACTIVE_NETWORK, genesis: GENESIS, gifts: body.releases, discovery: body.discovery });
     }
     const tx = import_bitcoinjs_lib6.default.Transaction.fromHex(body.creatorRawHex);
     strict.equal(tx.getId(), body.creatorTxid);
-    const l = body.ledger, fees = previewFees(plan);
+    const l = body.ledger;
     strict.deepEqual(Object.keys(l).sort(), ["fundingSats", "principalSats", "serviceFeeSats", "creatorFeeSats", "changeSats", ...v2 ? ["discoverySats"] : []].sort());
     Object.values(l).forEach((n) => sats2(n, true));
     strict.equal(l.principalSats, plan.totalSats);
-    strict.equal(l.serviceFeeSats, fees.serviceFeeSats);
     strict.equal(l.fundingSats, sum2([l.principalSats, l.serviceFeeSats, l.creatorFeeSats, l.changeSats, ...v2 ? [l.discoverySats] : []]));
     strict.ok(l.creatorFeeSats > 0 && l.creatorFeeSats <= 1e5);
     strict.equal(tx.outs.length, body.releases.length + 1 + (v2 ? 1 : 0) + (l.changeSats ? 1 : 0));
@@ -49921,7 +49955,7 @@ Call removeLoopDetectors before resuming.`);
     });
     const service = tx.outs[body.releases.length];
     strict.equal(service.value, l.serviceFeeSats);
-    strict.equal(service.script.toString("hex"), keyScript(wallet.service));
+    strict.equal(service.script.toString("hex"), wallet.service.kind === "mainnet-address-script" ? validateHistoricalServiceRecord(wallet.service) : keyScript(wallet.service));
     if (v2) {
       const o = tx.outs[body.releases.length + 1];
       strict.equal(l.discoverySats, body.discovery.valueSats);
@@ -50095,7 +50129,7 @@ Call removeLoopDetectors before resuming.`);
     });
     const discovery = { publicAccount: { ...account }, index: 1 };
     discoveryForPlan({ plan, wallet, ...discovery });
-    return { format: "professional-single-gift-wallet-v1", setupMode: "SINGLE_GIFT_ACCOUNT", account: { ...account }, wallet, discovery, pin: digest(wallet), servicePolicyId: CREATOR_SERVICE_POLICY.id };
+    return { format: "professional-single-gift-wallet-v1", setupMode: "SINGLE_GIFT_ACCOUNT", account: { ...account }, wallet, discovery, pin: digest(wallet), servicePolicyId: ACTIVE_NETWORK === "regtest" ? CREATOR_SERVICE_POLICY.id : currentServiceRecord().policyDigest };
   }
   function verifyGiftWallet(registration, plan) {
     strict.ok(registration && registration.format === "professional-single-gift-wallet-v1", "Connect the dedicated gift account");
@@ -50497,12 +50531,13 @@ Call removeLoopDetectors before resuming.`);
     strict.ok(Number.isSafeInteger(body.revision) && body.revision >= 0);
     const { format: format2, network: network2, genesis, revision, ...payload } = body;
     let expected;
-    if (body.kind === "create") expected = prepareCreation({ plan: body.plan, wallet: body.wallet, utxos: body.intent.inputs, rate: body.rate, feeEstimate: body.feeEstimate, discovery: body.discovery ?? null });
+    if (body.kind === "create") expected = prepareCreation({ network: network2, genesis, plan: body.plan, wallet: body.wallet, utxos: body.intent.inputs, rate: body.rate, feeEstimate: body.feeEstimate, discovery: body.discovery ?? null });
     else {
       strict.equal(body.kind, "claim", "Creator or claim request required");
-      expected = prepareClaim({ manifest: body.manifest, releaseNumbers: body.releaseNumbers, destinationScriptHex: body.destinationScriptHex, rate: body.rate });
+      expected = prepareClaim({ network: network2, genesis, manifest: body.manifest, releaseNumbers: body.releaseNumbers, destinationScriptHex: body.destinationScriptHex, rate: body.rate });
     }
-    strict.equal(canonical(payload), canonical(expected), "Request does not match independently reconstructed financial intent");
+    const { network: expectedNetwork, genesis: expectedGenesis, ...expectedPayload } = expected;
+    strict.equal(canonical(payload), canonical(expectedPayload), "Request does not match independently reconstructed financial intent");
     return { requestDigest, kind: body.kind, unsignedPsbtBase64: body.kind === "create" ? body.unsigned.unsignedPsbtBase64 : body.unsignedPsbtBase64 };
   }
   function readJadeSignedPayload(raw) {
@@ -50519,6 +50554,7 @@ Call removeLoopDetectors before resuming.`);
     return {
       format: "professional-jade-return-inspection-v1",
       network: ACTIVE_NETWORK,
+      ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {},
       kind: reviewed.kind,
       requestDigest: reviewed.requestDigest,
       txid: final.txid,
@@ -50720,7 +50756,7 @@ Call removeLoopDetectors before resuming.`);
     verifyAccountProof,
     publicAccountReceiver,
     servicePolicy: CREATOR_SERVICE_POLICY,
-    checkServicePolicy: () => approvedServiceKey(CREATOR_SERVICE_POLICY),
+    checkServicePolicy: () => currentServiceDestination(),
     verifyServiceWallet(wallet) {
       const expected = currentServiceRecord();
       if (canonical(wallet.service) !== canonical(expected)) throw Error("Service destination differs from approved build policy");
@@ -50734,6 +50770,7 @@ Call removeLoopDetectors before resuming.`);
     validateRecovery,
     recoveryManifest,
     prepareRecoveredClaim,
+    verifyRecoveredFunding,
     finalizeRecoveredClaim,
     GENESIS,
     digest,

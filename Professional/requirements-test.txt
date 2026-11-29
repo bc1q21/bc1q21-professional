@@ -1,2 +1,5 @@
 # Test runner only; no runtime server or Bitcoin package.
 playwright==1.62.0
+
+# Independent offline-recovery reference test only (not hosted runtime).
+cryptography==50.0.0
