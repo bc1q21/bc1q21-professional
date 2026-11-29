@@ -46794,6 +46794,18 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
 
+  // ../creator-service-policy.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var CREATOR_SERVICE_POLICY = Object.freeze({
+    approved: true,
+    network: NETWORK_PROFILES.regtest.id,
+    genesis: NETWORK_PROFILES.regtest.genesis,
+    id: "OWNER_APPROVED_TEF_DISPOSABLE_REGTEST_SERVICE_V1",
+    key: Object.freeze({ masterFingerprintHex: "e29ac13c", path: "m/84'/0'/0'/0/2", publicKeyHex: "03a82a699f1554465b9994bc60e6779a0433d2476ba894995b29032c6ebcde4057" })
+  });
+
   // ../../../professional-hardware-verification/Professional/browser-integration/node_modules/@jspm/core/nodelibs/browser/assert/strict.js
   init_dirname();
   init_buffer2();
@@ -48918,20 +48930,6 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-
-  // ../creator-service-policy.mjs
-  init_dirname();
-  init_buffer2();
-  init_process2();
-  var CREATOR_SERVICE_POLICY = Object.freeze({
-    approved: true,
-    network: NETWORK_PROFILES.regtest.id,
-    genesis: NETWORK_PROFILES.regtest.genesis,
-    id: "OWNER_APPROVED_TEF_DISPOSABLE_REGTEST_SERVICE_V1",
-    key: Object.freeze({ masterFingerprintHex: "e29ac13c", path: "m/84'/0'/0'/0/2", publicKeyHex: "03a82a699f1554465b9994bc60e6779a0433d2476ba894995b29032c6ebcde4057" })
-  });
-
-  // ../lifecycle/public-model.mjs
   init_sha256();
   init_buffer();
   var import_bitcoinjs_lib5 = __toESM(require_src2(), 1);
@@ -49969,6 +49967,61 @@ Call removeLoopDetectors before resuming.`);
     discoveryForPlan({ plan, wallet, ...discovery });
     return { wallet, discovery, pin: digest(wallet), setupMode: "LOCAL_ACCOUNT_PROOFS", servicePolicyId: policy.id };
   }
+  function assembleGiftWallet({ account, plan }) {
+    strict.deepEqual(Object.keys(account ?? {}).sort(), ["accountPath", "accountXpub", "masterFingerprintHex"]);
+    const keys = deriveRecoveryPublicKeys(account, 1), service = approvedServiceKey(CREATOR_SERVICE_POLICY);
+    const wallet = publicWallet({
+      format: "professional-regtest-public-wallet-v1",
+      network: ACTIVE_NETWORK,
+      genesis: GENESIS,
+      creator: keys.funding,
+      change: keys.destination,
+      recipient: keys.recipient.slice(0, plan.releases.length),
+      service
+    });
+    const discovery = { publicAccount: { ...account }, index: 1 };
+    discoveryForPlan({ plan, wallet, ...discovery });
+    return { format: "professional-single-gift-wallet-v1", setupMode: "SINGLE_GIFT_ACCOUNT", account: { ...account }, wallet, discovery, pin: digest(wallet), servicePolicyId: CREATOR_SERVICE_POLICY.id };
+  }
+  function verifyGiftWallet(registration, plan) {
+    strict.ok(registration && registration.format === "professional-single-gift-wallet-v1", "Connect the dedicated gift account");
+    const expected = assembleGiftWallet({ account: registration.account, plan });
+    const { addressAcknowledgement, ...body } = registration;
+    strict.equal(canonical(body), canonical(expected), "Gift account or derived wallet changed");
+    return expected;
+  }
+  function giftReceivingDetails(registration, plan) {
+    const r = verifyGiftWallet(registration, plan), pubkey = Buffer2.from(r.wallet.creator.publicKeyHex, "hex");
+    const address = import_bitcoinjs_lib7.default.payments.p2wpkh({ pubkey, network }).address;
+    const jadeNetwork = ACTIVE_NETWORK === "regtest" ? import_bitcoinjs_lib7.default.networks.testnet : network;
+    const jadeAddress = import_bitcoinjs_lib7.default.payments.p2wpkh({ pubkey, network: jadeNetwork }).address;
+    const scriptPubKeyHex = keyScript(r.wallet.creator);
+    strict.equal(import_bitcoinjs_lib7.default.address.toOutputScript(address, network).toString("hex"), scriptPubKeyHex);
+    strict.equal(import_bitcoinjs_lib7.default.address.toOutputScript(jadeAddress, jadeNetwork).toString("hex"), scriptPubKeyHex);
+    return {
+      network: ACTIVE_NETWORK,
+      genesis: GENESIS,
+      accountIdentity: accountIdentity(r.account),
+      walletDigest: r.pin,
+      accountPath: r.account.accountPath,
+      path: r.wallet.creator.path,
+      address,
+      jadeAddress,
+      scriptPubKeyHex
+    };
+  }
+  function acknowledgeGiftAddress(registration, plan, { checked, address, jadeAddress }) {
+    const details = giftReceivingDetails(registration, plan);
+    strict.equal(checked, true, "Check the complete receiving address on Jade before funding");
+    strict.equal(address, details.address, "Receiving address changed");
+    strict.equal(jadeAddress, details.jadeAddress, "Jade verification address changed");
+    return { ...registration, addressAcknowledgement: { kind: "USER_REPORTED_JADE_ADDRESS_CHECK", ...details } };
+  }
+  function requireGiftAddressAcknowledgement(registration, plan) {
+    const details = giftReceivingDetails(registration, plan);
+    strict.deepEqual(registration.addressAcknowledgement, { kind: "USER_REPORTED_JADE_ADDRESS_CHECK", ...details }, "Exact Jade receiving-address acknowledgement required before funding or preparation");
+    return registration;
+  }
 
   // ../public-account-camera.mjs
   init_dirname();
@@ -50541,6 +50594,11 @@ Call removeLoopDetectors before resuming.`);
 
   // creator-browser-entry.mjs
   globalThis.bc1q21CreatorEngine = {
+    assembleGiftWallet,
+    verifyGiftWallet,
+    giftReceivingDetails,
+    acknowledgeGiftAddress,
+    requireGiftAddressAcknowledgement,
     networkProfile: ACTIVE_NETWORK_PROFILE,
     accountFromPublicFrames,
     accountIdentity,

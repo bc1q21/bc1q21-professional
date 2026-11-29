@@ -1,3 +1,4 @@
+import {CREATOR_SERVICE_POLICY} from './creator-service-policy.mjs';
 import {ACTIVE_NETWORK,assertNetworkIdentity,assertRecordNetwork} from './network-profiles.mjs';
 // Public-only browser wallet setup. Reuses existing Jade PSBT signature checks.
 import assert from 'node:assert/strict';
@@ -57,4 +58,45 @@ export function assembleCustomerWallet({creatorAccount,beneficiaryAccount,creato
  const service=approvedServiceKey(policy),wallet=publicWallet({format:'professional-regtest-public-wallet-v1',network:ACTIVE_NETWORK,genesis:GENESIS,creator:creator.funding,change:creator.destination,service,recipient:beneficiary.recipient.slice(0,plan.releases.length)});
  const discovery={publicAccount:beneficiaryAccount,index};discoveryForPlan({plan,wallet,...discovery});
  return {wallet,discovery,pin:digest(wallet),setupMode:'LOCAL_ACCOUNT_PROOFS',servicePolicyId:policy.id};
+}
+
+// Current customer path: one dedicated gift account. Historical proof APIs above
+// remain available for old test/recovery records, never as a new customer gate.
+export function assembleGiftWallet({account,plan}){
+ assert.deepEqual(Object.keys(account??{}).sort(),['accountPath','accountXpub','masterFingerprintHex']);
+ const keys=deriveRecoveryPublicKeys(account,1),service=approvedServiceKey(CREATOR_SERVICE_POLICY);
+ const wallet=publicWallet({format:'professional-regtest-public-wallet-v1',network:ACTIVE_NETWORK,genesis:GENESIS,
+  creator:keys.funding,change:keys.destination,recipient:keys.recipient.slice(0,plan.releases.length),service});
+ const discovery={publicAccount:{...account},index:1};discoveryForPlan({plan,wallet,...discovery});
+ return {format:'professional-single-gift-wallet-v1',setupMode:'SINGLE_GIFT_ACCOUNT',account:{...account},wallet,discovery,pin:digest(wallet),servicePolicyId:CREATOR_SERVICE_POLICY.id};
+}
+export function verifyGiftWallet(registration,plan){
+ assert.ok(registration&&registration.format==='professional-single-gift-wallet-v1','Connect the dedicated gift account');
+ const expected=assembleGiftWallet({account:registration.account,plan});
+ const {addressAcknowledgement,...body}=registration;
+ assert.equal(canonical(body),canonical(expected),'Gift account or derived wallet changed');return expected;
+}
+export function giftReceivingDetails(registration,plan){
+ const r=verifyGiftWallet(registration,plan),pubkey=Buffer.from(r.wallet.creator.publicKeyHex,'hex');
+ const address=bitcoin.payments.p2wpkh({pubkey,network}).address;
+ // Jade Testnet uses tb1 while isolated Bitcoin Core uses bcrt1. Both must
+ // decode to this exact script; the Testnet representation is never a funding URL.
+ const jadeNetwork=ACTIVE_NETWORK==='regtest'?bitcoin.networks.testnet:network;
+ const jadeAddress=bitcoin.payments.p2wpkh({pubkey,network:jadeNetwork}).address;
+ const scriptPubKeyHex=keyScript(r.wallet.creator);
+ assert.equal(bitcoin.address.toOutputScript(address,network).toString('hex'),scriptPubKeyHex);
+ assert.equal(bitcoin.address.toOutputScript(jadeAddress,jadeNetwork).toString('hex'),scriptPubKeyHex);
+ return {network:ACTIVE_NETWORK,genesis:GENESIS,accountIdentity:accountIdentity(r.account),walletDigest:r.pin,
+  accountPath:r.account.accountPath,path:r.wallet.creator.path,address,jadeAddress,scriptPubKeyHex};
+}
+export function acknowledgeGiftAddress(registration,plan,{checked,address,jadeAddress}){
+ const details=giftReceivingDetails(registration,plan);
+ assert.equal(checked,true,'Check the complete receiving address on Jade before funding');
+ assert.equal(address,details.address,'Receiving address changed');assert.equal(jadeAddress,details.jadeAddress,'Jade verification address changed');
+ return {...registration,addressAcknowledgement:{kind:'USER_REPORTED_JADE_ADDRESS_CHECK',...details}};
+}
+export function requireGiftAddressAcknowledgement(registration,plan){
+ const details=giftReceivingDetails(registration,plan);
+ assert.deepEqual(registration.addressAcknowledgement,{kind:'USER_REPORTED_JADE_ADDRESS_CHECK',...details},'Exact Jade receiving-address acknowledgement required before funding or preparation');
+ return registration;
 }

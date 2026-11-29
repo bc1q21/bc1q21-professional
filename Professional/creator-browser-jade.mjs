@@ -7,7 +7,7 @@ function stopQr(){if(timer)clearInterval(timer);timer=null;$('qr-panel').hidden=
 function stopCamera(message){camera?.stop();$('stop').disabled=true;if(message)$('verification').textContent=message;}
 async function fresh(request){
  check();E.verifyJadeRequest(request,request.requestDigest);
- const r=w.registration,previous=w.funding;if(!r||!previous||E.canonical(r.wallet)!==E.canonical(request.wallet))throw Error('Funding or wallet identity context changed');
+ const r=w.registration,previous=w.funding;E.requireGiftAddressAcknowledgement(r,plan());if(!r||!previous||E.canonical(r.wallet)!==E.canonical(request.wallet))throw Error('Funding or wallet identity context changed');
  const funding=await inspectIndependentFunding({url:previous.url,wallet:r.wallet,outpoints:request.intent.inputs.map(i=>({txid:i.txid,vout:i.vout})),engine:E,applicationOrigin:location.origin,includeFees:false});check();
  const rebuilt=E.prepareBetaCreation({plan:plan(),wallet:r.wallet,utxos:funding.utxos,...reviewedFeeContext(request),discovery:r.discovery});
  if(rebuilt.unsigned.unsignedPsbtBase64!==request.unsigned.unsignedPsbtBase64)throw Error('Funding or fees changed. Return to Add Funds and review again.');
@@ -15,7 +15,7 @@ async function fresh(request){
 try{
  const request=w.prepared,handoff=w.handoff;
  if(!request||!handoff||handoff.digest!==request.requestDigest||w.acknowledgement!==request.requestDigest)throw Error('Return to Add Funds and acknowledge the exact transaction');
- E.verifyJadeRequest(request,request.requestDigest);rows('schedule-rows',request.plan.releases);$('schedule-panel').hidden=false;
+ E.requireGiftAddressAcknowledgement(w.registration,plan());E.verifyJadeRequest(request,request.requestDigest);rows('schedule-rows',request.plan.releases);$('schedule-panel').hidden=false;
  $('gift-summary').textContent=request.plan.releases.length+' releases · '+request.principalSats+' sats · unsigned, not broadcast';
  $('transaction-review-details').textContent='Principal '+request.principalSats+' sats; service '+request.serviceFeeSats+' sats; discovery '+request.discovery.valueSats+' sats ('+request.discovery.key.path+'); mining '+request.feeSats+' sats; change '+request.changeSats+' sats. Commitment '+request.requestDigest;
  rows('jade-release-rows',request.intent.gifts);$('jade-release-schedule').hidden=false;$('transaction-review').hidden=false;

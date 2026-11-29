@@ -149,6 +149,7 @@
     "Professional/same-gift-external-signed-return.check.mjs",
     "Professional/selected-release-core-preflight.test.mjs",
     "Professional/signed-gift-output-intent-check.check.mjs",
+    "Professional/single-gift-wallet.test.mjs",
     "Professional/synthetic-offline-schedule-compose.check.mjs",
     "Professional/synthetic-offline-unlock-pipeline.check.mjs",
     "Professional/test-infrastructure.test.mjs",
@@ -178,7 +179,8 @@
   "browserFiles": [
     "Professional/confirmation-browser.check.mjs",
     "Professional/recipient-qr-browser.check.mjs",
-    "Professional/reviewed-recipient-qr-browser.check.mjs"
+    "Professional/reviewed-recipient-qr-browser.check.mjs",
+    "Professional/single-gift-wallet.browser.test.mjs"
   ],
   "pythonBrowserFiles": [
     "test_disclaimer_browser.py",
