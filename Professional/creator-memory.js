@@ -5,6 +5,12 @@
  const session=window.parent.bc1q21CreatorSession;
  if(!session)throw Error('Start the creator wizard at creator.html');
  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+ // Each new iframe must own the public workflow graph in its own realm.
+ // Strict verification compares prototypes as well as fields. Retaining objects
+ // from the departed iframe makes unchanged acknowledgements fail that check.
+ // Clone, never reconstruct or approve: all binding/expiry fields remain intact;
+ // unsupported state throws before the application receives a session.
+ session.workflow=structuredClone(session.workflow);
  window.bc1q21BrowserCreator=true;
  window.creatorSession=session;
  window.creatorMemory={

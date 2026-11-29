@@ -5,7 +5,7 @@ import {inspectIndependentFunding} from './creator-independent-service.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();let timer=null,camera=null,active=null,busy=false,pendingReturn=null,done=false;
 const w=creatorSession.workflow,check=guard();
 function stopQr(){if(timer)clearInterval(timer);timer=null;$('qr-panel').hidden=true;}
-function stopCamera(message){camera?.stop();$('stop').disabled=true;if(message)$('verification').textContent=message;}
+function stopCamera(message){camera?.stop();$('stop').disabled=true;$('camera-help').textContent=done?'Signed response verified; camera stopped. No transaction has been sent.':'Camera stopped; exact transaction and authorization retained.';if(message)$('verification').textContent=message;}
 async function fresh(request){
  check();E.verifyJadeRequest(request,request.requestDigest);
  const r=w.registration,previous=w.funding;E.requireGiftAddressAcknowledgement(r,plan());if(!r||!previous||E.canonical(r.wallet)!==E.canonical(request.wallet))throw Error('Funding or wallet identity context changed');
@@ -37,11 +37,11 @@ try{
    await fresh(request);context();if(active!==consent||!valid(consent)){expired();return;}
    consent.used=true;done=true;pendingReturn=null;w.verified={...result,requestDigest:request.requestDigest};stopQr();stopCamera();
    $('verification').textContent='SIGNED — NOT BROADCAST. Creator transaction '+result.receipt.txid+'. No confirmation or gift delivery claimed.';
-   $('status').textContent='SIGNED — NOT BROADCAST. Cryptographic verification passed locally.';file.disabled=true;authorize.disabled=true;$('scan').disabled=true;$('verified-next').hidden=false;$('finish-gift').disabled=false;$('finish-gift').onclick=()=>location.assign('./finish-workspace.html');
-  }catch(e){$('verification').textContent='Signed return rejected: '+e.message+'. Exact request retained; no broadcast.';authorize.disabled=done;}
+   $('status').textContent='SIGNED — NOT BROADCAST. Cryptographic verification passed locally.';$('gift-summary').textContent=request.plan.releases.length+' releases · '+request.principalSats+' sats · signed and cryptographically verified, not broadcast';$('frame-count').textContent='Unsigned QR closed; signed response verified.';file.disabled=true;authorize.disabled=true;$('scan').disabled=true;$('verified-next').hidden=false;$('finish-gift').disabled=false;$('finish-gift').onclick=()=>location.assign('./finish-workspace.html');
+  }catch(e){$('camera-help').textContent=camera?.active?'Signed response not accepted; camera remains under your control.':'Capture inactive; signed response not accepted. Exact request retained.';$('verification').textContent='Signed return rejected: '+e.message+'. Exact request retained; no broadcast.';authorize.disabled=done;}
   finally{busy=false;}
  }
- camera=E.createJadeSignedCameraReceiver({video:$('camera'),canvas:$('camera-canvas'),onStatus:t=>{$('verification').textContent=t;},onSignedPsbt:returned});
+ camera=E.createJadeSignedCameraReceiver({video:$('camera'),canvas:$('camera-canvas'),onStatus:t=>{if(!done&&!pendingReturn&&camera?.active)$('verification').textContent=t;},onSignedPsbt:returned});
  authorize.onclick=async()=>{
   if(busy||done)return;busy=true;authorize.disabled=true;
   try{
