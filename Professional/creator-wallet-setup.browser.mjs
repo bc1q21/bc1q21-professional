@@ -7,7 +7,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
  $('professional-wallet-setup').before(panel);$('gift-public-import').append(host);host.hidden=false;
  host.querySelector('p').textContent='Scan only Jade’s public account export. Imported public data is not a possession proof.';
  host.querySelectorAll('p')[1].textContent='Starting or stopping the camera preserves the imported gift account and any prepared transaction.';
- const serviceInput=$('independent-service');panel.prepend(serviceInput.previousElementSibling,serviceInput);
+ const serviceInput=$('independent-service');panel.prepend(serviceInput.previousElementSibling,serviceInput,$('service-configuration-status'));
  // Keep old diagnostics and proof formats in source; they are not customer intake.
  $('professional-wallet-setup').hidden=true;
  $('coordinator-registration').closest('section').hidden=true;
@@ -15,7 +15,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
  $('inspect-coordinator-funding').textContent='Check gift funding';$('inspect-coordinator-funding').disabled=true;
  $('handoff-jade').textContent='Continue to Jade Plus';
  $('unsigned-review').querySelector('.notice').textContent='Check these exact gift amounts and the fee. Hardware signing and local signature verification are still required; nothing has been broadcast.';
- $('unsigned-status').textContent='Import the dedicated gift account and check its receiving address before verifying funding.';
+ $('unsigned-status').textContent='Connect the dedicated gift account and check its receiving address on Jade. No transaction has been prepared.';
  for(const id of ['diagnostic-qr','diagnostic-qr-status','diagnostic-signed-panel','review-ack-status'])$(id).hidden=true;
  const cameras=cameraOwnership();let candidate=null,binding=null,epoch=0,disposed=false;
  function forget(){
@@ -26,6 +26,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
   $('construct-unsigned').disabled=true;$('inspect-coordinator-funding').disabled=true;$('handoff-jade').disabled=true;$('unsigned-review').hidden=true;
   $('customer-address-qr').hidden=true;$('copy-test-funding-address').disabled=true;
   $('customer-payment-address').textContent='Verify the dedicated gift receiving address before funding.';
+  $('customer-funding-status').textContent='Gift account changed. Address acknowledgement and fresh funding checks are required.';$('unsigned-status').textContent='No current transaction. Connect the gift account and check its receiving address.';
   onInvalidate?.();
  }
  function status(message){$('public-wallet-camera-status').textContent=message;}
@@ -36,6 +37,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
   $('gift-jade-address').textContent='Check on Jade: '+binding.jadeAddress;
   $('gift-address-explanation').textContent=binding.network==='regtest'?'Regtest only: Jade’s Testnet address above represents the same output script as '+binding.address+'. Fund only the bcrt1 Regtest address after the device check. The tb1 address is for device verification only.':'Fund only the exact address after Jade confirms it.';
   $('gift-address-status').textContent='Awaiting your report of the Jade device check. Do not fund yet.';
+  $('funding-receive-path').textContent=binding.path;for(const e of document.querySelectorAll('[data-account-receive-path]'))e.textContent=binding.path;$('funding-change-path').textContent=binding.accountPath+'/0/1';
   $('gift-address-ack').checked=false;$('gift-address-ack').disabled=true;$('gift-address-check').hidden=false;
   const key=registration.wallet.creator;
   // This QR is for hardware verification, not a funding authorization.
@@ -52,7 +54,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
    forget();await show(next);status('Gift public account imported. Check its receiving address on Jade before funding.');
   }catch(e){status('Public account rejected: '+e.message+'. No signing or payment authorized.');}
  }
- const camera=E.publicAccountReceiver({video:$('public-wallet-camera-video'),canvas:$('public-wallet-camera-canvas'),onAccount:accept,onStatus:status});
+ const camera=E.publicAccountReceiver({video:$('public-wallet-camera-video'),canvas:$('public-wallet-camera-canvas'),onAccount:accept,onStatus:t=>{if(camera.active)status(t);}});
  $('public-wallet-camera-start').disabled=false;$('public-wallet-camera-start').textContent='Scan Jade gift public account';
  $('public-wallet-camera-start').onclick=async()=>{try{$('public-wallet-camera-video').hidden=false;$('public-wallet-camera-video').style.display='block';$('public-wallet-camera-stop').disabled=false;status('Opening camera; gift account and transaction retained.');if(await cameras.start(camera))status('Camera active. Scan only the public account export.');}catch(e){status('Camera unavailable: '+e.message+'. Restart scanning; gift state retained.');}};
  $('public-wallet-camera-stop').onclick=()=>{cameras.stop();$('public-wallet-camera-stop').disabled=true;$('public-wallet-camera-video').hidden=true;$('public-wallet-camera-video').style.display='none';status('Camera stopped; gift account, address acknowledgement and transaction retained.');};
@@ -64,7 +66,8 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
    clearPrepared();for(const k of ['registration','funding','handoff','submission'])delete creatorSession.workflow[k];creatorSession.revision++;
    $('construct-unsigned').disabled=true;$('inspect-coordinator-funding').disabled=true;$('handoff-jade').disabled=true;$('copy-test-funding-address').disabled=true;$('customer-address-qr').hidden=true;$('unsigned-review').hidden=true;
    $('customer-payment-address').textContent='Address check withdrawn. Do not fund.';
-   $('gift-address-status').textContent='Address check withdrawn. Funding and transaction approvals cleared.';return;
+   $('gift-address-status').textContent='Address check withdrawn. Funding and transaction approvals cleared.';
+   $('unsigned-status').textContent='Address check withdrawn. Check the receiving address again before funding verification.';$('customer-funding-status').textContent='Address check withdrawn. Previous funding observations are not current.';return;
   }
   try{
    const registration=E.acknowledgeGiftAddress(expected,plan(),{checked:true,address:details.address,jadeAddress:details.jadeAddress});
@@ -73,6 +76,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate}){
    await onRegistered(registration);
    if(turn!==epoch||candidate!==expected||creatorSession.workflow.registration!==registration)return;
    $('gift-address-status').textContent='You reported Jade confirmed the exact receiving address. This is a procedural acknowledgement, not a cryptographic possession proof. Actual gift signing is still required.';
+   $('unsigned-status').textContent='Address check acknowledged by you. Check gift funding next; no transaction has been prepared.';
   }catch(e){if(turn===epoch&&candidate===expected){$('gift-address-ack').checked=false;delete creatorSession.workflow.registration;$('gift-address-status').textContent='Address check not accepted: '+e.message;}}
  };
  serviceInput.addEventListener('input',()=>{

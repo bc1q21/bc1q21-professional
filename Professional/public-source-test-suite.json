@@ -187,7 +187,8 @@
     "Professional/confirmation-browser.check.mjs",
     "Professional/recipient-qr-browser.check.mjs",
     "Professional/reviewed-recipient-qr-browser.check.mjs",
-    "Professional/single-gift-wallet.browser.test.mjs"
+    "Professional/single-gift-wallet.browser.test.mjs",
+    "Professional/m51-presentation.browser.test.mjs"
   ],
   "pythonBrowserFiles": [
     "test_disclaimer_browser.py",

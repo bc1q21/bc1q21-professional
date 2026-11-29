@@ -25,21 +25,21 @@ export function renderOptionBRecipientPage(url,published,commitment) {
  const scheduleBody=/(<tbody\b[^>]*\bid=["']giftScheduleRows["'][^>]*>)[\s\S]*?(<\/tbody>)/;
  if(!scheduleBody.test(html))throw Error('Recipient schedule table missing');
  html=html.replace(scheduleBody,(_match,open,close)=>open+rows+close);
- html=html.replace('<th>Unlock height</th><th>Amount</th><th>Current status</th>',
+ html=html.replace(/<th>Unlock (?:height|date \(UTC\))<\/th><th>Amount<\/th><th>Current status<\/th>/,
   '<th>Release date (UTC)</th><th colspan="2">Status</th>');
- html=html.replace('<div class="big" id="giftTotal">0.00066000 BTC</div>',
+ html=html.replace(/<div class="big" id="giftTotal">[^<]*<\/div>/,
   '<div class="big">'+escapeHtml(view.releaseCount)+' scheduled releases</div>');
- html=html.replace('<p id="giftTotalContext">66,000 disposable regtest satoshis in four example releases</p>',
+ html=html.replace(/<p id="giftTotalContext">[^<]*<\/p>/,
   '<p id="giftTotalContext">Dates verified against supplied public CLTV scripts; no balance or funding claim</p>');
  html=html.replace('Fictional gift and wallet address. No real Bitcoin.',
   'Gift-specific public schedule, generated offline from supplied script-verified metadata. No live funding or Bitcoin spending is established.');
- html=html.replace('These are known public synthetic fixtures from our isolated regtest work—not live balances, spendable UTXO discoveries, or dates derived from the recipient\'s real gift.',
+ html=html.replace(/(?<=<p class="muted" id="scheduleProvenance">)[^<]*(?=<\/p>)/,
   'These dates match supplied public scripts, but this offline page does not establish on-chain funding, confirmations, or spendability. Anyone with the link and published schedule can view the dates.');
  html=html.replace('The four regtest spends have been tested independently.',
   'Offline regtest signing has been tested independently.');
  html=html.replace('This prototype does not yet connect a gift link to verified on-chain release discovery, unsigned PSBT construction, offline QR signing, or broadcasting.',
   'This public schedule view does not establish live on-chain funding, release discovery, unsigned PSBT construction, offline QR signing, or broadcasting.');
- html=html.replace('This is the gift-specific recipient page reached through a gift card\'s link or QR code. It is not the general bc1q21 homepage.',
+ html=html.replace('Connect the dedicated gift wallet’s public account to discover confirmed releases. A gift card, transaction ID or saved recovery record is not required. Regtest only; do not use real Bitcoin.',
   'This is an offline-generated Professional gift-specific schedule page. Publishing and QR-link routing are not yet enabled.');
  html=html.replace('A real gift link will supply a public funding-address locator.',
   'The verified gift address is embedded in this generated page.');
@@ -48,7 +48,7 @@ export function renderOptionBRecipientPage(url,published,commitment) {
  // Replace the mock signing section with the actual fail-closed Professional
  // integration status. No PSBT or signing QR is issued by this renderer.
  const signingSection=renderProfessionalOfflineSigningStep(integration);
- const signingStart=html.indexOf('<section><h2>Release payments — offline signer</h2>');
+ const signingStart=html.search(/<section(?: hidden)?><h2>Release payments — offline signer<\/h2>/);
  const signingEnd=html.indexOf('</section>',signingStart);
  if(signingStart<0||signingEnd<0) throw Error('Recipient signing section missing');
  html=html.slice(0,signingStart)+signingSection+html.slice(signingEnd+'</section>'.length);
