@@ -93,3 +93,15 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 #schedule-review th:nth-child(2){width:30%}
 #schedule-review th:nth-child(3),#schedule-review th:nth-child(4){width:31%}
 #plan-ready #deposit-total,#plan-ready tfoot th{font-weight:700}
+
+/* Retail variable-allocation configuration and projected-plan display. */
+#manual-fields .result-line{margin:0 0 1rem;flex-wrap:wrap}
+#manual-fields h4{margin:0 0 .5rem;font-size:1.25rem}
+#manual-fields label{display:block;margin-top:1rem}
+#manual-fields textarea{margin-top:.5rem;min-height:12rem}
+#projection-target{display:inline-block;margin:0 0 .5rem;padding:.25rem .6rem;border:1px solid #ffd599;border-radius:999px;background:#fff7e6;color:#7a4a00}
+#schedule-review[data-suggested="true"] table{table-layout:auto;min-width:760px}
+#schedule-review[data-suggested="true"] th{width:auto}
+
+#manual-difference[data-balanced="true"]{color:#059669}
+#manual-difference[data-balanced="false"]{color:#dc2626}

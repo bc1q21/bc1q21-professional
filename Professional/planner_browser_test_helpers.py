@@ -14,8 +14,10 @@ def review_schedule(page, *, payment=True, **kwargs):
         if not page.locator('input[name=strategy]:checked').count():
             page.locator('#choose-equal').click()
         page.locator('#plan-next').click(**kwargs)
-    else:
+    elif page.locator('[data-panel=schedule]').is_visible():
         page.locator('#review').click(**kwargs)
+    else:
+        page.locator('#plan-next').click(**kwargs)
     if payment and page.locator('#schedule-review').is_visible():
         page.locator('#schedule-next').click(**kwargs)
 
@@ -52,6 +54,8 @@ def prepare_plan(page, *, btc='0.00100002', count='5', date='2030-01-02',
             return False
         if manual is not None:
             page.locator('#choose-variable').click()
+            page.locator('#plan-next').click()
             choose_card(page, 'manual')
+            page.locator('#plan-next').click()
             page.locator('#manual').fill(manual)
     return True
