@@ -111,6 +111,14 @@
     },
     {
       "destinations": [
+        "site/Professional/bitcoin-service-evidence.mjs"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/bitcoin-service-evidence.mjs",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
         "site/Professional/browser-integration/beneficiary-discovery.worker.js"
       ],
       "git_mode": "100644",
@@ -219,6 +227,14 @@
       ],
       "git_mode": "100644",
       "path": "Professional/creator.html",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
+        "site/Professional/customer-background.mjs"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/customer-background.mjs",
       "role": "runtime"
     },
     {
