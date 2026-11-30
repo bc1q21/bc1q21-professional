@@ -31,7 +31,7 @@ class BrowserLocalWorkflowTests(unittest.TestCase):
  def test_exact_plan_and_ram_only_approval_reset_on_wrapper_reload(self):
   f=self.planner();self.assertFalse(f.locator('#disclaimer-acceptance').is_checked());f.locator('#disclaimer-acceptance').check()
   self.assertTrue(prepare_plan(f));review_schedule(f)
-  self.assertEqual(f.locator('#schedule-rows tr td:nth-child(4)').all_text_contents(),['20,001','20,001','20,000','20,000','20,000'])
+  self.assertEqual(f.locator('#schedule-rows tr td:nth-child(3)').all_text_contents(),['0.00020001','0.00020001','0.00020000','0.00020000','0.00020000'])
   self.assertFalse(f.locator('#approve').is_disabled());self.assertTrue(f.locator('#plan-ready').is_visible());f.locator('#approve').click();f.wait_for_url('**/funding-workspace.html')
   plan=self.page.evaluate("JSON.parse(window.bc1q21CreatorSession.values.get('bc1q21-professional-approved-plan-preview'))")
   self.assertEqual(plan['totalSats'],100002)
@@ -53,7 +53,7 @@ class BrowserLocalWorkflowTests(unittest.TestCase):
   self.page.clock.install()
   f=self.planner();f.wait_for_function("document.querySelector('#price-status').textContent.includes('Fresh retrieved')");f.locator('#disclaimer-acceptance').check();f.locator('#plan-next').click()
   f.locator('#unit-usd').click();f.locator('#usd').fill('80.0016');f.locator('#plan-next').click();f.locator('[data-gift=one]').click();f.locator('#plan-next').click();f.locator('#start').fill('2030-01-02');review_schedule(f)
-  self.assertEqual(f.locator('#schedule-rows tr td:nth-child(4)').all_text_contents(),['100,002'])
+  self.assertEqual(f.locator('#schedule-rows tr td:nth-child(3)').all_text_contents(),['0.00100002'])
   # Reviewed conversions are fixed satoshi decisions, not a standing USD order.
   self.page.clock.fast_forward(310000)
   self.assertIn('unavailable',f.locator('#ready-price-status').inner_text());self.assertTrue(f.locator('#ready-price-status').is_visible());self.assertIn('Reviewed conversion snapshot',f.locator('#ready-price-status').inner_text())
