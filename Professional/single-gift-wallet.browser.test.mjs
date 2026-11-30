@@ -24,13 +24,13 @@ async function session(){
  }external.push(u);return route.abort();});
  await page.goto(origin+'/creator.html');await page.evaluate(({key,plan})=>window.bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});
  await page.locator('#creator-screen').evaluate(f=>f.src='./funding-workspace.html');const f=await page.locator('#creator-screen').contentFrame();
- await f.locator('#customer-tasks').waitFor();await f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await f.locator('#independent-service').fill('https://m3-service.invalid');
+ await f.locator('#customer-tasks').waitFor();await f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await f.locator('#independent-service').fill('https://m3-service.invalid');await f.locator('#creator-use-service').click();
  async function connection(){const task=await f.locator('#customer-tasks').getAttribute('data-current-task');if(task==='funding')await f.locator('#gift-funding-back').click();if(task==='funding'||task==='address')await f.locator('#gift-address-back').click();}
  async function importAccount(text=frames()){await connection();
   await f.locator('#public-account-file').setInputFiles({name:'public-account.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
   await f.locator('#gift-address-ack:not([disabled])').waitFor({state:'attached'});
  }
- async function acknowledge(){await f.locator('#gift-address-ack').check();await f.locator('#gift-address-continue:not([disabled])').waitFor();await f.locator('#gift-address-continue').click();}
+ async function acknowledge(){await f.locator('#gift-address-ack').check();await f.locator('[data-task=funding]').waitFor();}
  async function withdraw(){await f.locator('#gift-funding-back').click();await f.locator('#gift-address-ack').uncheck();}
  async function finish(){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);await context.close();}
  return {context,page,f,importAccount,acknowledge,withdraw,connection,finish};
@@ -46,7 +46,7 @@ test('single gift intake displays accurate public status and requires explicit h
   assert.match(await s.f.locator('#coordinator-plan-status').innerText(),/check its address on Jade/);assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.acknowledge();assert(await s.f.locator('#construct-unsigned').isVisible());assert.equal(await s.f.locator('#construct-unsigned').isDisabled(),false);
   assert.match(await s.f.locator('#gift-address-status').textContent(),/procedural acknowledgement/);
-  await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Select 1–20 confirmed'}).waitFor();
+  await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Waiting for confirmed'}).waitFor();
   assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.withdraw();assert(await s.f.locator('#construct-unsigned').isDisabled());assert(await s.f.locator('#copy-test-funding-address').isDisabled());
  }finally{await s.finish();}
