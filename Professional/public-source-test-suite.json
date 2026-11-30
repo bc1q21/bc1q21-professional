@@ -169,7 +169,8 @@
     "Professional/m4-mainnet-isolated.test.mjs",
     "Professional/m4-standalone.test.mjs",
     "Professional/emergency-recovery.test.mjs",
-    "Professional/emergency-reference.test.mjs"
+    "Professional/emergency-reference.test.mjs",
+    "Professional/customer-background.test.mjs"
   ],
   "pythonFiles": [
     "test_regtest_rpc_config.py",
