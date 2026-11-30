@@ -1,12 +1,12 @@
 /* Retail Pico control metrics, scoped to customer decisions/navigation only.
-   Do not apply this stylesheet to wallet diagnostics or transaction controls. */
+   Visual rules never grant transaction or wallet authority. */
 :root{--customer-control-font:16px;--customer-control-blue:#375b6e}
 @media(min-width:576px){:root{--customer-control-font:17px}}
 @media(min-width:768px){:root{--customer-control-font:18px}}
 @media(min-width:992px){:root{--customer-control-font:19px}}
 @media(min-width:1200px){:root{--customer-control-font:20px}}
 .customer-choice-group{display:flex;flex-flow:row nowrap;align-items:stretch;gap:calc(var(--customer-control-font)*.5);width:max-content;max-width:100%;margin:0}
-.customer-choice-group>button,.wizard-actions>button,.wizard-actions>a,.customer-nav-control{
+.customer-choice-group>button,.wizard-actions>button,.wizard-actions>a,.customer-nav-control,.customer-task .task-primary{
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:var(--customer-control-font);font-weight:400;line-height:1.5;
  padding:calc(var(--customer-control-font)*.75) var(--customer-control-font);
@@ -35,3 +35,38 @@
 @media(max-width:780px){#automatic-fields .release-fields{grid-template-columns:minmax(0,1fr)}}
 
 @media(max-width:600px){.bar:has(>.professional-help){flex-wrap:wrap;gap:8px}.professional-help{min-width:0;max-width:100%;flex-shrink:0}}
+
+/* Professional logical task views; visibility is never an authority boundary. */
+[hidden]{display:none!important}
+.customer-task-flow{max-width:920px;width:100%;margin:18px auto;color:#355c70;overflow-wrap:anywhere}
+.customer-task-flow .customer-task{box-sizing:border-box;min-width:0;margin:0;padding:24px;background:#fff;border:1px solid #d9e2ed;border-radius:8px}
+.customer-task h2{color:#355c70;font-size:1.55rem;margin:0 0 16px}
+.customer-task h2:focus{outline:none}
+.customer-task p{line-height:1.55}
+.customer-task .task-primary{display:block;margin:24px 0 12px;background:var(--customer-control-blue);color:#fff;min-height:48px;white-space:normal}
+.customer-task .task-options{margin:18px 0;padding:12px;border:1px solid #d9e2ed;border-radius:6px}
+.customer-task button,.customer-task input,.customer-task select,.customer-task textarea{max-width:100%;box-sizing:border-box}
+.customer-task img,.customer-task canvas{max-width:100%;height:auto}
+.customer-task video{display:block;max-width:100%;max-height:50vh;margin:20px auto}
+.customer-task table{width:100%;display:block;overflow-x:auto}
+.customer-task-flow>p[role=status]{padding:12px;background:#eaf1f8}
+.customer-task [data-qr-area]{padding:24px;background:#fff;margin:28px auto;max-width:360px}
+.customer-task [data-qr-area] img,.customer-task [data-qr-area] canvas{display:block;margin:auto}
+@media(max-width:600px){.customer-task-flow .customer-task{padding:16px}.customer-task .task-primary{width:100%}}
+@media print{.customer-task-flow .task-options,.customer-task button{display:none!important}.customer-task-flow .customer-task{border:0}}
+
+@media print{.customer-task-flow details.print-summary-details{display:block!important}.print-summary-details>summary{display:none}.customer-task-flow .task-primary{display:none!important}}
+
+/* Existing Retail header geometry across the hosted task pages. */
+@media screen{
+ body.customer-task-page{background:#fff;color:#355c70;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+ body.customer-task-page main{max-width:960px;margin:20px auto;padding:20px}
+ body.customer-task-page main>header{display:flex;align-items:flex-start;gap:16px;min-height:152px;padding:12px 0 8px;background:#fff;border:0;border-radius:0}
+ body.customer-task-page main>header img{width:auto;height:125px;max-height:none;max-width:240px;object-fit:contain;object-position:top left;flex-shrink:0}
+ body.customer-task-page main>header h1{color:#355c70;line-height:1.15}
+}
+@media screen and (max-width:600px){
+ body.customer-task-page main{padding:12px}
+ body.customer-task-page main>header{min-height:0;flex-wrap:wrap}
+ body.customer-task-page main>header img{height:95px;max-width:180px}
+}

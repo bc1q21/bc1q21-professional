@@ -71,5 +71,6 @@ test('creator reviewed fee context retains snapshot; live funding refresh never 
  for(const file of ['creator-browser-jade.mjs','creator-browser-finish.mjs']){
   const text=readFileSync(new URL(file,import.meta.url),'utf8');assert.match(text,/includeFees:false/);assert.match(text,/reviewedFeeContext\(/);assert.doesNotMatch(text,/feeEstimate:(?:funding|f)\.feeEstimate/);
  }
- const text=readFileSync(new URL('beneficiary-browser.mjs',import.meta.url),'utf8');assert.match(text,/net\(\)\.url!==preparedService/);assert.match(text,/reviewedRate:p\.rate/);assert.match(text,/reviewedRate:prepared\.rate/);
+ const text=readFileSync(new URL('beneficiary-browser.mjs',import.meta.url),'utf8');assert.match(text,/net\(\)\.url!==preparedService/);assert.match(text,/reviewedRate:p\.rate/);// Submission now captures the immutable reviewed claim rather than reading mutable UI state.
+ assert.match(text,/const p=exactClaim\(\),receipt=signed/);assert.match(text,/releases:p\.releases,account:selectedAccount,network:service,engine:E,reviewedRate:p\.rate/);
 });

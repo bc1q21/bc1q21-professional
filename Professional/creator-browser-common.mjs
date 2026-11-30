@@ -2,6 +2,24 @@ export const engine=()=>globalThis.bc1q21CreatorEngine;
 export const plan=()=>{const p=JSON.parse(creatorMemory.getItem('bc1q21-professional-approved-plan-preview')||'null');if(!p||p.status!=='UNFUNDED_PREVIEW_NOT_SIGNABLE'||p.signingAuthorized!==false||p.broadcastAuthorized!==false||p.fundingAuthorized!==false)throw Error('Review and approve the gift schedule first');return p;};
 export function guard(){const revision=creatorSession.revision,snapshot=engine().canonical(plan());return ()=>{if(revision!==creatorSession.revision||snapshot!==engine().canonical(plan()))throw Error('Plan or wallet context changed; review again');};}
 export function rows(id,releases){const body=document.getElementById(id);if(!body)return;body.replaceChildren();releases.forEach((r,i)=>{const tr=document.createElement('tr');for(const text of [i+1,r.date,r.amountSats??r.valueSats]){const td=document.createElement('td');td.textContent=String(text);tr.append(td);}body.append(tr);});}
-export function brand(){try{const p=JSON.parse(creatorMemory.getItem('bc1q21-professional-profile-draft')||'null');if(!p?.business)return;for(const e of document.querySelectorAll('.practice-identity')){e.textContent=p.business;e.hidden=false;for(const key of ['contact','address','email','phone'])if(typeof p[key]==='string'&&p[key].trim()){e.append(document.createElement('br'),document.createTextNode(p[key]));}}const h=document.querySelector('main>header'),img=h?.querySelector('img');if(p.logoData&&/^data:image\/(png|jpeg|webp);base64,/.test(p.logoData)){img.src=p.logoData;img.alt=p.business;} }catch{}}
+export function brand(){try{const p=JSON.parse(creatorMemory.getItem('bc1q21-professional-profile-draft')||'null');if(!p?.business)return;for(const e of document.querySelectorAll('.practice-identity')){e.textContent=p.business;e.hidden=false;for(const key of ['contact','address','email','phone'])if(typeof p[key]==='string'&&p[key].trim()){e.append(document.createElement('br'),document.createTextNode(p[key]));}}const h=document.querySelector('main>header'),img=h?.querySelector('img');if(img){if(typeof p.logoData==='string'&&p.logoData.length<400000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.logoData)){img.src=p.logoData;img.alt=p.business;img.hidden=false;}else img.hidden=true;} }catch{}}
 export function download(name,value){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function clearPrepared(){const w=creatorSession.workflow;delete w.prepared;delete w.acknowledgement;delete w.signing;delete w.verified;}
+
+// Presentation only. A task name/DOM visibility never constitutes authorization.
+export function taskViews(anchor){
+ document.body.classList.add('customer-task-page');
+ const root=document.createElement('div');root.className='customer-task-flow';root.id='customer-tasks';anchor.after(root);
+ const views=new Map();let current=null;
+ function add(name,title,instruction,nodes=[]){
+  const view=document.createElement('section');view.className='customer-task';view.dataset.task=name;view.hidden=true;
+  const heading=document.createElement('h2');heading.textContent=title;heading.tabIndex=-1;view.append(heading);
+  if(instruction){const p=document.createElement('p');p.textContent=instruction;view.append(p);}
+  for(const node of nodes)if(node)view.append(node);
+  root.append(view);views.set(name,view);return view;
+ }
+ function show(name,{focus=true}={}){if(!views.has(name))throw Error('Unknown customer task');for(const [key,node]of views)node.hidden=key!==name;current=name;root.dataset.currentTask=name;if(focus)views.get(name).querySelector('h2').focus();}
+ return {root,add,show,get current(){return current;},get:name=>views.get(name)};
+}
+export function taskButton(id,text,handler,{secondary=false}={}){const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;b.className=secondary?'customer-nav-control secondary':'customer-nav-control task-primary';b.onclick=handler;return b;}
+export function optionalControls(title,nodes){const d=document.createElement('details');d.className='task-options';const s=document.createElement('summary');s.textContent=title;d.append(s);for(const node of nodes)if(node)d.append(node);return d;}

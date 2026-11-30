@@ -33,19 +33,17 @@ function values(){
  price:(()=>{try{return conversionPrice();}catch{return undefined;}})(),decisionVersion:2,amountUnit,strategy:form.elements.strategy.value,usd:$('usd').value,growth:$('growth').value,projectionAsOf};
 }
 function chooseAllocation(value){form.elements.allocation.value=value;}
-const titles={welcome:'Welcome',amount:'Plan Your Gift',type:'How would you like to give?',
+const titles={welcome:'Liability Disclaimer',amount:'Plan Your Gift',type:'How would you like to give?',
  schedule:'Choose the release dates',allocation:'Plan Your Gift',strategy:'How should we set the amounts?',
  manual:'Your gift plan',growth:'Optional: growth guess'};
-function steps(){const v=values();return ['welcome','amount','type','schedule',
- ...(v.giftType==='one'?[]:['allocation',...(!v.allocation||v.allocation==='equal'?[]:
- ['strategy',v.allocation==='manual'?'manual':'growth'])])];}
+function steps(){return ['welcome','amount','schedule',...(values().giftType==='one'?[]:['allocation'])];}
 function renderPanels(){
  const route=steps();if(!route.includes(panel))panel='amount';
- for(const element of document.querySelectorAll('[data-panel]'))element.hidden=element.dataset.panel!==panel;
- const last=panel===route.at(-1),branch=['type','allocation'].includes(panel);
+ for(const element of document.querySelectorAll('[data-panel]')){const v=values(),sub=panel==='allocation'&&v.allocation&&v.allocation!=='equal'&&(element.dataset.panel==='strategy'||element.dataset.panel===(form.elements.strategy.value==='manual'?'manual':form.elements.strategy.value==='suggest'?'growth':''));element.hidden=element.dataset.panel!==panel&&!sub;}
+ const last=panel===route.at(-1),branch=panel==='allocation';
  $('plan-next').hidden=last&&!branch;$('review').hidden=!last||branch;
  const v=values();
- $('plan-next').disabled=!initialized||!legalGate.canContinue()||(panel==='type'&&!v.giftType)||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue();
+ $('plan-next').disabled=!initialized||!legalGate.canContinue()||(panel==='schedule'&&!v.giftType)||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue();
  for(const button of document.querySelectorAll('[data-gift],#choose-equal,#choose-variable'))button.disabled=!initialized;
  $('stage-heading').textContent=titles[panel];
  $('plan-back').textContent='Back';$('plan-back').setAttribute('aria-label',panel==='welcome'?'Back to Professional identity':'Back');
@@ -55,16 +53,12 @@ function nextPanel(){
  try{
   const v=values();
   requireLegalGate();
-  if(panel==='type'){if(!v.giftType)throw Error('Choose a gift type.');$('status').textContent='';showPanel('schedule');return;}
-  if(panel==='allocation'){
-   if(!v.allocation)throw Error('Choose equal or different amounts.');
-   if(v.allocation==='equal'){reviewPlan();return;}
-   $('status').textContent='';showPanel('strategy');return;
-  }
+  if(panel==='allocation'){if(!v.allocation)throw Error('Choose equal or different amounts.');if(v.allocation!=='equal'&&!form.elements.strategy.value)throw Error('Choose how to set the amounts.');reviewPlan();return;}
   if(panel==='amount'){
    if(amountUnit==='USD')usdToSats($('usd').value,conversionPrice());
    btcToSats(v.btc);
   }
+  if(panel==='schedule'&&!v.giftType)throw Error('Choose one release or multiple dates.');
   if(panel==='schedule')publicScheduleDates(v.start,v.giftType==='one'?1:v.count,v.period);
   if(panel==='strategy'&&!form.elements.strategy.value)throw Error('Choose how to set the amounts.');
   if(panel==='strategy'&&v.allocation==='manual'&&!$('manual').value.trim()){
@@ -135,7 +129,7 @@ function changed(){
  try{creatorMemory.setItem(DRAFT_KEY,JSON.stringify(values()));}catch{available=false;}
 }
 function inputChanged(event){
- if(event.target.name==='strategy')chooseAllocation(event.target.value);
+ if(event.target.name==='strategy'){chooseAllocation(event.target.value);if(event.target.value==='manual'&&!$('manual').value.trim()){try{const initial=buildPlannerPreview({...values(),allocation:'equal'}).plan;$('manual').value=initial.releases.map(r=>r.date+', '+satsToBtc(r.amountSats)).join('\n');}catch{/* Actual review retains all validation. */}}}
  if(event.target.id==='usd'&&amountUnit==='USD'){
   try{$('btc').value=satsToBtc(usdToSats($('usd').value,conversionPrice()));}catch{$('btc').value='';}
  }
@@ -191,7 +185,7 @@ function reviewPlan(){
   $('projection-summary').textContent=preview.prices?
    'Hypothetical growth guess: '+preview.growthPct+'%. Projected target per date: $'+preview.targetUsd.toFixed(2)+'. Reference time: '+projectionAsOf+'. These are estimates, not guaranteed returns.':'';
   $('schedule-usd').textContent=preview.prices?'$'+(preview.targetUsd*plan.releases.length).toFixed(2)+' projected':money(plan.totalSats);
-  reviewed=plan;priceLabel();$('approve').disabled=true;$('schedule-review').hidden=false;form.hidden=true;
+  reviewed=plan;priceLabel();finalReview=true;$('approve').disabled=false;$('schedule-review').hidden=false;$('plan-ready').hidden=false;form.hidden=true;
   $('stage-heading').textContent='Your gift plan';
   $('status').textContent='Review your public dates and exact satoshi amounts. No payment or signing is authorized.';
   $('review-status').textContent='';
@@ -217,18 +211,6 @@ function assertReviewed(){
  const current=buildPlannerPreview(values()).plan;
  if(JSON.stringify(current)!==JSON.stringify(reviewed))throw Error('Plan changed. Review again.');
 }
-$('schedule-next').addEventListener('click',()=>{
- try{
-  assertReviewed();finalReview=true;$('schedule-review').hidden=true;$('plan-ready').hidden=false;
-  $('approve').disabled=false;$('stage-heading').textContent='Plan ready';
-  $('plan-ready').scrollIntoView({block:'start'});$('ready-title').setAttribute('tabindex','-1');$('ready-title').focus();
- }catch(error){revoke();$('status').textContent=error.message;}
-});
-$('ready-back').addEventListener('click',()=>{
- // Going back is not authorization. Clear downstream state, then rebuild
- // the schedule from the same inputs using the one existing planner.
- reviewPlan();
-});
 $('approve').addEventListener('click',()=>{
  try{
   assertReviewed();
