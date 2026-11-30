@@ -18,8 +18,12 @@ export function taskViews(anchor){
   for(const node of nodes)if(node)view.append(node);
   root.append(view);views.set(name,view);return view;
  }
- function show(name,{focus=true}={}){if(!views.has(name))throw Error('Unknown customer task');for(const [key,node]of views)node.hidden=key!==name;current=name;root.dataset.currentTask=name;if(focus)views.get(name).querySelector('h2').focus();}
+ function show(name,{focus=true}={}){if(!views.has(name))throw Error('Unknown customer task');
+  // Group only existing navigation controls, preserving their IDs/handlers/guards.
+  const view=views.get(name),buttons=[...view.querySelectorAll('button.customer-back,button.customer-forward')];
+  if(buttons.length){let nav=view.querySelector('.customer-task-navigation');if(!nav){nav=document.createElement('div');nav.className='wizard-actions customer-task-navigation';}for(const b of buttons)nav.append(b);view.append(nav);}
+ for(const [key,node]of views)node.hidden=key!==name;current=name;root.dataset.currentTask=name;if(focus)views.get(name).querySelector('h2').focus();}
  return {root,add,show,get current(){return current;},get:name=>views.get(name)};
 }
-export function taskButton(id,text,handler,{secondary=false}={}){const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;b.className=secondary?'customer-nav-control secondary':'customer-nav-control task-primary';b.onclick=handler;return b;}
+export function taskButton(id,text,handler,{secondary=false}={}){const b=document.createElement('button');b.type='button';b.id=id;b.textContent=text;b.className=secondary?'customer-nav-control secondary':'customer-nav-control task-primary';if(/^Back\b/.test(text))b.classList.add('customer-back');if(/^Continue\b/.test(text))b.classList.add('customer-forward');b.onclick=handler;return b;}
 export function optionalControls(title,nodes){const d=document.createElement('details');d.className='task-options';const s=document.createElement('summary');s.textContent=title;d.append(s);for(const node of nodes)if(node)d.append(node);return d;}

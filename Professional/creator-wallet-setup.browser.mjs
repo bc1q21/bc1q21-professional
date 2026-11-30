@@ -28,7 +28,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate,onBackgrou
  const addressContinue=taskButton('gift-address-continue','Continue to funding',()=>{try{E.requireGiftAddressAcknowledgement(creatorSession.workflow.registration,plan());flow.show('funding');onBackgroundResume?.();}catch(e){status(e.message);}});addressContinue.disabled=true;addressView.append(addressContinue);
  addressView.append(taskButton('gift-address-back','Back to account connection',()=>{cameras.stop();flow.show('wallet');},{secondary:true}));
  pay.append(taskButton('gift-funding-back','Back to receiving-address check',()=>{onBackgroundPause?.();flow.show('address');},{secondary:true}));
- connect.append(taskButton('gift-plan-back','Back to gift plan',()=>location.assign('./retail-mirror/index.html'),{secondary:true}));
+ connect.append(taskButton('gift-plan-back','Back',()=>location.assign('./retail-mirror/index.html'),{secondary:true}));
  for(const old of document.querySelectorAll('main>section'))old.hidden=true;panel.hidden=true;
  $('construct-unsigned').textContent='Retry automatic funding check';$('construct-unsigned').classList.add('task-primary');$('inspect-coordinator-funding').textContent='Refresh funding details — read only';
  for(const id of ['unsigned-review','handoff-jade','handoff-jade-status'])$(id).hidden=true;

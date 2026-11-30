@@ -11,7 +11,7 @@ function requireLegalGate(){if(!legalGate.canContinue())throw Error('Review and 
 const form=$('planner');let reviewed=null,available=true,inputSnapshot=null,panel='welcome',initialized=false,finalReview=false;
 let amountUnit='BTC',projectionAsOf=new Date().toISOString(),priceQuote=null,reviewedPrice=null,priceLoading=false;
 const conversionPrice=()=>reviewed&&reviewedPrice?reviewedPrice.usd:requireFreshPrice(priceQuote);
-const money=sats=>{try{const q=reviewedPrice||priceQuote;if(priceState(q)==='unavailable')return 'USD unavailable';return '$'+Number(satsToUsdEntry(sats,q.usd)).toFixed(2)+(priceState(q)==='stale'?' (stale)':'');}catch{return 'USD unavailable';}};
+const money=sats=>{try{const q=reviewedPrice||priceQuote;if(priceState(q)==='unavailable')return 'USD unavailable';return '$'+Number(satsToUsdEntry(sats,q.usd)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+(priceState(q)==='stale'?' (stale)':'');}catch{return 'USD unavailable';}};
 function priceLabel(){
  const q=reviewedPrice||priceQuote,state=priceState(q);
  const snapshot=reviewed&&reviewedPrice?'Reviewed conversion snapshot: '+q.usd+' USD/BTC, retrieved '+new Date(q.observedAt).toISOString()+'. Fixed satoshi amounts; this is not a current quote (current retrieval status: '+state+').':null;
@@ -36,16 +36,16 @@ function chooseAllocation(value){form.elements.allocation.value=value;}
 const titles={welcome:'Liability Disclaimer',amount:'Plan Your Gift',type:'How would you like to give?',
  schedule:'Choose the release dates',allocation:'Plan Your Gift',strategy:'How should we set the amounts?',
  manual:'Your gift plan',growth:'Optional: growth guess'};
-function steps(){return ['welcome','amount','schedule',...(values().giftType==='one'?[]:['allocation'])];}
+function steps(){return ['welcome','amount','type','schedule',...(values().giftType==='one'?[]:['allocation'])];}
 function renderPanels(){
  const route=steps();if(!route.includes(panel))panel='amount';
  for(const element of document.querySelectorAll('[data-panel]')){const v=values(),sub=panel==='allocation'&&v.allocation&&v.allocation!=='equal'&&(element.dataset.panel==='strategy'||element.dataset.panel===(form.elements.strategy.value==='manual'?'manual':form.elements.strategy.value==='suggest'?'growth':''));element.hidden=element.dataset.panel!==panel&&!sub;}
  const last=panel===route.at(-1),branch=panel==='allocation';
  $('plan-next').hidden=last&&!branch;$('review').hidden=!last||branch;
  const v=values();
- $('plan-next').disabled=!initialized||!legalGate.canContinue()||(panel==='schedule'&&!v.giftType)||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue();
+ $('plan-next').disabled=!initialized||!legalGate.canContinue()||(panel==='type'&&!v.giftType)||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue();
  for(const button of document.querySelectorAll('[data-gift],#choose-equal,#choose-variable'))button.disabled=!initialized;
- $('stage-heading').textContent=titles[panel];
+ $('stage-heading').textContent=panel==='schedule'&&v.giftType==='one'?'Choose the release date':titles[panel];
  $('plan-back').textContent='Back';$('plan-back').setAttribute('aria-label',panel==='welcome'?'Back to Professional identity':'Back');
 }
 function showPanel(next){panel=next;renderPanels();$('stage-heading').focus();}
@@ -58,7 +58,7 @@ function nextPanel(){
    if(amountUnit==='USD')usdToSats($('usd').value,conversionPrice());
    btcToSats(v.btc);
   }
-  if(panel==='schedule'&&!v.giftType)throw Error('Choose one release or multiple dates.');
+  if(panel==='type'&&!v.giftType)throw Error('Choose one release or multiple dates.');
   if(panel==='schedule')publicScheduleDates(v.start,v.giftType==='one'?1:v.count,v.period);
   if(panel==='strategy'&&!form.elements.strategy.value)throw Error('Choose how to set the amounts.');
   if(panel==='strategy'&&v.allocation==='manual'&&!$('manual').value.trim()){
@@ -86,7 +86,7 @@ function revoke(){
 }
 function update(){
  const v=values(),one=v.giftType==='one';
- $('count-label').hidden=one;$('period-label').hidden=one;
+ $('count-label').hidden=one;$('period-label').hidden=one;$('release-schedule-heading').textContent=one?'Choose the release date':'Choose the release dates';for(const choice of document.querySelectorAll('[name="period-choice"]'))choice.checked=choice.value===$('period').value;
  $('date-label').textContent=one?'First day they can claim':'First date';
  $('btc-label').hidden=amountUnit!=='BTC';$('usd-label').hidden=amountUnit!=='USD';
  for(const unit of ['BTC','USD']){
@@ -100,8 +100,11 @@ function update(){
   $(id).className=active?'btn-primary':'btn-outline';$(id).setAttribute('aria-pressed',String(active));
  }
  renderPanels();
- try{$('usd-preview').textContent=amountUnit==='BTC'?money(btcToSats(v.btc)):satsToBtc(btcToSats(v.btc))+' BTC';}
- catch{$('usd-preview').textContent='';}
+ const entry=amountUnit==='BTC'?$('btc').value:$('usd').value,zero=entry.trim()===''||/^0(?:\.0*)?$/.test(entry.trim());
+ $('conversion-note').textContent='';
+ if(zero){$('usd-preview').textContent=amountUnit==='BTC'?'$0.00':'0.0000 BTC';if(priceState(priceQuote)!=='fresh')$('conversion-note').textContent='Zero-value display only; no fresh conversion price.';}
+ else{try{$('usd-preview').textContent=amountUnit==='BTC'?money(btcToSats(v.btc)):satsToBtc(btcToSats(v.btc))+' BTC';}catch{$('usd-preview').textContent=amountUnit==='BTC'?'USD unavailable':'BTC conversion unavailable';}}
+
  try{
   const total=btcToSats(v.btc);$('manual-target').textContent=satsToBtc(total)+' BTC';$('manual-target-usd').textContent='≈ '+money(total);
   let sum=0;
@@ -129,6 +132,7 @@ function changed(){
  try{creatorMemory.setItem(DRAFT_KEY,JSON.stringify(values()));}catch{available=false;}
 }
 function inputChanged(event){
+ if(event.target.name==='period-choice')$('period').value=event.target.value;
  if(event.target.name==='strategy'){chooseAllocation(event.target.value);if(event.target.value==='manual'&&!$('manual').value.trim()){try{const initial=buildPlannerPreview({...values(),allocation:'equal'}).plan;$('manual').value=initial.releases.map(r=>r.date+', '+satsToBtc(r.amountSats)).join('\n');}catch{/* Actual review retains all validation. */}}}
  if(event.target.id==='usd'&&amountUnit==='USD'){
   try{$('btc').value=satsToBtc(usdToSats($('usd').value,conversionPrice()));}catch{$('btc').value='';}
@@ -172,7 +176,7 @@ function reviewPlan(){
     const cell=document.createElement('td');cell.textContent=text;row.append(cell);
    }body.append(row);
   });
-  $('schedule-total').textContent=plan.totalSats.toLocaleString()+' sats';$('schedule-usd').textContent=money(plan.totalSats);
+  $('schedule-btc-total').textContent=satsToBtc(plan.totalSats);$('schedule-total').textContent=plan.totalSats.toLocaleString()+' sats';$('schedule-usd').textContent=money(plan.totalSats);
   $('gift-total').textContent=satsToBtc(plan.totalSats)+' BTC · '+plan.totalSats.toLocaleString()+' sats';
   $('release-count').textContent=String(plan.releases.length);
   $('service-fee').textContent=fees.serviceFeeSats.toLocaleString()+' sats · '+money(fees.serviceFeeSats);
@@ -185,7 +189,7 @@ function reviewPlan(){
   $('projection-summary').textContent=preview.prices?
    'Hypothetical growth guess: '+preview.growthPct+'%. Projected target per date: $'+preview.targetUsd.toFixed(2)+'. Reference time: '+projectionAsOf+'. These are estimates, not guaranteed returns.':'';
   $('schedule-usd').textContent=preview.prices?'$'+(preview.targetUsd*plan.releases.length).toFixed(2)+' projected':money(plan.totalSats);
-  reviewed=plan;priceLabel();finalReview=true;$('approve').disabled=false;$('schedule-review').hidden=false;$('plan-ready').hidden=false;form.hidden=true;
+  reviewed=plan;priceLabel();finalReview=false;$('approve').disabled=true;$('schedule-review').hidden=false;$('plan-ready').hidden=true;form.hidden=true;
   $('stage-heading').textContent='Your gift plan';
   $('status').textContent='Review your public dates and exact satoshi amounts. No payment or signing is authorized.';
   $('review-status').textContent='';
@@ -211,6 +215,14 @@ function assertReviewed(){
  const current=buildPlannerPreview(values()).plan;
  if(JSON.stringify(current)!==JSON.stringify(reviewed))throw Error('Plan changed. Review again.');
 }
+$('schedule-next').addEventListener('click',()=>{
+ try{assertReviewed();finalReview=true;$('schedule-review').hidden=true;$('plan-ready').hidden=false;$('approve').disabled=false;$('stage-heading').textContent='Estimated payment';$('ready-title').focus();}
+ catch(error){revoke();$('status').textContent='Cannot continue: '+error.message;}
+});
+$('ready-back').addEventListener('click',()=>{
+ try{assertReviewed();finalReview=false;$('approve').disabled=true;$('plan-ready').hidden=true;$('schedule-review').hidden=false;$('stage-heading').textContent='Your gift plan';$('review-title').focus();}
+ catch(error){revoke();$('status').textContent='Cannot return to review: '+error.message;}
+});
 $('approve').addEventListener('click',()=>{
  try{
   assertReviewed();
