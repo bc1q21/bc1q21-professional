@@ -18,46 +18,48 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r));});
 async function session(){
- const context=await browser.newContext(),page=await context.newPage(),errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));
+ const context=await browser.newContext(),page=await context.newPage(),errors=[],external=[];context.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=route.request().url();if(u.startsWith(origin+'/'))return route.continue();if(u.startsWith('https://m3-service.invalid/')){
   const p=new URL(u).pathname;return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:p.endsWith('/block-height/0')?GENESIS:p.endsWith('/blocks/tip/hash')?'aa'.repeat(32):p.includes('/address/')?'[]':JSON.stringify({id:'aa'.repeat(32),height:1})});
  }external.push(u);return route.abort();});
  await page.goto(origin+'/creator.html');await page.evaluate(({key,plan})=>window.bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});
  await page.locator('#creator-screen').evaluate(f=>f.src='./funding-workspace.html');const f=await page.locator('#creator-screen').contentFrame();
- await f.locator('#customer-wallet-setup').waitFor();await f.locator('#independent-service').fill('https://m3-service.invalid');
- async function importAccount(text=frames()){
+ await f.locator('#customer-tasks').waitFor();await f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await f.locator('#independent-service').fill('https://m3-service.invalid');
+ async function connection(){const task=await f.locator('#customer-tasks').getAttribute('data-current-task');if(task==='funding')await f.locator('#gift-funding-back').click();if(task==='funding'||task==='address')await f.locator('#gift-address-back').click();}
+ async function importAccount(text=frames()){await connection();
   await f.locator('#public-account-file').setInputFiles({name:'public-account.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
-  await f.locator('#gift-address-ack:not([disabled])').waitFor();
+  await f.locator('#gift-address-ack:not([disabled])').waitFor({state:'attached'});
  }
- async function acknowledge(){await f.locator('#gift-address-ack').check();await page.waitForFunction(()=>!document.getElementById('creator-screen').contentDocument.getElementById('copy-test-funding-address').disabled);}
+ async function acknowledge(){await f.locator('#gift-address-ack').check();await f.locator('#gift-address-continue:not([disabled])').waitFor();await f.locator('#gift-address-continue').click();}
+ async function withdraw(){await f.locator('#gift-funding-back').click();await f.locator('#gift-address-ack').uncheck();}
  async function finish(){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);await context.close();}
- return {context,page,f,importAccount,acknowledge,finish};
+ return {context,page,f,importAccount,acknowledge,withdraw,connection,finish};
 }
 test('single gift intake displays accurate public status and requires explicit hardware-address acknowledgement',async()=>{
  const s=await session();try{
   assert.equal(await s.f.locator('#wallet-owner,#same-beneficiary-wallet,#prepare-local-wallet-proof,#authorize-wallet-proof').count(),0);
   assert(await s.f.locator('#construct-unsigned').isDisabled());await s.importAccount();
-  assert.match(await s.f.locator('#wallet-account-summary').innerText(),/public export alone does not prove possession/);
+  assert.match(await s.f.locator('#wallet-account-summary').textContent(),/public export alone does not prove possession/);
   assert.equal(await s.f.locator('#gift-address-ack').isChecked(),false);assert(await s.f.locator('#copy-test-funding-address').isDisabled());
   // Enabling a button in DOM cannot bypass actual registration/address guards.
-  await s.f.locator('#construct-unsigned').evaluate(b=>b.disabled=false);await s.f.locator('#construct-unsigned').click();
+  await s.f.locator('#construct-unsigned').evaluate(b=>{b.disabled=false;b.click();});
   assert.match(await s.f.locator('#coordinator-plan-status').innerText(),/check its address on Jade/);assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.acknowledge();assert(await s.f.locator('#construct-unsigned').isVisible());assert.equal(await s.f.locator('#construct-unsigned').isDisabled(),false);
-  assert.match(await s.f.locator('#gift-address-status').innerText(),/procedural acknowledgement/);
+  assert.match(await s.f.locator('#gift-address-status').textContent(),/procedural acknowledgement/);
   await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Select 1–20 confirmed'}).waitFor();
   assert(await s.f.locator('#handoff-jade').isDisabled());
-  await s.f.locator('#gift-address-ack').uncheck();assert(await s.f.locator('#construct-unsigned').isDisabled());assert(await s.f.locator('#copy-test-funding-address').isDisabled());
+  await s.withdraw();assert(await s.f.locator('#construct-unsigned').isDisabled());assert(await s.f.locator('#copy-test-funding-address').isDisabled());
  }finally{await s.finish();}
 });
 test('camera stop, same export and invalid export preserve gift account and address acknowledgement',async()=>{
  const s=await session();try{
-  await s.importAccount();await s.acknowledge();const original=await s.f.locator('#wallet-account-summary').innerText();
-  await s.f.locator('#public-wallet-camera-start').click();await s.f.locator('#public-wallet-camera-stop').click();assert(await s.f.locator('#gift-address-ack').isChecked());
+  await s.importAccount();await s.acknowledge();const original=await s.f.locator('#wallet-account-summary').textContent();
+  await s.connection();await s.f.locator('#public-wallet-camera-start').click();await s.f.locator('#public-wallet-camera-stop').click();assert(await s.f.locator('#gift-address-ack').isChecked());
   await s.importAccount();assert(await s.f.locator('#gift-address-ack').isChecked());
-  await s.f.locator('#public-account-file').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('not a public export')});
-  await s.f.locator('#public-wallet-camera-status').filter({hasText:'rejected'}).waitFor();assert.equal(await s.f.locator('#wallet-account-summary').innerText(),original);assert(await s.f.locator('#gift-address-ack').isChecked());
+  await s.connection();await s.f.locator('#public-account-file').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('not a public export')});
+  await s.f.locator('#public-wallet-camera-status').filter({hasText:'rejected'}).waitFor();assert.equal(await s.f.locator('#wallet-account-summary').textContent(),original);assert(await s.f.locator('#gift-address-ack').isChecked());
   await s.page.evaluate(()=>{window.bc1q21CreatorSession.workflow.funding={synthetic:true};window.bc1q21CreatorSession.workflow.prepared={synthetic:true};window.bc1q21CreatorSession.workflow.verified={synthetic:true};});
-  await s.f.locator('#independent-service').fill('https://m3-service.invalid/changed');assert(await s.f.locator('#gift-address-ack').isChecked());
+  await s.f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await s.f.locator('#independent-service').fill('https://m3-service.invalid/changed');assert(await s.f.locator('#gift-address-ack').isChecked());
   assert.equal(await s.page.evaluate(()=>['funding','prepared','verified'].some(k=>k in window.bc1q21CreatorSession.workflow)),false);assert(await s.f.locator('#handoff-jade').isDisabled());
  }finally{await s.finish();}
 });
