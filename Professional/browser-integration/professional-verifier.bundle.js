@@ -49351,7 +49351,7 @@ Call removeLoopDetectors before resuming.`);
     regtest: profile("regtest", "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", "regtest", ["m/84'/0'/0'", "m/84'/1'/0'"]),
     mainnet: profile("mainnet", "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f", "bitcoin", ["m/84'/0'/0'"])
   });
-  var ACTIVE_NETWORK_PROFILE = NETWORK_PROFILES.regtest;
+  var ACTIVE_NETWORK_PROFILE = NETWORK_PROFILES.mainnet;
   var ACTIVE_NETWORK = ACTIVE_NETWORK_PROFILE.id;
   var ACTIVE_GENESIS = ACTIVE_NETWORK_PROFILE.genesis;
   function networkProfile(id) {
@@ -49380,7 +49380,7 @@ Call removeLoopDetectors before resuming.`);
     return bitcoin10.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
   }
   var PRIVATE_MAINNET_BETA = Object.freeze({
-    enabled: false,
+    enabled: true,
     preferredService: "https://blockstream.info/api",
     alternativeService: "https://mempool.space/api"
   });
