@@ -30,7 +30,7 @@ async function session(){
   await f.locator('#public-account-file').setInputFiles({name:'public-account.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
   await f.locator('#gift-address-ack:not([disabled])').waitFor({state:'attached'});
  }
- async function acknowledge(){await f.locator('#gift-address-ack').check();await f.locator('[data-task=funding]').waitFor();}
+ async function acknowledge(){await f.locator('#gift-address-ack').check();assert.equal(await f.locator('#customer-tasks').getAttribute('data-current-task'),'address');assert(await f.locator('#gift-address-continue').isEnabled());await f.locator('#gift-address-continue').click();await f.locator('[data-task=funding]').waitFor();}
  async function withdraw(){await f.locator('#gift-funding-back').click();await f.locator('#gift-address-ack').uncheck();}
  async function finish(){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);await context.close();}
  return {context,page,f,importAccount,acknowledge,withdraw,connection,finish};

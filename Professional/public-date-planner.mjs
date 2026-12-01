@@ -86,3 +86,14 @@ export function invalidatePlannerState(session,local) {
  for(const key of keys)if(key?.startsWith('bc1q21-professional-')&&!keep.has(key))session.removeItem(key);
  local.removeItem(SAVED_PLAN_KEY);
 }
+
+// New-gift intake only. Historical recovery/inspection deliberately uses validatePublicPlan.
+export function localGiftDate(now=new Date()){
+ if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error('Invalid current date');
+ return String(now.getFullYear()).padStart(4,'0')+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+}
+export function validateNewGiftPlan(plan,{now=new Date()}={}){
+ validatePublicPlan(plan.releases,plan.totalSats);const today=localGiftDate(now);
+ if(plan.releases.some(r=>r.date<today))throw Error('New gift release dates must be today or later.');
+ return plan;
+}

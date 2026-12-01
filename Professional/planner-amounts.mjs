@@ -1,5 +1,5 @@
 // Professional public-only UI calculations. No wallet, price API or signing.
-import {btcToSats,satsToBtc,publicScheduleDates,validatePublicPlan,createPublicPlan} from './public-date-planner.mjs';
+import {btcToSats,satsToBtc,publicScheduleDates,validatePublicPlan,validateNewGiftPlan,createPublicPlan} from './public-date-planner.mjs';
 import {priceUnits} from './bitcoin-price.mjs';
 
 export function usdToSats(value,price){
@@ -53,10 +53,11 @@ export function suggestedAllocation({totalSats,dates,growth='',asOf,price}){
  return {plan,prices,targetUsd:Number(targetUsd.toFixed(2)),growthPct:g*100,asOf};
 }
 export function buildPlannerPreview(values){
+ const check=result=>{if(values.newGift)validateNewGiftPlan(result.plan,{now:values.now??new Date()});return result;};
  if(values.giftType==='multiple'&&values.allocation==='suggest'){
-  return suggestedAllocation({totalSats:btcToSats(values.btc),
+  return check(suggestedAllocation({totalSats:btcToSats(values.btc),
    dates:publicScheduleDates(values.start,values.count,values.period),
-   price:values.price,growth:values.growth??'',asOf:values.projectionAsOf});
+   price:values.price,growth:values.growth??'',asOf:values.projectionAsOf}));
  }
- return {plan:createPublicPlan(values)};
+ return check({plan:createPublicPlan(values)});
 }
