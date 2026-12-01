@@ -1,7 +1,7 @@
 import {boundedMonitor} from './customer-background.mjs';
 import {reviewedFeeContext} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
-import {transactionNetwork} from './browser-transaction-network.mjs';
+import {transactionNetwork,submissionDescription} from './browser-transaction-network.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
 import {engine,plan,guard,brand,rows,customerNetwork,bitcoinAmount,download,taskViews,taskButton,optionalControls} from './creator-browser-common.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();
@@ -12,7 +12,18 @@ const handoff=flow.add('handoff','Privately hand over the gift','Give the benefi
 flow.root.append($('summary'),$('finish-notice'),$('finish-transaction-status'));
 for(const old of document.querySelectorAll('main>section'))old.hidden=true;
 flow.show('send',{focus:false});
-function unavailable(message){if($('gift-print-status'))$('gift-print-status').textContent='Current Bitcoin confirmation unavailable. Do not treat this summary as proof of funding.';flow.show('confirmation');for(const id of ['summary','finish-transaction-status','finish-broadcast-status'])$(id).textContent=message;$('finish-notice').textContent='Current Bitcoin observation unavailable; do not infer confirmation from an earlier display.';$('handoff-stage').textContent='Current transaction state unavailable; private recipient delivery is not observed.';$('next-action').textContent='Refresh status to reconcile the exact transaction. Do not resend automatically.';}
+function unavailable(message){
+ const state=creatorSession.workflow?.submission||{},started=!!(state.attempted||state.observedExisting);
+ if($('gift-print-status'))$('gift-print-status').textContent='Current Bitcoin confirmation unavailable. Do not treat this summary as proof of funding.';
+ flow.show(started?'confirmation':'send');
+ const text=started?submissionDescription(state,'Observation unavailable')+' · '+message:'SIGNED — NOT BROADCAST. Pre-submission verification failed: '+message;
+ for(const id of ['summary','finish-transaction-status','finish-broadcast-status'])$(id).textContent=text;
+ $('finish-notice').textContent=started?'Submission outcome and current indexing observation are separate. No gift completion is established.':'No broadcast POST was started by this action. The exact signed transaction is retained.';
+ $('handoff-stage').textContent='Private recipient delivery is not observed.';
+ $('next-action').textContent=started?'Refresh the exact transaction status. Do not resend automatically.':'Resolve the verification error, then explicitly send this same verified transaction.';
+ if(!started&&$('creator-broadcast'))$('creator-broadcast').disabled=false;
+ if($('creator-retry-same'))$('creator-retry-same').hidden=!state.attempted||['MEMPOOL OBSERVED','CONFIRMED'].includes(state.state);
+}
 try{
  const p=plan(),w=creatorSession.workflow,r=w.prepared,v=w.verified,check=guard();rows('releases',p.releases);$('gift-details').hidden=false;
  if(!r||!v||v.requestDigest!==r.requestDigest||E.canonical(r.plan)!==E.canonical(p))throw Error('No exact-plan signed verification exists in this open application');
@@ -26,10 +37,11 @@ try{
  }
 
  let departed=false,monitor=null;window.addEventListener('pagehide',()=>{departed=true;monitor?.stop('Page closed');});
- const current=()=>{if(departed)throw Error('Page context changed');check();if(w!==creatorSession.workflow||w.prepared!==r||w.verified!==v||E.canonical(r.plan)!==E.canonical(plan()))throw Error('Verified transaction context changed');E.requireGiftAddressAcknowledgement(w.registration,p);if(E.canonical(w.registration.wallet)!==E.canonical(r.wallet))throw Error('Gift account changed');E.verifySignedBase64(r,v.signedPsbtBase64);};
+ const current=()=>{if(departed)throw Error('Page context changed');check();if(w!==creatorSession.workflow||w.prepared!==r||w.verified!==v||E.canonical(r.plan)!==E.canonical(plan()))throw Error('Verified transaction context changed');E.requireGiftAddressAcknowledgement(w.registration,p);if(E.canonical(w.registration.wallet)!==E.canonical(r.wallet))throw Error('Gift account changed');const exact=E.verifyReturn(r,Uint8Array.from(atob(v.signedPsbtBase64),c=>c.charCodeAt(0)));if(exact.receipt.txid!==v.receipt.txid||exact.rawTransactionHex!==v.rawTransactionHex)throw Error('Signed transaction bytes changed');};
  const network=transactionNetwork({url:w.funding.url,engine:E,applicationOrigin:location.origin,fetcher:(...args)=>{current();return fetch(...args);}});
  w.submission??={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,state:'NOT SUBMITTED'};
- const show=result=>{if($('gift-print-status'))$('gift-print-status').textContent='Bitcoin observation: '+result.state+(result.confirmations?' · '+result.confirmations+' confirmations':'')+'. Private handoff is not observed.';flow.show(result.state==='CONFIRMED'?'handoff':'confirmation');const text=result.state+(result.confirmations?' · '+result.confirmations+' confirmations':'');$('summary').textContent=text+' · '+p.releases.length+' releases · '+p.totalSats+' sats.';$('handoff-stage').textContent=result.state==='CONFIRMED'?'Creator confirmed; recipient delivery not yet established.':'No recipient delivery established.';$('verified-transaction-details').textContent='Verified transaction '+v.receipt.txid+' · '+text+' · mining '+r.feeSats+' sats · service '+r.serviceFeeSats+' sats.';$('finish-transaction-status').textContent=text;$('finish-broadcast-status').textContent=text;$('finish-notice').textContent=result.state==='CONFIRMED'?'Creator gift transaction confirmed on '+customerNetwork.label+'. Recipient delivery remains your responsibility.':text+' — no confirmed gift delivery claimed.';$('next-action').textContent=result.state==='CONFIRMED'?'Privately hand over the gift wallet’s same 12 words. A saved public recovery record is optional; it is not another secret or a prerequisite for supported independent recovery.':(customerNetwork.regtest?'Refresh transaction status. Confirmation requires Regtest block generation by the local operator.':'Waiting for Bitcoin confirmation. Check the same transaction; do not send again.');};
+ if(['CONFIRMED','MEMPOOL OBSERVED'].includes(w.submission.state))w.submission.observedExisting=true;
+ const show=result=>{if(['CONFIRMED','MEMPOOL OBSERVED'].includes(result.state)){w.submission.observedExisting=true;send.disabled=true;}if($('gift-print-status'))$('gift-print-status').textContent='Bitcoin observation: '+result.state+(result.confirmations?' · '+result.confirmations+' confirmations':'')+'. Private handoff is not observed.';flow.show(result.state==='CONFIRMED'?'handoff':(!w.submission.attempted&&!w.submission.observedExisting?'send':'confirmation'));const text=submissionDescription(w.submission,result.state)+(result.state==='NOT OBSERVED'&&w.submission.error?' · '+w.submission.error:'')+(result.confirmations?' · '+result.confirmations+' confirmations':'');if($('creator-retry-same'))$('creator-retry-same').hidden=!w.submission.attempted||result.state==='CONFIRMED'||result.state==='MEMPOOL OBSERVED';$('summary').textContent=text+' · '+p.releases.length+' releases · '+p.totalSats+' sats.';$('handoff-stage').textContent=result.state==='CONFIRMED'?'Creator confirmed; recipient delivery not yet established.':'No recipient delivery established.';$('verified-transaction-details').textContent='Verified transaction '+v.receipt.txid+' · '+text+' · mining '+r.feeSats+' sats · service '+r.serviceFeeSats+' sats.';$('finish-transaction-status').textContent=text;$('finish-broadcast-status').textContent=text;$('finish-notice').textContent=result.state==='CONFIRMED'?'Creator gift transaction confirmed on '+customerNetwork.label+'. Recipient delivery remains your responsibility.':text+' — no confirmed gift delivery claimed.';$('next-action').textContent=result.state==='CONFIRMED'?'Privately hand over the gift wallet’s same 12 words. A saved public recovery record is optional; it is not another secret or a prerequisite for supported independent recovery.':(customerNetwork.regtest?'Refresh transaction status. Confirmation requires Regtest block generation by the local operator.':'Waiting for Bitcoin confirmation. Check the same transaction; do not send again.');};
  function startConfirmation(){
   if(monitor&&!monitor.stopped)return;
   monitor=boundedMonitor({current:()=>{try{current();return true;}catch{return false;}},interval:i=>i<8?15000:30000,
@@ -38,7 +50,18 @@ try{
  }
  const refresh=document.createElement('button');refresh.id='creator-refresh-confirmation';refresh.textContent='Refresh Bitcoin confirmation';refresh.onclick=async()=>{try{if(monitor&&!monitor.stopped){await monitor.checkNow();return;}current();const result=await network.observe(v.rawTransactionHex);current();Object.assign(w.submission,result);show(result);if(result.state!=='CONFIRMED')startConfirmation();}catch(e){unavailable('Current observation unavailable; do not infer confirmation. '+e.message);}};
  const send=document.createElement('button');send.id='creator-broadcast';send.textContent='Send this verified transaction'+(customerNetwork.regtest?' — regtest only':'');
- send.onclick=async()=>{if(send.disabled)return;if(!window.confirm('Submit this exact Jade-verified transaction to your selected '+customerNetwork.label+' service? This spends the selected outputs.'))return;send.disabled=true;try{current();const result=await network.submit({raw:v.rawTransactionHex,state:w.submission,revalidate:async()=>{current();const f=await inspectIndependentFunding({url:w.funding.url,wallet:w.registration.wallet,outpoints:r.intent.inputs,engine:E,applicationOrigin:location.origin,includeFees:false});const rebuilt=E.prepareBetaCreation({network:ACTIVE_NETWORK,genesis:E.GENESIS,plan:p,wallet:w.registration.wallet,utxos:f.utxos,...reviewedFeeContext(r),discovery:w.registration.discovery});current();if(rebuilt.unsigned.unsignedPsbtBase64!==r.unsigned.unsignedPsbtBase64)throw Error('Funding or quote changed');}});current();show(result);}catch(e){unavailable(e.message);}finally{if(w.submission.attempted)startConfirmation();}};
+ const revalidate=async()=>{current();const f=await inspectIndependentFunding({url:w.funding.url,wallet:w.registration.wallet,outpoints:r.intent.inputs,engine:E,applicationOrigin:location.origin,includeFees:false});const rebuilt=E.prepareBetaCreation({network:ACTIVE_NETWORK,genesis:E.GENESIS,plan:p,wallet:w.registration.wallet,utxos:f.utxos,...reviewedFeeContext(r),discovery:w.registration.discovery});current();if(rebuilt.unsigned.unsignedPsbtBase64!==r.unsigned.unsignedPsbtBase64)throw Error('Funding or quote changed');};
+ send.onclick=async()=>{
+  if(send.disabled)return;if(!window.confirm('Submit this exact Jade-verified transaction to your selected '+customerNetwork.label+' service? This spends the selected outputs.'))return;
+  send.disabled=true;$('summary').textContent='Broadcast operation in progress — checking this exact signed transaction; acceptance not established.';
+  try{current();const result=await network.submit({raw:v.rawTransactionHex,state:w.submission,revalidate});current();show(result);}catch(e){unavailable(e.message);}finally{if(w.submission.attempted)startConfirmation();}
+ };
+ const retry=document.createElement('button');retry.id='creator-retry-same';retry.textContent='Review retry of this same signed transaction';retry.hidden=true;
+ retry.onclick=async()=>{if(retry.disabled)return;retry.disabled=true;monitor?.stop('Explicit same-transaction retry');try{
+  current();const result=await network.retry({raw:v.rawTransactionHex,state:w.submission,revalidate,authorizeRetry:()=>{current();const approved=window.confirm('Retry ONLY this exact signed transaction '+v.receipt.txid+' through the same selected service? Its status is not currently observed. This does not change its outputs or fee.');current();return approved;}});current();show(result);
+ }catch(e){unavailable(e.message);}finally{retry.disabled=false;if(w.submission.attempted)startConfirmation();}};
+ confirmation.append(retry);
+
  send.classList.add('task-primary');refresh.classList.add('task-primary');$('verified-transaction').append(send);confirmation.append(refresh);sendView.append(taskButton('creator-inspect-status','Check existing transaction status',()=>{flow.show('confirmation');refresh.click();},{secondary:true}));handoff.append(taskButton('creator-check-again','Check confirmation again',()=>refresh.click(),{secondary:true}));
  const beneficiary=document.createElement('a');beneficiary.href='./recipient-gift-specific-prototype.html';beneficiary.target='_blank';beneficiary.rel='noopener';beneficiary.textContent='Open beneficiary gift recovery';handoff.append(beneficiary);handoff.append(taskButton('creator-done','Done',()=>{$('next-action').textContent='Gift handoff is private and unobserved. Keep the recovery words secure. Closing the application clears its temporary working state.';}));
  const paper=document.createElement('article');paper.id='customer-gift-print';paper.setAttribute('aria-label','Printable gift summary');
@@ -57,7 +80,7 @@ try{
  for(const e of paper.querySelectorAll('[id]:not(#gift-print-status)'))e.removeAttribute('id');document.body.append(paper);$('print-summary').onclick=()=>{current();window.print();};
  const materials=optionalControls('Exact schedule and optional downloads',[$('gift-details'),$('creator-export-transaction'),$('creator-export-recovery')]);materials.classList.add('print-summary-details');flow.root.append(materials);
  let beforePrintOpen=false;window.addEventListener('beforeprint',()=>{beforePrintOpen=materials.open;materials.open=true;});window.addEventListener('afterprint',()=>{materials.open=beforePrintOpen;});
- if(w.submission.state!=='NOT SUBMITTED'){
+ if(w.submission.attempted||w.submission.observedExisting){
   send.disabled=true;flow.show('confirmation',{focus:false});$('summary').textContent='Previously observed '+w.submission.state+'. Check current confirmation; do not resend.';$('finish-notice').textContent='A prior submission observation is retained. It is not a fresh confirmation.';if(w.submission.attempted)startConfirmation();
  }
 
