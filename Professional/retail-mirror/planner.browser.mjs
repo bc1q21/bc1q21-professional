@@ -89,7 +89,7 @@ function nextPanel(){
    btcToSats(v.btc);
   }
   if(panel==='type'&&!v.giftType)throw Error('Choose one release or multiple dates.');
-  if(panel==='schedule')publicScheduleDates(v.start,v.giftType==='one'?1:v.count,v.period);
+  if(panel==='schedule'){if(!scheduleValid())throw Error('Choose valid release information. New gift dates must be today or later.');publicScheduleDates(v.start,v.giftType==='one'?1:v.count,v.period);}
   if(panel==='strategy'&&!['manual','suggest'].includes(form.elements.strategy.value))throw Error('Choose how to set the amounts.');
   if(panel==='strategy'&&v.allocation==='manual'&&!$('manual').value.trim()){
    const initial=buildPlannerPreview({...v,allocation:'equal'}).plan;

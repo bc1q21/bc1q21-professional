@@ -5,11 +5,11 @@ import {inspectIndependentFunding} from './creator-independent-service.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();let timer=null,camera=null,active=null,busy=false,pendingReturn=null,done=false,departed=false,handoff=null,renewal=false;
 const w=creatorSession.workflow;let check;
 const flow=taskViews(document.querySelector('main>.bar')||document.querySelector('main>header'));
-const review=flow.add('review','Review and authorize this gift transaction','Check every release date, output and exact fee. The action below acknowledges this exact review and authorizes Jade signing for five minutes. It does not send Bitcoin.',[$('gift-summary'),$('schedule-panel'),$('transaction-review')]);
+const review=flow.add('review','Review and authorize this gift transaction','Check every release date, output and exact fee. The action below acknowledges this exact review and authorizes Jade signing for fifteen minutes. It does not send Bitcoin.',[$('gift-summary'),$('schedule-panel'),$('transaction-review')]);
 const sign=flow.add('sign','Scan the transaction with Jade','Scan this QR on Jade and check its outputs and fee before approving on the device.',[$('qr-panel')]);
 const capture=flow.add('capture','Capture Jade’s signed response','After Jade has signed, show its signed animated QR to this camera. Verification is automatic; nothing is sent.',[$('camera'),$('camera-canvas'),$('scan'),$('stop'),$('camera-help'),$('verification')]);
 flow.root.append($('status'));for(const section of document.querySelectorAll('main>section'))section.hidden=true;
-const back=$('jade-back');back.textContent='Back to funding';flow.root.append(back);
+const back=$('jade-back');back.textContent='Back';back.setAttribute('aria-label','Back to funding');flow.root.append(back);
 $('camera-help').textContent='Use the computer camera to capture Jade’s signed response. Verification is automatic; broadcast requires separate consent.';
 $('scan').classList.add('task-primary');$('stop').classList.add('customer-nav-control','secondary');$('stop').hidden=true;
 let authorize=null;
@@ -44,14 +44,14 @@ try{
    await fresh();const qr=await E.unsignedQr(request);context();
    // One explicit action commits both facts after all asynchronous checks.
    // No render, navigation, camera callback or retry can mint this grant.
-   const expiresAt=Date.now()+300000;
+   const expiresAt=Date.now()+900000;
    handoff={digest:request.requestDigest,expiresAt,consumed:true};
    active={digest:request.requestDigest,revision:creatorSession.revision,expiresAt,used:false};
    w.acknowledgement=request.requestDigest;w.handoff=handoff;w.signing=active;renewal=true;
    let i=0,paused=false,delay=280;const tick=()=>{try{context();if(!valid(active)){expired();return;}if(!paused){$('qr').src=qr.images[i++%qr.images.length];$('frame-count').textContent='Frame '+((i-1)%qr.images.length+1)+' / '+qr.images.length;}}catch(e){active=null;delete w.signing;stopQr();authorize.hidden=false;$('status').textContent=e.message;}};
    tick();timer=setInterval(tick,delay);$('pause').onclick=()=>{paused=!paused;};$('qr-speed').onclick=()=>{clearInterval(timer);delay=delay===280?700:280;timer=setInterval(tick,delay);$('qr-speed-status').textContent=delay+' ms per frame';};
    $('qr-panel').hidden=false;$('scan').disabled=false;file.disabled=false;authorize.hidden=true;
-   $('verification').textContent='Signing authorized for five minutes for this exact transaction. Nothing broadcast.';
+   $('verification').textContent='Signing authorized for fifteen minutes for this exact transaction. Nothing broadcast.';
    $('status').textContent='Signing authorized for the exact reviewed transaction. Broadcast requires separate consent.';
    if(pendingReturn){flow.show('capture');const saved=pendingReturn;setTimeout(()=>returned(saved),0);}else flow.show('sign');
   }catch(e){active=null;delete w.signing;delete w.acknowledgement;delete w.handoff;stopQr();authorize.hidden=false;$('status').textContent='Authorization refused: '+e.message+'. No transaction sent.';}
@@ -75,7 +75,7 @@ try{
  const captureButton=taskButton('creator-show-capture','Jade has signed — scan response',async()=>{try{context();if(!valid(active)){expired();return;}flow.show('capture');$('qr-panel').hidden=true;await camera.start();$('scan').hidden=true;$('stop').hidden=false;$('stop').disabled=false;}catch(e){stopCamera(e.message);}});sign.append(captureButton);
  $('scan').textContent='Scan signed response';$('scan').onclick=async()=>{try{context();if(done)throw Error('Transaction already verified');await camera.start();$('scan').hidden=true;$('stop').hidden=false;$('stop').disabled=false;}catch(e){stopCamera(e.message);}};
  $('stop').onclick=()=>stopCamera('Camera stopped. Exact request retained.');
- capture.append(taskButton('creator-back-qr','Back to unsigned QR',()=>{stopCamera();if(valid(active)){flow.show('sign');$('qr-panel').hidden=false;}else expired();},{secondary:true}));
+ capture.append(taskButton('creator-back-qr','Back',()=>{stopCamera();if(valid(active)){flow.show('sign');$('qr-panel').hidden=false;}else expired();},{secondary:true}));
  file.onchange=async()=>{try{const f=file.files[0];if(!f||f.size>500000)throw Error('Invalid signed-return file');await returned(new Uint8Array(await f.arrayBuffer()));}catch(e){$('verification').textContent=e.message;}};
  window.addEventListener('pagehide',()=>{departed=true;active=null;pendingReturn=null;stopQr();stopCamera();file.disabled=true;});
 }catch(e){$('status').textContent='Review unavailable: '+e.message;}
