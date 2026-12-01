@@ -88,7 +88,7 @@ test('engine substitution cannot route the pinned application to a Mainnet engin
 test('funding and broadcast reject a Mainnet service genesis without POST or authorization effects',async()=>{
  const f=fixture(),calls=[],fetcher=async(url,options)=>{calls.push({url,method:options.method});return {ok:true,text:async()=>main.genesis};};
  const engine={GENESIS,networkProfile:reg,address:()=> 'synthetic',keyScript:()=> '00',decodeTransaction:()=>({txid:'aa'.repeat(32)})};
- await assert.rejects(inspectIndependentFunding({url:'https://independent.invalid',wallet:f.wallet,engine,applicationOrigin:'https://app.invalid',fetcher}),/regtest/);
+ await assert.rejects(inspectIndependentFunding({url:'https://independent.invalid',wallet:f.wallet,engine,applicationOrigin:'https://app.invalid',fetcher}),/Bitcoin network\/genesis mismatch/);
  const net=transactionNetwork({url:'https://independent.invalid',engine,applicationOrigin:'https://app.invalid',fetcher});const state={};
  await assert.rejects(net.submit({raw:'00',state,revalidate:()=>assert.fail('must not revalidate')}),/genesis/);
  assert.equal(state.attempted,undefined);assert(calls.every(c=>c.method==='GET'));assert(calls.every(c=>c.url.endsWith('/block-height/0')));

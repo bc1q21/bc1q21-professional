@@ -18,7 +18,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
   return transport(path,{optional:options.optional});
  }
  async function tip(){
-  if(await request('/block-height/0')!==ACTIVE_GENESIS)throw Error('Regtest genesis required');
+  if(await request('/block-height/0')!==ACTIVE_GENESIS)throw Error('Bitcoin network/genesis mismatch');
   const hash=await request('/blocks/tip/hash');if(!/^[0-9a-f]{64}$/.test(hash))throw Error('Invalid tip');
   const b=JSON.parse(await request('/block/'+hash));if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return validateTip({...b,hash});
  }

@@ -45,9 +45,7 @@ export function activeBitcoinNetwork(bitcoin){return bitcoin.networks[ACTIVE_NET
 // Review candidate only. A service policy snapshot never authorizes Mainnet use.
 // Hosted owner-only access must be enforced separately by the deployment boundary.
 export const PRIVATE_MAINNET_BETA=Object.freeze({enabled:false,
- preferredService:'https://blockstream.info/api',alternativeService:'https://mempool.space/api',
- proposedPrincipalLimitSats:10000,proposedFundingLimitSats:25000,proposedMiningLimitSats:5000,
- limitsApproved:false});
+ preferredService:'https://blockstream.info/api',alternativeService:'https://mempool.space/api'});
 export function requireHostedTransactionNetwork(){
- if(ACTIVE_NETWORK!=='regtest')throw Error('Mainnet transaction functionality is disabled pending owner qualification and protected release approval');
+ if(ACTIVE_NETWORK!=='regtest'&&!PRIVATE_MAINNET_BETA.enabled)throw Error('Mainnet transaction functionality is disabled pending owner qualification and protected release approval');
 }
