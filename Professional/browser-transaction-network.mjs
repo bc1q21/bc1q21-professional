@@ -1,6 +1,6 @@
 import {readServiceText,validateTip,validateTransactionStatus,validateBestChain} from './bitcoin-service-evidence.mjs';
 import {fetchFeeQuote} from './bitcoin-fees.mjs';
-import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
+import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork,requireHostedTransactionNetwork} from './network-profiles.mjs';
 // Customer-selected network only. All transaction validation remains local.
 import {independentServiceURL} from './creator-independent-service.mjs';
 export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch}){
@@ -34,6 +34,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
   return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,confirmations:t.height-status.block_height+1,tip:t};
  }
  return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,request,tip,observe,async estimateFees(){await tip();return fetchFeeQuote({request,source:base});},async submit({raw,state,revalidate}){
+  requireHostedTransactionNetwork();
   assertRecordNetwork(state,{legacyRegtest:true});
   if(state.attempted)throw Error('Submission already attempted; reconcile before any retry');
   const prior=await observe(raw);if(prior.state!=='NOT OBSERVED'){state.attempted=true;Object.assign(state,prior);return prior;}

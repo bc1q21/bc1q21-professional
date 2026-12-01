@@ -14,7 +14,7 @@ $('scan').classList.add('task-primary');$('stop').classList.add('customer-nav-co
 let authorize=null;
 function stopQr(){if(timer)clearInterval(timer);timer=null;$('qr-panel').hidden=true;}
 function stopCamera(message){camera?.stop();$('scan').hidden=false;$('stop').hidden=true;$('stop').disabled=true;$('camera-help').textContent=done?'Signed response verified; camera stopped.':'Camera stopped; exact transaction retained.';if(message)$('verification').textContent=message;}
-function expired(){stopQr();authorize.hidden=false;authorize.disabled=done;authorize.textContent='Renew authorization — SAME transaction';renewal=true;$('verification').textContent='Authorization expired. The SAME transaction and any exact captured response are retained. Explicit renewal is required; do not sign again solely because time elapsed.';}
+function expired(){stopQr();authorize.hidden=false;authorize.disabled=done;authorize.textContent='Renew authorization — SAME transaction';renewal=true;$('status').textContent='Signing authorization expired; the exact transaction is retained. Explicit renewal is required.';$('verification').textContent='Authorization expired. The SAME transaction and any exact captured response are retained. Explicit renewal is required; do not sign again solely because time elapsed.';}
 flow.show('review',{focus:false});
 try{
  check=guard();

@@ -30,3 +30,23 @@ export function publicAccountReceiver({video,canvas,onAccount,onStatus}){
  window.addEventListener('pagehide',stop);
  return {start,stop,accept,get active(){return stream!==null;}};
 }
+
+// PNG-only file decoding: bound allocation before asking the browser to decode.
+export async function accountFromPublicFile(file){
+ if(!file||!Number.isSafeInteger(file.size)||file.size<1||file.size>1048576)throw Error('Choose a public account PNG image (up to 1 MiB)');
+ if(/\.txt$/i.test(file.name)){if(file.size>500000)throw Error('Public frame file too large');return accountFromPublicFrames(await file.text());}
+ if(!/\.png$/i.test(file.name))throw Error('Use a PNG public account QR image, or scan the animated export with the computer camera');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(bytes.length<33||[137,80,78,71,13,10,26,10].some((v,i)=>bytes[i]!==v)||String.fromCharCode(...bytes.slice(12,16))!=='IHDR')throw Error('Invalid PNG image');
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+ if(!width||!height||width>4096||height>4096||width*height>4000000)throw Error('Public QR image dimensions exceed limit');
+ let image;const canvas=document.createElement('canvas');
+ try{
+  image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+  if(image.width!==width||image.height!==height)throw Error('Image dimensions changed');
+  canvas.width=width;canvas.height=height;const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)throw Error('Image decoder unavailable');
+  context.drawImage(image,0,0);const pixels=context.getImageData(0,0,width,height),qr=jsQR(pixels.data,width,height,{inversionAttempts:'attemptBoth'});
+  if(!qr||!/^ur:crypto-(account|hdkey)\/[a-z0-9/-]+$/i.test(qr.data)||qr.data.length>8192)throw Error('No supported Jade public account QR in this image. Never upload recovery words');
+  try{return accountFromPublicFrames(qr.data);}catch{throw Error('Image does not contain a complete supported public account. Scan the animated export using the computer camera instead');}
+ }finally{image?.close();canvas.width=0;canvas.height=0;}
+}

@@ -105,3 +105,23 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 
 #manual-difference[data-balanced="true"]{color:#059669}
 #manual-difference[data-balanced="false"]{color:#dc2626}
+
+/* Package 4: quiet QR area, per-gift tables and a document rather than a web-page printout. */
+#customer-address-qr,#gift-verification-qr{display:block;max-width:100%;height:auto;margin:24px auto;background:#fff}
+#beneficiary-qr,#qr-panel{margin:32px auto;padding:16px;background:#fff}
+.gift-overview{margin:24px 0;padding:16px;border:1px solid #ccd6db;border-radius:8px}
+.gift-reference{font-size:.8em;overflow-wrap:anywhere}.gift-table-scroll{max-width:100%;overflow-x:auto}
+.gift-overview table{width:100%;min-width:440px}.gift-overview td,.gift-overview th{text-align:left;vertical-align:top}
+.gift-overview label{display:flex;align-items:flex-start;gap:8px}.gift-overview input{flex-shrink:0;width:auto}
+#customer-gift-print{display:none}
+@media print{
+ @page{size:auto;margin:15mm}
+ body>*:not(#customer-gift-print){display:none!important}
+ body>#customer-gift-print{display:block!important;color:#162f3d;background:white;font:11pt/1.35 Arial,sans-serif}
+ #customer-gift-print h1{font-size:21pt}#customer-gift-print .brand-logo{max-height:48px;width:auto}
+ #customer-gift-print table{width:100%;border-collapse:collapse;margin:14px 0}
+ #customer-gift-print td,#customer-gift-print th{padding:5px 8px;text-align:left;border-bottom:1px solid #ccd6db}
+ #customer-gift-print tr{break-inside:avoid}#customer-gift-print p{overflow-wrap:anywhere}
+}
+
+.customer-network-notice{padding:12px 16px;background:#fff3d8;border-left:4px solid #bd7c18;border-radius:4px}

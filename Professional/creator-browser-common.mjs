@@ -1,3 +1,7 @@
+import {ACTIVE_NETWORK,PRIVATE_MAINNET_BETA} from './network-profiles.mjs';
+export const customerNetwork=Object.freeze({regtest:ACTIVE_NETWORK==='regtest',label:ACTIVE_NETWORK==='regtest'?'Regtest':'Mainnet',service:ACTIVE_NETWORK==='regtest'?'http://127.0.0.1:18762':PRIVATE_MAINNET_BETA.preferredService});
+export function bitcoinAmount(sats){if(!Number.isSafeInteger(sats)||sats<0||sats>2100000000000000)throw Error('Invalid Bitcoin amount');return Math.floor(sats/100000000)+'.'+String(sats%100000000).padStart(8,'0');}
+export function renderNetworkPresentation(){if(customerNetwork.regtest)return;for(const e of document.querySelectorAll('.professional-preview-banner'))e.textContent='bc1q21 Professional · Private Bitcoin beta — Mainnet transactions disabled';const tag=document.querySelector('main>header .tag');if(tag)tag.textContent='PROFESSIONAL · PRIVATE BITCOIN BETA';}
 export const engine=()=>globalThis.bc1q21CreatorEngine;
 export const plan=()=>{const p=JSON.parse(creatorMemory.getItem('bc1q21-professional-approved-plan-preview')||'null');if(!p||p.status!=='UNFUNDED_PREVIEW_NOT_SIGNABLE'||p.signingAuthorized!==false||p.broadcastAuthorized!==false||p.fundingAuthorized!==false)throw Error('Review and approve the gift schedule first');return p;};
 export function guard(){const revision=creatorSession.revision,snapshot=engine().canonical(plan());return ()=>{if(revision!==creatorSession.revision||snapshot!==engine().canonical(plan()))throw Error('Plan or wallet context changed; review again');};}
@@ -8,8 +12,8 @@ export function clearPrepared(){const w=creatorSession.workflow;delete w.prepare
 
 // Presentation only. A task name/DOM visibility never constitutes authorization.
 export function taskViews(anchor){
- document.body.classList.add('customer-task-page');
- const root=document.createElement('div');root.className='customer-task-flow';root.id='customer-tasks';anchor.after(root);
+ renderNetworkPresentation();document.body.classList.add('customer-task-page');
+ const root=document.createElement('div');root.className='customer-task-flow';root.id='customer-tasks';anchor.after(root);const notice=document.createElement('p');notice.className='customer-network-notice';notice.setAttribute('role','note');notice.textContent=customerNetwork.regtest?'Regtest only — use disposable test Bitcoin, never real funds.':'Private Bitcoin beta — real Bitcoin. Mainnet transactions remain disabled pending explicit owner authorization.';root.append(notice);
  const views=new Map();let current=null;
  function add(name,title,instruction,nodes=[]){
   const view=document.createElement('section');view.className='customer-task';view.dataset.task=name;view.hidden=true;
