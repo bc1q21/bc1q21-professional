@@ -1,4 +1,4 @@
-# Owner-operated private Mainnet beta — preparation only
+# Owner-operated private Mainnet beta — activation candidate
 
 The owner has confirmed sole tester access to the existing password-protected
 Professional site. Reuse that protection; no additional access-control system is
@@ -13,12 +13,14 @@ fee-safety, exact-review and transaction-validation safeguards remain unchanged.
 
 ## Configuration and transaction boundary
 
-`ACTIVE_NETWORK_PROFILE` remains Regtest and `PRIVATE_MAINNET_BETA.enabled` remains
-false. Both are source-controlled; URL parameters, browser storage, public imports
-and service-policy generation cannot activate Mainnet. A separately approved
-activation change must set the Mainnet profile and enable the hosted transaction
-boundary together, rebuild artifacts and pass affected regression/integrity checks.
-Neither change is made by this preparation. A flag is not identity authentication.
+`ACTIVE_NETWORK_PROFILE` selects Mainnet and `PRIVATE_MAINNET_BETA.enabled` is
+true in this separately owner-authorized activation candidate. Neither setting is
+deployed until the protected release is approved. Both are source-controlled; URL
+parameters, browser storage, public imports and service-policy generation cannot
+activate Mainnet. The activation changes set the Mainnet profile and hosted boundary
+together and require rebuilt artifacts and targeted activation/integrity checks.
+A source flag is not identity authentication; existing hosted password protection
+and owner-only deployment approval remain mandatory.
 
 The approved architecture is unchanged: a fresh 12-word gift wallet created offline
 on Jade Plus, Single Sig / Native SegWit / account 0 / no additional BIP39 passphrase.
@@ -67,8 +69,8 @@ Exact prepared/signed fees remain frozen. No financial policy was changed.
   availability are not established by this observation; bounded failure handling
   remains in place.
 - Mainnet Jade account/address and unfunded backup check below.
-- Separate approval of the activation source change, review/merge, protected production
-  deployment, and actual funding/broadcast. Deployment approval is not spend consent.
+- Owner review/merge of the activation candidate, protected production deployment,
+  and actual funding/broadcast. Preparation approval is not deployment or spend consent.
 
 No additional manual Regtest lifecycle is needed solely for these presentation and
 preparation changes. Existing actual-Core and physical Regtest evidence remains accepted.
@@ -145,3 +147,12 @@ UTC date is summary creation, not a claimed block timestamp. Short schedules may
 one printed page; long schedules may span pages. Beneficiaries use standard bc1q21
 branding. Payout-address reuse remains a deferred privacy consideration; no external
 receiving-address requirement has been introduced.
+
+## Activation regression profile
+
+`mainnet-activation.test.mjs` checks the actual native source and rebuilt committed
+artifacts. The existing Mainnet workflow qualification and browser tests exercise
+synthetic funds and intercepted providers only; their old profile substitutions are
+no-ops with this Mainnet source. Historical default tests remain Regtest-specific;
+their accepted pre-activation results are retained rather than weakening assertions
+to accept a different network. No physical Bitcoin lifecycle is repeated.

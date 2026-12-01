@@ -7,7 +7,7 @@ export const NETWORK_PROFILES=Object.freeze({
  mainnet:profile('mainnet','000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f','bitcoin',["m/84'/0'/0'"])
 });
 // M1 qualification only: no URL, storage value, environment or caller selects Mainnet.
-export const ACTIVE_NETWORK_PROFILE=NETWORK_PROFILES.regtest;
+export const ACTIVE_NETWORK_PROFILE=NETWORK_PROFILES.mainnet;
 export const ACTIVE_NETWORK=ACTIVE_NETWORK_PROFILE.id;
 export const ACTIVE_GENESIS=ACTIVE_NETWORK_PROFILE.genesis;
 export function networkProfile(id){
@@ -44,7 +44,7 @@ export function activeBitcoinNetwork(bitcoin){return bitcoin.networks[ACTIVE_NET
 
 // Review candidate only. A service policy snapshot never authorizes Mainnet use.
 // Hosted owner-only access must be enforced separately by the deployment boundary.
-export const PRIVATE_MAINNET_BETA=Object.freeze({enabled:false,
+export const PRIVATE_MAINNET_BETA=Object.freeze({enabled:true,
  preferredService:'https://blockstream.info/api',alternativeService:'https://mempool.space/api'});
 export function requireHostedTransactionNetwork(){
  if(ACTIVE_NETWORK!=='regtest'&&!PRIVATE_MAINNET_BETA.enabled)throw Error('Mainnet transaction functionality is disabled pending owner qualification and protected release approval');
