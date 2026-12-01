@@ -104,12 +104,24 @@ test('M5.2 a revision change while fresh checks await cannot create a partial or
 test('M5.2 concurrent approval clicks create only one unchanged five-minute grant',async()=>{const s=await pageFixture();try{
  const f=await signingState(s,publicSigningState());let reads=0;await s.page.route(service+'/tx/'+funding.getId()+'/hex',r=>{reads++;return r.fulfill({contentType:'text/plain',body:funding.toHex()});});await f.locator('#authorize-creator-signing').evaluate(async b=>{await Promise.all([b.onclick(),b.onclick()]);});assert.equal(reads,1);assert.equal(await f.locator('#customer-tasks').getAttribute('data-current-task'),'sign');assert.equal(await f.locator('#status').evaluate(()=>creatorSession.workflow.signing.digest),request.requestDigest);assert.equal(await f.locator('#status').evaluate(()=>creatorSession.workflow.prepared.unsigned.unsignedPsbtBase64),request.unsigned.unsignedPsbtBase64);
  }finally{await s.close();}});
-test('M5.2 broadcast cancellation never submits and uncertain send cannot be retried',async()=>{const s=await pageFixture({isolatedFinishView:true});try{
- await s.page.goto(origin+'/creator.html');await s.page.evaluate(({key,plan})=>bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});await s.page.locator('#creator-screen').evaluate(e=>e.src='./finish-workspace.html');const f=s.page.frameLocator('#creator-screen');await f.locator('#creator-broadcast').waitFor();let posts=0;
- await s.page.route(service+'/tx',r=>{posts++;assert.equal(r.request().postData(),creatorFinal.rawTransactionHex);return r.fulfill({status:503,body:'Synthetic uncertain submission'});});await s.page.route(service+'/tx/'+creatorFinal.txid+'/status',r=>r.fulfill({status:404,body:'not observed'}));
- s.page.removeAllListeners('dialog');s.page.on('dialog',d=>d.dismiss());await f.locator('#creator-broadcast').click();assert.equal(posts,0);assert.equal(await f.locator('#summary').evaluate(()=>creatorSession.workflow.submission.attempted??false),false);
- s.page.removeAllListeners('dialog');s.page.on('dialog',d=>d.accept());await f.locator('#creator-broadcast').click();await f.locator('#summary').filter({hasText:'uncertain'}).waitFor();assert.equal(posts,1);assert.equal(await f.locator('#customer-tasks').getAttribute('data-current-task'),'confirmation');assert(await f.locator('#creator-broadcast').isDisabled());await f.locator('#creator-broadcast').evaluate(b=>b.onclick());assert.equal(posts,1);
- }finally{await s.close();}});
+test('M5.2 broadcast cancellation never submits and uncertain send cannot be retried',async()=>{
+ const s=await pageFixture({isolatedFinishView:true});let releaseObservation,heldObservation;
+ const observationGate=new Promise(resolve=>releaseObservation=resolve);
+ try{
+  await s.page.goto(origin+'/creator.html');await s.page.evaluate(({key,plan})=>bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});await s.page.locator('#creator-screen').evaluate(e=>e.src='./finish-workspace.html');const f=s.page.frameLocator('#creator-screen');await f.locator('#creator-broadcast').waitFor();let posts=0,postFailureObservations=0;
+  await s.page.route(service+'/tx',r=>{posts++;assert.equal(r.request().postData(),creatorFinal.rawTransactionHex);return r.fulfill({status:503,body:'Synthetic uncertain submission'});});
+  await s.page.route(service+'/tx/'+creatorFinal.txid+'/status',r=>{
+   // Submit performs its own reconciliation first. Hold only the subsequent
+   // automatic read so the transient error assertion cannot race that polling.
+   if(posts&&++postFailureObservations>1){heldObservation=(async()=>{await observationGate;await r.fulfill({status:404,body:'not observed'});})();return heldObservation;}
+   return r.fulfill({status:404,body:'not observed'});
+  });
+  s.page.removeAllListeners('dialog');s.page.on('dialog',d=>d.dismiss());await f.locator('#creator-broadcast').click();assert.equal(posts,0);assert.equal(await f.locator('#summary').evaluate(()=>creatorSession.workflow.submission.attempted??false),false);
+  s.page.removeAllListeners('dialog');s.page.on('dialog',d=>d.accept());await f.locator('#creator-broadcast').click();await f.locator('#summary').filter({hasText:'uncertain'}).waitFor();assert.equal(posts,1);assert.equal(await f.locator('#customer-tasks').getAttribute('data-current-task'),'confirmation');assert(await f.locator('#creator-broadcast').isDisabled());await f.locator('#creator-broadcast').evaluate(b=>b.onclick());assert.equal(posts,1);
+  releaseObservation();await f.locator('#summary').filter({hasText:'NOT OBSERVED'}).waitFor();assert.equal(posts,1);assert(await f.locator('#creator-broadcast').isDisabled());
+  const retained=await f.locator('#summary').evaluate(()=>({attempted:creatorSession.workflow.submission.attempted,error:creatorSession.workflow.submission.error}));assert.equal(retained.attempted,true);assert.match(retained.error,/503/);
+ }finally{releaseObservation();if(heldObservation)await heldObservation;await s.close();}
+});
 test('M5.2 business-only branding and printable public gift schedule retain privacy and consistency',async()=>{const s=await pageFixture({isolatedFinishView:true});try{
  await s.page.goto(origin+'/creator.html');const f=s.page.frameLocator('#creator-screen');await f.locator('#business').fill('Synthetic Business');await f.locator('#continue').click();await f.locator('#disclaimer-acceptance:not([disabled])').waitFor();assert(await f.locator('#professional-wizard-brand-logo').isHidden());
  await s.page.evaluate(({key,plan})=>bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});
