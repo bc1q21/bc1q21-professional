@@ -83,11 +83,31 @@ test('planner resource/import graph resolves under Professional without wallet m
   }
  }
  visit(new URL('./retail-mirror/index.html',import.meta.url));
- assert.equal(seen.size,16);
+ assert.equal(seen.size,18);
  assert.ok(seen.has(new URL('./creator-memory.js',root).href));
  assert.ok(seen.has(new URL('./browser-integration/creator-browser.bundle.js',root).href));
  assert.ok(seen.has(new URL('./planner-amounts.mjs',root).href));
  const html=readFileSync(new URL('./retail-mirror/index.html',import.meta.url),'utf8');
  assert.match(html,/connect-src 'self' https:\/\/api\.coinbase\.com\/v2\/exchange-rates;/);assert.match(html,/frame-src 'self' blob:/);assert.doesNotMatch(html,/connect-src[^;]*(?:https:\s|\*)/);assert.match(html,/form-action 'none'/);
  assert.doesNotMatch(html,/<iframe|<base|type="password"/);
+});
+
+test('new-gift local-calendar boundary permits today/tomorrow but historical recovery stays valid',async()=>{
+ const {retailDateToCltvTimestamp}=await import('./retail-calendar-cltv.mjs');
+ const {validateNewGiftPlan,localGiftDate}=await import('./public-date-planner.mjs');
+ const now=new Date(2026,11,1,0,5),today=localGiftDate(now),plan=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:today});
+ assert.equal(today,'2026-12-01');assert.equal(validateNewGiftPlan(plan,{now}),plan);
+ const old=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:'2026-11-30'});
+ assert.equal(old.releases[0].date,'2026-11-30');assert.throws(()=>validateNewGiftPlan(old,{now}),/today or later/);
+ const next=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:'2026-12-02'});validateNewGiftPlan(next,{now});
+ assert.equal(retailDateToCltvTimestamp(today),Date.parse(today+'T00:00:00Z')/1000);
+});
+
+test('new-gift local-day boundaries differ from UTC without changing CLTV or historical validation',async()=>{
+ const {validateNewGiftPlan,localGiftDate}=await import('./public-date-planner.mjs');const saved=process.env.TZ;
+ try{for(const[zone,expected]of [['America/Guatemala','2026-11-30'],['Pacific/Kiritimati','2026-12-01']]){
+  process.env.TZ=zone;const now=new Date('2026-12-01T01:00:00Z');assert.equal(localGiftDate(now),expected);
+  const p=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:expected});validateNewGiftPlan(p,{now});
+  const old=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:'2026-11-29'});assert.throws(()=>validateNewGiftPlan(old,{now}),/today or later/);assert.equal(validatePublicPlan(old.releases,old.totalSats).totalSats,old.totalSats);
+ }}finally{if(saved===undefined)delete process.env.TZ;else process.env.TZ=saved;}
 });

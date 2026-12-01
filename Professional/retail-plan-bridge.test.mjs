@@ -45,7 +45,7 @@ test('Professional planner uses its public-only controller and explicit approval
   assert.doesNotMatch(mirror,/Frontend\/|<iframe|recovery_words|CryptoManager/);
   assert.match(creator,/window\.bc1q21ProfessionalAcceptRetailPlan/);
   assert.match(creator,/renderCreatorHeights\(\)/);
-  assert.match(mirror,/Funding, signing and broadcast remain disabled/);
+  assert.match(mirror,/Schedule approval does not authorize a payment, transaction signing or broadcast/);
 });
 
 test('Duplicate dates are rejected', () => {

@@ -7,7 +7,7 @@ import {ACTIVE_NETWORK,requireHostedTransactionNetwork} from './network-profiles
 import {installCustomerWalletSetup} from './creator-wallet-setup.browser.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
 import {engine,plan,guard,brand,customerNetwork,bitcoinAmount,rows,clearPrepared} from './creator-browser-common.mjs';
-brand();const $=id=>document.getElementById(id),E=engine();let departed=false,working=false,monitor=null,committedService=null,serviceEditing=false,qrEpoch=0,paymentFee=null;
+brand();const $=id=>document.getElementById(id),E=engine();let departed=false,working=false,monitor=null,committedService=null,serviceEditing=false,qrEpoch=0,paymentFee=null,walletSetup=null;
 $('independent-service').value=customerNetwork.service;
 async function paymentQR(registration,q){const revision=creatorSession.revision,turn=++qrEpoch,address=E.address(registration.wallet.creator),uri='bitcoin:'+address+'?amount='+bitcoinAmount(q.estimatedTotalSats),canvas=document.createElement('canvas');await E.drawAddress(canvas,uri);if(turn!==qrEpoch||revision!==creatorSession.revision||creatorSession.workflow.registration!==registration||departed)return;canvas.id='customer-address-qr';canvas.setAttribute('aria-label','Payment QR including the required Bitcoin amount');canvas.dataset.paymentUri=uri;$('customer-address-qr').replaceWith(canvas);canvas.hidden=false;$('customer-qr-placeholder').hidden=true;}
 async function refreshMainnetPayment(registration,fetcher=fetch,operationCheck=()=>{}){
@@ -66,7 +66,7 @@ async function prepare(f){
  location.assign('./jade-signing-workspace.html');
 }
 function startFunding(){
- if(monitor&&!monitor.stopped)return;if(serviceEditing||departed||!creatorSession.workflow.registration||creatorSession.workflow.prepared||creatorSession.workflow.verified)return;currentRegistration();
+ if(!walletSetup?.canFund())return;if(monitor&&!monitor.stopped)return;if(serviceEditing||departed||!creatorSession.workflow.registration||creatorSession.workflow.prepared||creatorSession.workflow.verified)return;currentRegistration();
  const revision=creatorSession.revision,registration=creatorSession.workflow.registration,url=committedService;
  monitor=boundedMonitor({current:()=>!departed&&!serviceEditing&&revision===creatorSession.revision&&registration===creatorSession.workflow.registration&&url===committedService&&!creatorSession.workflow.prepared&&!creatorSession.workflow.verified,
  interval:30000,
@@ -94,4 +94,4 @@ $('service-configuration-status').after(document.createTextNode('Automatic publi
 $('handoff-jade').disabled=true;$('review-acknowledged').disabled=true;
 for(const id of ['derive-funding-key','scan-funding','inspect-funding','diagnostic-qr','diagnostic-scan','public-wallet-camera-start','network-fee','service-public-key','jade-fingerprint'])if($(id))$(id).disabled=true;
 
-installCustomerWalletSetup({onRegistered:displayRegistration,onBackgroundPause:()=>monitor?.stop('Address-check review paused automatic progression'),onBackgroundResume:startFunding,onInvalidate:()=>{monitor?.stop('Wallet or acknowledgement changed');message('Wallet changed; funding, quotes, transactions and signing approvals invalidated.');}});
+walletSetup=installCustomerWalletSetup({onRegistered:displayRegistration,onBackgroundPause:()=>monitor?.stop('Address-check review paused automatic progression'),onBackgroundResume:startFunding,onInvalidate:({hadWallet}={})=>{monitor?.stop('Wallet or acknowledgement changed');message(hadWallet?'Wallet changed; funding, quotes, transactions and signing approvals invalidated.':'Gift public account connected. Check its receiving address on Jade.');}});

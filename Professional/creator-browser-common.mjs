@@ -1,7 +1,13 @@
 import {ACTIVE_NETWORK,PRIVATE_MAINNET_BETA} from './network-profiles.mjs';
 export const customerNetwork=Object.freeze({regtest:ACTIVE_NETWORK==='regtest',enabled:PRIVATE_MAINNET_BETA.enabled,label:ACTIVE_NETWORK==='regtest'?'Regtest':'Mainnet',service:ACTIVE_NETWORK==='regtest'?'http://127.0.0.1:18762':PRIVATE_MAINNET_BETA.preferredService});
 export function bitcoinAmount(sats){if(!Number.isSafeInteger(sats)||sats<0||sats>2100000000000000)throw Error('Invalid Bitcoin amount');return Math.floor(sats/100000000)+'.'+String(sats%100000000).padStart(8,'0');}
-export function renderNetworkPresentation(){if(customerNetwork.regtest)return;for(const e of document.querySelectorAll('.professional-preview-banner'))e.textContent='bc1q21 Professional · Private Bitcoin beta'+(customerNetwork.enabled?'':' — Mainnet transactions disabled');const tag=document.querySelector('main>header .tag');if(tag)tag.textContent='PROFESSIONAL · PRIVATE BITCOIN BETA';}
+export function renderNetworkPresentation(){
+ const notice=customerNetwork.regtest?'bc1q21 Professional · Private test environment — simulated Bitcoin only; no real Bitcoin':('bc1q21 Professional · Private Bitcoin Mainnet beta — real Bitcoin'+(customerNetwork.enabled?'':' — transactions disabled'));
+ for(const e of document.querySelectorAll('.professional-preview-banner,.preview-banner'))e.textContent=notice;
+ const tag=document.querySelector('main>header .tag');if(tag)tag.textContent=customerNetwork.regtest?'PROFESSIONAL · REGTEST':'PROFESSIONAL · PRIVATE BITCOIN BETA';
+ const privacy=document.getElementById('practice-privacy-notice');if(privacy)privacy.textContent=(customerNetwork.regtest?'Private Regtest preview — use disposable test Bitcoin only. ':'Private Mainnet beta — real Bitcoin is involved. ')+
+ 'Enter only information you are authorized to use. Optional professional details remain in this open browser session and are not uploaded by this application. Downloaded or printed gift materials may contain them. Public addresses and transactions are sent to the selected Bitcoin service as explained in later steps. Never enter recovery words or private keys.';
+}
 export const engine=()=>globalThis.bc1q21CreatorEngine;
 export const plan=()=>{const p=JSON.parse(creatorMemory.getItem('bc1q21-professional-approved-plan-preview')||'null');if(!p||p.status!=='UNFUNDED_PREVIEW_NOT_SIGNABLE'||p.signingAuthorized!==false||p.broadcastAuthorized!==false||p.fundingAuthorized!==false)throw Error('Review and approve the gift schedule first');return p;};
 export function guard(){const revision=creatorSession.revision,snapshot=engine().canonical(plan());return ()=>{if(revision!==creatorSession.revision||snapshot!==engine().canonical(plan()))throw Error('Plan or wallet context changed; review again');};}
