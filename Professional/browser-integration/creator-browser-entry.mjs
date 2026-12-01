@@ -2,7 +2,7 @@ import {currentServiceRecord,currentServiceDestination} from '../service-destina
 import {ACTIVE_NETWORK_PROFILE,activeBitcoinNetwork} from '../network-profiles.mjs';
 import {accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,assembleCustomerWallet,approvedServiceKey,assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement} from '../creator-wallet-setup.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
-import {publicAccountReceiver} from '../public-account-camera.mjs';
+import {publicAccountReceiver,accountFromPublicFile} from '../public-account-camera.mjs';
 // Browser-only creator engine. No coordinator, SQLite, private filesystem or RPC.
 import {Buffer} from 'buffer';
 import bitcoin from 'bitcoinjs-lib';
@@ -14,7 +14,7 @@ import {verifyJadeRequest,verifyLifecycleJadeReturn,readJadeSignedPayload} from 
 import {finalizeVerifiedCreatorRegtestTransaction} from '../verify-signed-funded-distribution.mjs';
 import {makeCryptoPsbtFrames} from '../crypto-psbt-frames.mjs';
 import {createJadeSignedCameraReceiver} from '../recipient-jade-signed-camera.browser.mjs';
-globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement,networkProfile:ACTIVE_NETWORK_PROFILE,accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,publicAccountReceiver,
+globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGiftAddress,requireGiftAddressAcknowledgement,networkProfile:ACTIVE_NETWORK_PROFILE,accountFromPublicFrames,accountIdentity,accountProofChallenge,verifyAccountProof,publicAccountReceiver,accountFromPublicFile,
  servicePolicy:CREATOR_SERVICE_POLICY,checkServicePolicy:()=>currentServiceDestination(),
  verifyServiceWallet(wallet){const expected=currentServiceRecord();if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
  assembleCustomerWallet(options){return assembleCustomerWallet({...options,policy:CREATOR_SERVICE_POLICY});},

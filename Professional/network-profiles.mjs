@@ -41,3 +41,13 @@ export function assertActiveEngine(engine){
  if(engine?.GENESIS!==ACTIVE_GENESIS||(p!==undefined&&JSON.stringify(p)!==JSON.stringify(ACTIVE_NETWORK_PROFILE)))throw Error('Engine network differs from pinned application');
 }
 export function activeBitcoinNetwork(bitcoin){return bitcoin.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];}
+
+// Review candidate only. A service policy snapshot never authorizes Mainnet use.
+// Hosted owner-only access must be enforced separately by the deployment boundary.
+export const PRIVATE_MAINNET_BETA=Object.freeze({enabled:false,
+ preferredService:'https://blockstream.info/api',alternativeService:'https://mempool.space/api',
+ proposedPrincipalLimitSats:10000,proposedFundingLimitSats:25000,proposedMiningLimitSats:5000,
+ limitsApproved:false});
+export function requireHostedTransactionNetwork(){
+ if(ACTIVE_NETWORK!=='regtest')throw Error('Mainnet transaction functionality is disabled pending owner qualification and protected release approval');
+}

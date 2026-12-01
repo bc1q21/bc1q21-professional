@@ -46,7 +46,7 @@ test('single gift intake displays accurate public status and requires explicit h
   assert.match(await s.f.locator('#coordinator-plan-status').innerText(),/check its address on Jade/);assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.acknowledge();assert(await s.f.locator('#construct-unsigned').isVisible());assert.equal(await s.f.locator('#construct-unsigned').isDisabled(),false);
   assert.match(await s.f.locator('#gift-address-status').textContent(),/procedural acknowledgement/);
-  await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Waiting for confirmed'}).waitFor();
+  await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Waiting for payment'}).waitFor();
   assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.withdraw();assert(await s.f.locator('#construct-unsigned').isDisabled());assert(await s.f.locator('#copy-test-funding-address').isDisabled());
  }finally{await s.finish();}
@@ -71,3 +71,24 @@ test('account substitution after acknowledgement fails before funding lookup; ac
   s.page.on('dialog',d=>d.accept());await s.importAccount(frames(0x12345678));await s.f.locator('#wallet-account-summary').filter({hasText:'12345678'}).waitFor();assert.equal(await s.f.locator('#gift-address-ack').isChecked(),false);assert(await s.f.locator('#copy-test-funding-address').isDisabled());
  }finally{await s.finish();}
 });
+
+test('Package 4 complete public account PNG import and amount-bearing payment QR preserve the address gate',async()=>{
+ const s=await session();try{
+  await s.connection();const QRCode=(await import('qrcode')).default;
+  // A complete single-part UR is a supported image; a still of one multipart frame is not.
+  const text=frames();const first=text.split('\n')[0];const {URDecoder}=await import('@ngraveio/bc-ur');const decoder=new URDecoder();for(const frame of text.split('\n'))decoder.receivePart(frame);const complete=new UREncoder(decoder.resultUR(),10000).encodeWhole()[0];
+  const image=await QRCode.toBuffer(complete,{width:1000,margin:4,errorCorrectionLevel:'L'});
+  await s.f.locator('#public-account-file').setInputFiles({name:'public-account.png',mimeType:'image/png',buffer:image});await s.f.locator('#gift-address-ack:not([disabled])').waitFor();assert(await s.f.locator('#construct-unsigned').isDisabled());assert.equal(await s.f.locator('#gift-address-ack').isChecked(),false);
+  const shots=process.env.BC1Q21_PACKAGE4_SCREENSHOTS;if(shots){await(await import('node:fs/promises')).mkdir(shots,{recursive:true});await s.page.locator('#creator-screen').evaluate(e=>e.style.height=(e.contentDocument.body.scrollHeight+32)+'px');await s.page.screenshot({path:shots+'/device-address-check.png',fullPage:true});}await s.acknowledge();if(shots){await s.page.locator('#creator-screen').evaluate(e=>e.style.height=(e.contentDocument.body.scrollHeight+32)+'px');await s.page.screenshot({path:shots+'/funding-payment-desktop.png',fullPage:true});await s.page.setViewportSize({width:375,height:900});await s.page.locator('#creator-screen').evaluate(e=>e.style.height=(e.contentDocument.body.scrollHeight+32)+'px');await s.page.screenshot({path:shots+'/funding-payment-mobile.png',fullPage:true});}const uri=await s.f.locator('#customer-address-qr').getAttribute('data-payment-uri');assert.match(uri,/^bitcoin:bcrt1.*\?amount=0\.00033358$/);assert(uri.includes(await s.f.locator('#customer-payment-address').textContent()));assert.equal(await s.page.evaluate(()=>!!bc1q21CreatorSession.workflow.signing||!!bc1q21CreatorSession.workflow.prepared),false);
+  await s.connection();await s.f.locator('#public-account-file').setInputFiles({name:'seed.png',mimeType:'image/png',buffer:await QRCode.toBuffer('ur:crypto-seed/not-supported',{width:500})});await s.f.locator('#public-wallet-camera-status').filter({hasText:'rejected'}).waitFor();assert(await s.f.locator('#gift-address-ack').isChecked());assert(!/crypto-seed/.test(await s.f.locator('#public-wallet-camera-status').textContent()));
+  await s.f.locator('#public-account-file').setInputFiles({name:'partial.png',mimeType:'image/png',buffer:await QRCode.toBuffer(first,{width:700})});await s.f.locator('#public-wallet-camera-status').filter({hasText:'animated export'}).waitFor();assert(await s.f.locator('#gift-address-ack').isChecked());
+ }finally{await s.finish();}
+});
+test('Package 4 oversized, malformed and unsupported image files retain existing wallet state',async()=>{const s=await session();try{
+ await s.importAccount();await s.acknowledge();await s.connection();const before=await s.f.locator('#wallet-account-summary').textContent();for(const [name,buffer]of [['large.png',Buffer.alloc(1048577)],['bad.png',Buffer.from('not PNG')],['unsafe.svg',Buffer.from('<svg/>')]]){await s.f.locator('#public-account-file').setInputFiles({name,mimeType:'application/octet-stream',buffer});await s.f.locator('#public-wallet-camera-status').filter({hasText:'rejected'}).waitFor();assert.equal(await s.f.locator('#wallet-account-summary').textContent(),before);assert(await s.f.locator('#gift-address-ack').isChecked());}
+ }finally{await s.finish();}});
+test('Package 4 only the latest pending public-file selection may replace the acknowledged account',async()=>{const s=await session();try{
+ s.page.on('dialog',d=>d.accept());await s.importAccount();await s.acknowledge();await s.connection();const original=await s.f.locator('#wallet-account-summary').textContent();await s.f.locator('#public-account-file').evaluate(()=>{const E=bc1q21CreatorEngine,read=E.accountFromPublicFile;window.__pendingFiles={};E.accountFromPublicFile=file=>new Promise((resolve,reject)=>{__pendingFiles[file.name]=()=>read(file).then(resolve,reject);});});
+ for(const [name,fp]of [['old.txt',0x12345678],['latest.txt',0x456789ab]])await s.f.locator('#public-account-file').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(frames(fp))});
+ await s.f.locator('#public-account-file').evaluate(()=>__pendingFiles['old.txt']());assert.equal(await s.f.locator('#wallet-account-summary').textContent(),original);assert(await s.f.locator('#gift-address-ack').isChecked());await s.f.locator('#public-account-file').evaluate(()=>__pendingFiles['latest.txt']());await s.f.locator('#wallet-account-summary').filter({hasText:'456789AB'}).waitFor();assert.equal(await s.f.locator('#gift-address-ack').isChecked(),false);assert(await s.f.locator('#construct-unsigned').isDisabled());
+ }finally{await s.finish();}});

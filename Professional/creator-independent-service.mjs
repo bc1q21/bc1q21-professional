@@ -1,3 +1,4 @@
+import {requireHostedTransactionNetwork} from './network-profiles.mjs';
 import {readServiceText,validateTransactionStatus,validateBestChain,validateOutspend} from './bitcoin-service-evidence.mjs';
 import {fetchFeeQuote,feeDecision} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork} from './network-profiles.mjs';
@@ -9,7 +10,7 @@ export function independentServiceURL(value,applicationOrigin){
  return u.href.replace(/\/$/,'');
 }
 export async function inspectIndependentFunding({url,wallet,outpoints,engine,applicationOrigin,fetcher=fetch,includeFees=true}){
- assertActiveEngine(engine);assertRecordNetwork(wallet,{legacyRegtest:true});
+ requireHostedTransactionNetwork(); assertActiveEngine(engine);assertRecordNetwork(wallet,{legacyRegtest:true});
  const base=independentServiceURL(url,applicationOrigin),get=async(path,text=false)=>{
   const r=await fetcher(base+path,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('Independent service unavailable: HTTP '+r.status);

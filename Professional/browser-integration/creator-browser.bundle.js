@@ -24861,9 +24861,9 @@
     const AbortController = globalThis.AbortController || dew$n().AbortController;
     const AsyncFunction = Object.getPrototypeOf(async function() {
     }).constructor;
-    const Blob = globalThis.Blob || bufferModule.Blob;
-    const isBlob = typeof Blob !== "undefined" ? function isBlob2(b) {
-      return b instanceof Blob;
+    const Blob2 = globalThis.Blob || bufferModule.Blob;
+    const isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b) {
+      return b instanceof Blob2;
     } : function isBlob2(b) {
       return false;
     };
@@ -28431,9 +28431,9 @@
       createDeferredPromise
     } = dew$m();
     const from = dew$c3();
-    const Blob = globalThis.Blob || bufferModule.Blob;
-    const isBlob = typeof Blob !== "undefined" ? function isBlob2(b) {
-      return b instanceof Blob;
+    const Blob2 = globalThis.Blob || bufferModule.Blob;
+    const isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b) {
+      return b instanceof Blob2;
     } : function isBlob2(b) {
       return false;
     };
@@ -46824,6 +46824,15 @@ Call removeLoopDetectors before resuming.`);
   function activeBitcoinNetwork(bitcoin12) {
     return bitcoin12.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
   }
+  var PRIVATE_MAINNET_BETA = Object.freeze({
+    enabled: false,
+    preferredService: "https://blockstream.info/api",
+    alternativeService: "https://mempool.space/api",
+    proposedPrincipalLimitSats: 1e4,
+    proposedFundingLimitSats: 25e3,
+    proposedMiningLimitSats: 5e3,
+    limitsApproved: false
+  });
 
   // ../creator-service-policy.mjs
   init_dirname();
@@ -50267,6 +50276,40 @@ Call removeLoopDetectors before resuming.`);
       return stream !== null;
     } };
   }
+  async function accountFromPublicFile(file) {
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > 1048576) throw Error("Choose a public account PNG image (up to 1 MiB)");
+    if (/\.txt$/i.test(file.name)) {
+      if (file.size > 5e5) throw Error("Public frame file too large");
+      return accountFromPublicFrames(await file.text());
+    }
+    if (!/\.png$/i.test(file.name)) throw Error("Use a PNG public account QR image, or scan the animated export with the computer camera");
+    const bytes2 = new Uint8Array(await file.arrayBuffer());
+    if (bytes2.length < 33 || [137, 80, 78, 71, 13, 10, 26, 10].some((v, i) => bytes2[i] !== v) || String.fromCharCode(...bytes2.slice(12, 16)) !== "IHDR") throw Error("Invalid PNG image");
+    const view = new DataView(bytes2.buffer, bytes2.byteOffset, bytes2.byteLength), width = view.getUint32(16), height = view.getUint32(20);
+    if (!width || !height || width > 4096 || height > 4096 || width * height > 4e6) throw Error("Public QR image dimensions exceed limit");
+    let image;
+    const canvas = document.createElement("canvas");
+    try {
+      image = await createImageBitmap(new Blob([bytes2], { type: "image/png" }));
+      if (image.width !== width || image.height !== height) throw Error("Image dimensions changed");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw Error("Image decoder unavailable");
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, width, height), qr = (0, import_jsqr.default)(pixels.data, width, height, { inversionAttempts: "attemptBoth" });
+      if (!qr || !/^ur:crypto-(account|hdkey)\/[a-z0-9/-]+$/i.test(qr.data) || qr.data.length > 8192) throw Error("No supported Jade public account QR in this image. Never upload recovery words");
+      try {
+        return accountFromPublicFrames(qr.data);
+      } catch {
+        throw Error("Image does not contain a complete supported public account. Scan the animated export using the computer camera instead");
+      }
+    } finally {
+      image?.close();
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  }
 
   // creator-browser-entry.mjs
   init_buffer();
@@ -50755,6 +50798,7 @@ Call removeLoopDetectors before resuming.`);
     accountProofChallenge,
     verifyAccountProof,
     publicAccountReceiver,
+    accountFromPublicFile,
     servicePolicy: CREATOR_SERVICE_POLICY,
     checkServicePolicy: () => currentServiceDestination(),
     verifyServiceWallet(wallet) {
