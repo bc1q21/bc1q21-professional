@@ -4,7 +4,7 @@ import {taskViews,taskButton,optionalControls,customerNetwork} from './creator-b
 import {independentServiceURL} from './creator-independent-service.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
 import {cameraOwnership} from './camera-ownership.mjs';
-import {transactionNetwork} from './browser-transaction-network.mjs';
+import {transactionNetwork,submissionDescription} from './browser-transaction-network.mjs';
 import {discoverBeneficiary,verifyBeneficiaryReleases,prepareBeneficiaryClaim} from './beneficiary-browser-engine.mjs';
 const E=globalThis.bc1q21CreatorEngine,$=id=>document.getElementById(id);let account=null,releases=[],prepared=null,signed=null,authorization=null,animation=null,worker=null,version=0,busy=false,submission={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS},preparedDigest=null,pendingReturn=null,preparedService=null;
 const cameras=cameraOwnership();let committedService=customerNetwork.service,serviceEditing=false,discoveryMonitor=null,inventoryMonitor=null,confirmationMonitor=null,draft=null,draftTimer=null,draftOperation=null,departed=false,inventorySnapshot=0,refreshedClaim=null,fileGeneration=0;
@@ -50,7 +50,7 @@ function retainReceipt(){
  const previous=document.getElementById('beneficiary-retained-receipt');previous?.remove();
  const save=taskButton('beneficiary-retained-receipt','Save previous signed claim — not current authorization',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='previous-verified-'+ACTIVE_NETWORK+'-claim.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},{secondary:true});flow.root.append(save);
 }
-function invalidate(){if(signed&&prepared)retainReceipt();discoveryMonitor?.stop('Context changed');inventoryMonitor?.stop('Context changed');confirmationMonitor?.stop('Context changed');clearTimeout(draftTimer);draftOperation?.cancel();draft=null;$('beneficiary-view-remaining').hidden=true;status('No current claim authorization. Fresh verification is required for this selection.');$('beneficiary-camera-status').textContent='Camera stopped. Refer to the current claim authorization status.';cameras.stop();version++;preparedDigest=null;preparedService=null;pendingReturn=null;prepared=null;signed=null;authorization=null;submission={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS};clearInterval(animation);worker?.terminate();$('beneficiary-qr').hidden=true;$('beneficiary-review').textContent='';for(const id of ['beneficiary-authorize','beneficiary-scan-return','beneficiary-signed-file','beneficiary-save','beneficiary-submit','beneficiary-refresh'])$(id).disabled=true;}
+function invalidate(){$('beneficiary-retry-same')?.setAttribute('hidden','');if(signed&&prepared)retainReceipt();discoveryMonitor?.stop('Context changed');inventoryMonitor?.stop('Context changed');confirmationMonitor?.stop('Context changed');clearTimeout(draftTimer);draftOperation?.cancel();draft=null;$('beneficiary-view-remaining').hidden=true;status('No current claim authorization. Fresh verification is required for this selection.');$('beneficiary-camera-status').textContent='Camera stopped. Refer to the current claim authorization status.';cameras.stop();version++;preparedDigest=null;preparedService=null;pendingReturn=null;prepared=null;signed=null;authorization=null;submission={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS};clearInterval(animation);worker?.terminate();$('beneficiary-qr').hidden=true;$('beneficiary-review').textContent='';for(const id of ['beneficiary-authorize','beneficiary-scan-return','beneficiary-signed-file','beneficiary-save','beneficiary-submit','beneficiary-refresh'])$(id).disabled=true;}
 function accept(a){
  cameras.stop();
  $('beneficiary-camera-status').textContent='Public account capture complete; camera stopped.';
@@ -151,19 +151,35 @@ async function returned(payload){await task(async()=>{
 const receiver=E.createJadeSignedCameraReceiver({video:$('beneficiary-signed-video'),canvas:$('beneficiary-signed-canvas'),onStatus:t=>{if(!signed&&!pendingReturn&&receiver.active)$('beneficiary-camera-status').textContent=t;},onSignedPsbt:returned});
 $('beneficiary-scan-return').onclick=()=>{try{exactClaim();if(signed)throw Error('Claim already signed');startCamera(receiver);}catch(e){status(e.message);}};
 $('beneficiary-signed-file').onchange=async()=>{const f=$('beneficiary-signed-file').files[0];if(!f||f.size>500000)return status('Invalid signed return');await returned(new Uint8Array(await f.arrayBuffer()));};
-$('beneficiary-submit').onclick=()=>task(async check=>{
+const retryClaim=document.createElement('button');retryClaim.id='beneficiary-retry-same';retryClaim.textContent='Review retry of this same signed claim';retryClaim.hidden=true;confirmation.append(retryClaim);
+function renderSubmission(result){
+ const text=submissionDescription(submission,result.state)+(result.state==='NOT OBSERVED'&&submission.error?' · '+submission.error:'');
+ $('beneficiary-review').textContent='Verified claim '+signed.txid+' · '+text+'; payout '+prepared.payoutSats+' sats; mining '+prepared.feeSats+' sats.';
+ retryClaim.hidden=!submission.attempted||['CONFIRMED','MEMPOOL OBSERVED'].includes(result.state);status(text+' · '+signed.txid);
+}
+async function sendClaim(check,retry=false){
  const p=exactClaim(),receipt=signed,selectedAccount=account,serviceURL=net().url;
- if(!receipt||!confirm('Send this exact verified claim to the selected '+customerNetwork.label+' service?'))return;
+ if(!receipt)return;
+ if(!retry&&!confirm('Send this exact verified claim to the selected '+customerNetwork.label+' service?'))return;
  const current=()=>{check();if(p!==prepared||receipt!==signed||selectedAccount!==account||serviceURL!==net().url)throw Error('Claim context changed');};
  const service=transactionNetwork({url:serviceURL,engine:E,applicationOrigin:location.origin,fetcher:(...args)=>{current();return fetch(...args);}});
- current();$('beneficiary-submit').disabled=true;E.finalizeRecoveredClaim(p,receipt.signedPsbtBase64);
- let r;try{r=await service.submit({raw:receipt.rawTransactionHex,state:submission,revalidate:async()=>{current();const fresh=await prepareBeneficiaryClaim({releases:p.releases,account:selectedAccount,network:service,engine:E,reviewedRate:p.rate});current();return fresh;}});}finally{if(submission.attempted)startConfirmation();}
- current();$('beneficiary-review').textContent='Verified claim '+receipt.txid+' · '+r.state+'; payout '+p.payoutSats+' sats; mining '+p.feeSats+' sats.';confirmation.prepend($('beneficiary-review'));flow.show('confirmation');$('beneficiary-view-remaining').hidden=r.state!=='CONFIRMED'||refreshedClaim!==signed?.txid;status(r.state+' · '+r.txid);startConfirmation();
-});
+ current();status('Broadcast operation in progress — checking this exact signed claim; acceptance not established.');$('beneficiary-submit').disabled=true;retryClaim.disabled=true;confirmationMonitor?.stop('Explicit submission operation');const exact=E.finalizeRecoveredClaim(p,receipt.signedPsbtBase64);if(exact.txid!==receipt.txid||exact.rawTransactionHex!==receipt.rawTransactionHex)throw Error('Signed claim bytes changed');
+ const revalidate=async()=>{current();const fresh=await prepareBeneficiaryClaim({releases:p.releases,account:selectedAccount,network:service,engine:E,reviewedRate:p.rate});current();if(E.canonical(fresh)!==E.canonical(p))throw Error('Claim context changed');return fresh;};
+ try{
+  const options={raw:receipt.rawTransactionHex,state:submission,revalidate,authorizeRetry:()=>{current();const approved=confirm('Retry ONLY this exact signed claim '+receipt.txid+' through the same selected service? No output or fee will change.');current();return approved;}};
+  const result=await(retry?service.retry(options):service.submit(options));current();renderSubmission(result);confirmation.prepend($('beneficiary-review'));flow.show('confirmation');$('beneficiary-view-remaining').hidden=result.state!=='CONFIRMED'||refreshedClaim!==signed?.txid;startConfirmation();
+ }catch(e){current();
+  if(!submission.attempted){flow.show('send');$('beneficiary-submit').disabled=false;status('SIGNED — NOT BROADCAST. Pre-submission verification failed: '+e.message);}
+  else{confirmation.prepend($('beneficiary-review'));flow.show('confirmation');retryClaim.hidden=['CONFIRMED','MEMPOOL OBSERVED'].includes(submission.state);status(submissionDescription(submission,'Observation unavailable')+' · '+e.message);}
+ }finally{retryClaim.disabled=false;if(submission.attempted)startConfirmation();}
+}
+$('beneficiary-submit').onclick=()=>task(check=>sendClaim(check));
+retryClaim.onclick=()=>task(check=>sendClaim(check,true));
+
 $('beneficiary-refresh').onclick=()=>task(async check=>{
  if(confirmationMonitor&&!confirmationMonitor.stopped){await confirmationMonitor.checkNow();return;}
  const p=exactClaim(),receipt=signed;if(!receipt)throw Error('No verified signed claim');const r=await net().observe(receipt.rawTransactionHex);check();if(p!==prepared||receipt!==signed)throw Error('Claim context changed');
- $('beneficiary-review').textContent='Verified claim '+r.txid+' · '+r.state+' · '+(r.confirmations??0)+' confirmations; payout '+p.payoutSats+' sats; mining '+p.feeSats+' sats.';Object.assign(submission,r);$('beneficiary-view-remaining').hidden=r.state!=='CONFIRMED'||refreshedClaim!==signed?.txid;status(r.state+' · '+(r.confirmations??0)+' confirmations · '+r.txid+(r.state==='CONFIRMED'?'. Remaining releases refresh automatically.':''));if(r.state==='CONFIRMED'){await refreshRemaining();startInventory(r.tip.hash);}
+ $('beneficiary-review').textContent='Verified claim '+r.txid+' · '+r.state+' · '+(r.confirmations??0)+' confirmations; payout '+p.payoutSats+' sats; mining '+p.feeSats+' sats.';Object.assign(submission,r);$('beneficiary-view-remaining').hidden=r.state!=='CONFIRMED'||refreshedClaim!==signed?.txid;renderSubmission(r);status(submissionDescription(submission,r.state)+' · '+(r.confirmations??0)+' confirmations · '+r.txid+(r.state==='CONFIRMED'?'. Remaining releases refresh automatically.':''));if(r.state==='CONFIRMED'){await refreshRemaining();startInventory(r.tip.hash);}
 });
 async function refreshRemaining(op=null){
  if(!signed||submission.state!=='CONFIRMED'||refreshedClaim===signed.txid)return;
@@ -175,7 +191,7 @@ function startConfirmation(){
  if(!signed||!submission.attempted||serviceEditing)return;confirmation.prepend($('beneficiary-review'));flow.show('confirmation');if(confirmationMonitor&&!confirmationMonitor.stopped)return;
  const receipt=signed,p=prepared,v=version,a=account,url=committedService;
  confirmationMonitor=boundedMonitor({current:()=>context(v,a,url)&&signed===receipt&&prepared===p,interval:i=>i<8?15000:30000,
- run:async op=>{const result=await publicNetwork(op).observe(receipt.rawTransactionHex);op.check();Object.assign(submission,result);$('beneficiary-review').textContent='Verified claim '+receipt.txid+' · '+result.state+' · '+(result.confirmations||0)+' confirmations; payout '+p.payoutSats+' sats; mining '+p.feeSats+' sats.';status(result.state+' · '+receipt.txid);if(result.state==='CONFIRMED'){await refreshRemaining(op);startInventory(result.tip.hash);return true;}return false;},onError:e=>{if(submission.state==='CONFIRMED'&&refreshedClaim!==signed?.txid)$('beneficiary-view-remaining').hidden=true;$('giftTotalContext').textContent='Current inventory unavailable; previous observations are not a fresh verification.';status('Current confirmation/inventory unavailable: '+e.message+'. Receipt retained; do not resend. Use Refresh claim confirmation to retry.');},onStop:r=>{if(r.includes('budget'))status(r+'; receipt retained, do not resend.');}});
+ run:async op=>{const result=await publicNetwork(op).observe(receipt.rawTransactionHex);op.check();Object.assign(submission,result);$('beneficiary-review').textContent='Verified claim '+receipt.txid+' · '+result.state+' · '+(result.confirmations||0)+' confirmations; payout '+p.payoutSats+' sats; mining '+p.feeSats+' sats.';renderSubmission(result);if(result.state==='CONFIRMED'){await refreshRemaining(op);startInventory(result.tip.hash);return true;}return false;},onError:e=>{if(submission.state==='CONFIRMED'&&refreshedClaim!==signed?.txid)$('beneficiary-view-remaining').hidden=true;$('giftTotalContext').textContent='Current inventory unavailable; previous observations are not a fresh verification.';status(submissionDescription(submission,'Current confirmation/inventory unavailable')+': '+e.message+'. Receipt retained; do not resend. Use Refresh claim confirmation to retry.');},onStop:r=>{if(r.includes('budget'))status(r+'; receipt retained, do not resend.');}});
 }
 $('beneficiary-save').onclick=()=>{const blob=new Blob([JSON.stringify({format:'professional-customer-held-signed-claim-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,prepared,signed})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='verified-'+ACTIVE_NETWORK+'-claim.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('pagehide',()=>{departed=true;discoveryMonitor?.stop('Page closed');inventoryMonitor?.stop('Page closed');confirmationMonitor?.stop('Page closed');draftOperation?.cancel();clearTimeout(draftTimer);version++;authorization=null;pendingReturn=null;cameras.stop();worker?.terminate();clearInterval(animation);account=null;prepared=null;signed=null;});
