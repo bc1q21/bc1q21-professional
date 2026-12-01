@@ -12300,11 +12300,7 @@
   var PRIVATE_MAINNET_BETA = Object.freeze({
     enabled: false,
     preferredService: "https://blockstream.info/api",
-    alternativeService: "https://mempool.space/api",
-    proposedPrincipalLimitSats: 1e4,
-    proposedFundingLimitSats: 25e3,
-    proposedMiningLimitSats: 5e3,
-    limitsApproved: false
+    alternativeService: "https://mempool.space/api"
   });
 
   // ../recovery-proof/public-discovery.mjs

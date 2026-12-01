@@ -10,6 +10,7 @@ const sign=flow.add('sign','Scan the transaction with Jade','Scan this QR on Jad
 const capture=flow.add('capture','Capture Jade’s signed response','After Jade has signed, show its signed animated QR to this camera. Verification is automatic; nothing is sent.',[$('camera'),$('camera-canvas'),$('scan'),$('stop'),$('camera-help'),$('verification')]);
 flow.root.append($('status'));for(const section of document.querySelectorAll('main>section'))section.hidden=true;
 const back=$('jade-back');back.textContent='Back to funding';flow.root.append(back);
+$('camera-help').textContent='Use the computer camera to capture Jade’s signed response. Verification is automatic; broadcast requires separate consent.';
 $('scan').classList.add('task-primary');$('stop').classList.add('customer-nav-control','secondary');$('stop').hidden=true;
 let authorize=null;
 function stopQr(){if(timer)clearInterval(timer);timer=null;$('qr-panel').hidden=true;}

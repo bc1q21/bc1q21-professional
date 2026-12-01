@@ -16,7 +16,7 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
   if(!r.ok)throw Error('Independent service unavailable: HTTP '+r.status);
   const data=await readServiceText(r);if(data.length>2000000)throw Error('Service response too large');return text?data.trim():JSON.parse(data);
  };
- if(await get('/block-height/0',true)!==ACTIVE_GENESIS)throw Error('Only isolated Bitcoin regtest is supported');
+ if(await get('/block-height/0',true)!==ACTIVE_GENESIS)throw Error('Bitcoin network/genesis mismatch');
  const tip=await get('/blocks/tip/hash',true);if(!/^[0-9a-f]{64}$/.test(tip))throw Error('Invalid independent chain tip');
  const block=await get('/block/'+tip);if(block.id!==tip||!Number.isSafeInteger(block.height)||block.height<0)throw Error('Invalid independent tip evidence');
  const address=engine.address(wallet.creator),script=engine.keyScript(wallet.creator),all=await get('/address/'+encodeURIComponent(address)+'/utxo');
@@ -24,7 +24,7 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
  const confirmed=all.filter(u=>u.status?.confirmed===true);
  let selected=confirmed;
  if(outpoints?.length){selected=outpoints.map(o=>{const matches=confirmed.filter(u=>u.txid===o.txid&&u.vout===o.vout);if(matches.length!==1)throw Error('Selected funding output is missing, unconfirmed or ambiguous');return matches[0];});}
- if(!selected.length||selected.length>20)throw Error('Select 1–20 confirmed regtest funding outputs');
+ if(!selected.length||selected.length>20)throw Error('Select 1–20 confirmed '+ACTIVE_NETWORK+' funding outputs');
  const seen=new Set(),inputs=[];
  for(const u of selected){
   if(!/^[0-9a-f]{64}$/.test(u.txid)||!Number.isSafeInteger(u.vout)||u.vout<0||!Number.isSafeInteger(u.value)||u.value<=0)throw Error('Invalid funding outpoint');

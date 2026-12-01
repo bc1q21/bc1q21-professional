@@ -171,7 +171,8 @@
     "Professional/emergency-recovery.test.mjs",
     "Professional/emergency-reference.test.mjs",
     "Professional/customer-background.test.mjs",
-    "Professional/private-mainnet-beta.test.mjs"
+    "Professional/private-mainnet-beta.test.mjs",
+    "Professional/mainnet-workflow-qualification.test.mjs"
   ],
   "pythonFiles": [
     "test_regtest_rpc_config.py",
@@ -191,7 +192,8 @@
     "Professional/reviewed-recipient-qr-browser.check.mjs",
     "Professional/single-gift-wallet.browser.test.mjs",
     "Professional/m51-presentation.browser.test.mjs",
-    "Professional/package1-customer-experience.browser.test.mjs"
+    "Professional/package1-customer-experience.browser.test.mjs",
+    "Professional/mainnet-workflow.browser.test.mjs"
   ],
   "pythonBrowserFiles": [
     "test_disclaimer_browser.py",
