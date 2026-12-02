@@ -66,7 +66,7 @@ try{
  confirmation.append(retry);
 
  send.classList.add('task-primary');refresh.classList.add('task-primary');$('verified-transaction').append(send);confirmation.append(refresh);sendView.append(taskButton('creator-inspect-status','Check existing transaction status',()=>{flow.show('confirmation');refresh.click();},{secondary:true}));handoff.append(taskButton('creator-check-again','Check confirmation again',()=>refresh.click(),{secondary:true}));
- const beneficiary=document.createElement('a');beneficiary.href='./recipient-gift-specific-prototype.html';beneficiary.target='_blank';beneficiary.rel='noopener';beneficiary.textContent='Open beneficiary gift recovery';handoff.append(beneficiary);
+ const beneficiary=document.createElement('a');beneficiary.href=E.giftAccessURL(v.rawTransactionHex,E.recoveryManifest(r,v.rawTransactionHex).releases);beneficiary.target='_blank';beneficiary.rel='noopener';beneficiary.textContent='Open beneficiary gift recovery';handoff.append(beneficiary);
  const paper=document.createElement('article');paper.id='customer-gift-print';paper.setAttribute('aria-label','Printable gift summary');
  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;paper.append(e);return e;};
  // Printed words are handwritten only: never create a digital word input or store words.
@@ -84,9 +84,9 @@ try{
  if(p.releases.length>12){const group=document.createElement('div');group.className='gift-card-schedules';const continued=document.createElement('table');continued.append(thead.cloneNode(true));const rest=document.createElement('tbody');while(tbody.rows.length>12)rest.append(tbody.rows[12]);continued.append(rest);schedule.setAttribute('aria-label','Releases 1 to 12');continued.setAttribute('aria-label','Remaining releases');group.append(schedule,continued);paper.append(group);}else paper.append(schedule);
  add('p','Transaction reference: '+v.receipt.txid).className='gift-card-reference';
  const access=document.createElement('section');access.className='gift-card-access';const accessTitle=document.createElement('h2');accessTitle.textContent='Access Your Bitcoin Gift';access.append(accessTitle);
- const recoveryURL='https://professional.bc1q21.com/recipient-gift-specific-prototype.html',qr=document.createElement('img');qr.id='gift-beneficiary-qr';qr.alt='QR code for the public beneficiary access URL';qr.dataset.publicUrl=recoveryURL;access.append(qr);
+ const recoveryURL=E.giftAccessURL(v.rawTransactionHex,E.recoveryManifest(r,v.rawTransactionHex).releases),qr=document.createElement('img');qr.id='gift-beneficiary-qr';qr.alt='QR code for the public beneficiary access URL';qr.dataset.publicUrl=recoveryURL;access.append(qr);
  const recovery=document.createElement('a');recovery.href=recoveryURL;recovery.textContent=recoveryURL;recovery.className='gift-card-recovery-url';access.append(recovery);
- const instructions=document.createElement('p');instructions.textContent='Recover this dedicated gift wallet on a compatible hardware wallet using its 12 words below. Open the link and import only its public account to find your gifts and claim mature releases. Never enter recovery words into the hosted website. Private beta access requires the website password.';access.append(instructions);paper.append(access);
+ const instructions=document.createElement('p');instructions.textContent='Open the link to view this gift’s public schedule and status. To redeem, recover the dedicated wallet offline using its 12 words and connect only its public account. Never enter recovery words into the hosted website. Private beta access requires the website password.';access.append(instructions);paper.append(access);
  add('h2','Gift wallet recovery words — write by hand');
  const words=document.createElement('ol');words.className='gift-card-words';words.setAttribute('aria-label','Twelve blank lines for handwritten recovery words');
  for(let i=1;i<=12;i++){const line=document.createElement('li');line.dataset.wordNumber=String(i);const number=document.createElement('span');number.textContent=i+'.';number.className='gift-word-number';const blank=document.createElement('span');blank.className='gift-word-blank';blank.setAttribute('aria-hidden','true');line.append(number,blank);words.append(line);}paper.append(words);
@@ -95,9 +95,10 @@ try{
  for(const e of paper.querySelectorAll('[id]:not(#gift-print-status):not(#gift-beneficiary-qr)'))e.removeAttribute('id');document.body.append(paper);
  const print=$('print-summary');print.textContent='Print beneficiary gift card';print.disabled=true;print.onclick=()=>{current();if(!qr.src.startsWith('data:image/png'))throw Error('Gift access QR is not ready');window.print();};
  const printStatus=document.createElement('p');printStatus.id='gift-card-preparation-status';printStatus.textContent='Preparing the public beneficiary access QR…';print.after(printStatus);
- // Existing QR encoder; the sole encoded payload is the public URL, never gift data or words.
+ // Existing QR encoder; gift-only public script locator, never account exports or secrets.
  const qrCanvas=document.createElement('canvas');void Promise.resolve().then(()=>E.drawAddress(qrCanvas,recoveryURL)).then(async()=>{if(departed)return;qr.src=qrCanvas.toDataURL('image/png');await qr.decode();if(departed)return;print.disabled=false;printStatus.textContent='Gift card ready. Write recovery words by hand on the printed card only; never enter them here.';}).catch(()=>{printStatus.textContent='Gift card QR could not be prepared. Printing remains disabled; retain the private recovery backup.';});
- const materials=optionalControls('Exact schedule and optional downloads',[$('gift-details'),$('creator-export-transaction'),$('creator-export-recovery')]);materials.classList.add('print-summary-details');flow.root.append(materials);
+ const saveGiftLink=taskButton('creator-export-gift-link','Save public beneficiary gift link',()=>{current();download('beneficiary-gift-link.json',{format:'professional-public-gift-link-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:recoveryURL});},{secondary:true});
+ const materials=optionalControls('Exact schedule and optional downloads',[$('gift-details'),saveGiftLink,$('creator-export-transaction'),$('creator-export-recovery')]);materials.classList.add('print-summary-details');flow.root.append(materials);
  // Completion acknowledges private backup/handoff responsibilities, never delivery.
  // It has no network submission path and optional downloads are not prerequisites.
  const requireCompletion=()=>{current();if(w.submission.state!=='CONFIRMED'||flow.current!=='handoff')throw Error('Return to the confirmed gift summary before finishing.');};

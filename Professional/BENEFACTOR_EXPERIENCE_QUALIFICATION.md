@@ -24,8 +24,8 @@ redemption and time-lock customer acceptance remain outstanding. M5.4 remains op
 | 10 Add Funds prominence | Emphasized amount/address/QR/status with existing BIP21 amount, Copy, bounded polling and manual refresh. No new funding request, fee ceiling or calculation. |
 | 11 navigation | Plain Back/Continue labels for navigation, descriptive accessible labels, existing destinations and invalidation retained. Meaningful signing, capture, broadcast and renewal actions keep explicit labels. |
 | 12 discovery output | Investigation in DISCOVERY_OUTPUT_ASSESSMENT.md. Funding-history-only future gifts are technically feasible; hosted discovery/protocol change needs separate approval. Current 546-sat output and every existing gift remain unchanged. |
-| 13 printable gift card | bc1q21 plus applicable optional professional branding; exact principal/schedule/TXID; public access QR/full URL; twelve numbered static blank handwriting lines in two columns; no digital recovery-word fields/storage/transmission. |
-| 14 independent beneficiary access | Canonical public recipient URL opens in a separate session without creator RAM or gift identifier. Existing private-beta website authentication still applies; independent emergency recovery needs neither this website nor printed card. |
+| 13 printable gift card | bc1q21 plus applicable optional professional branding; exact principal/schedule/TXID; gift-specific public access QR/full URL; twelve numbered static blank handwriting lines in two columns; no digital recovery-word fields/storage/transmission. |
+| 14 independent beneficiary access | Gift-specific public fragment URLs now open a verified single-gift view without creator RAM; the generic public recipient URL remains the independent wallet-discovery route. Existing private-beta website authentication still applies; independent emergency recovery needs neither this website nor printed card. |
 | 15 completion and exit | Done follows all final information/downloads/handoff material in the shared bottom navigation. A modal requires explicit private-backup, URL/card, handoff and control acknowledgements; Cancel/Escape preserves the session. Confirm revalidates the exact confirmed context, stops monitoring, clears temporary creator state and returns the top-level page to https://bc1q21.com/. Optional technical downloads remain optional. No delivery proof or Bitcoin action is implied. |
 
 ## Other recorded findings and acceptance boundaries
@@ -45,8 +45,7 @@ redemption and time-lock customer acceptance remain outstanding. M5.4 remains op
   from the broadcast repair, is fifteen minutes for new creator grants/SAME
   renewals in this candidate. Expired responses cannot be accepted automatically;
   renewal requires explicit consent and fresh exact checks. Existing expired
-  grants are not extended in place. Beneficiary five-minute authorization is
-  unchanged. Signing and broadcast consent remain separate.
+  grants are not extended in place. The prior package left beneficiary authorization at five minutes; the separately approved beneficiary correction package now grants fifteen minutes with exact combined signing/broadcast consent. Creator signing and broadcast actions remain separate; beneficiary grants remain internally distinct under its explicitly approved combined action.
 - Beneficiary post-claim refresh, standard beneficiary branding, per-gift selection,
   independent recovery and recovery compatibility remain unchanged; no new live
   beneficiary qualification is claimed.

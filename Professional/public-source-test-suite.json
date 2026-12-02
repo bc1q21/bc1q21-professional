@@ -174,7 +174,8 @@
     "Professional/private-mainnet-beta.test.mjs",
     "Professional/mainnet-workflow-qualification.test.mjs",
     "Professional/broadcast-reconciliation.test.mjs",
-    "Professional/saved-creator-verification.test.mjs"
+    "Professional/saved-creator-verification.test.mjs",
+    "Professional/beneficiary-experience.test.mjs"
   ],
   "pythonFiles": [
     "test_regtest_rpc_config.py",

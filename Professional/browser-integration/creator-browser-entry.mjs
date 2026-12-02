@@ -8,7 +8,7 @@ import {Buffer} from 'buffer';
 import bitcoin from 'bitcoinjs-lib';
 import QRCode from 'qrcode';
 import {prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript} from '../lifecycle/public-model.mjs';
-import {deriveRecoveryPublicKeys} from '../independent-recovery-profile.mjs';
+import {deriveRecoveryPublicKeys,giftAccessURL,inspectGiftAccess} from '../independent-recovery-profile.mjs';
 import {verifyWalletRegistration} from '../lifecycle/public-wallet-registration.mjs';
 import {verifyJadeRequest,verifyLifecycleJadeReturn,readJadeSignedPayload} from '../lifecycle/jade-signed-return.mjs';
 import {finalizeVerifiedCreatorRegtestTransaction} from '../verify-signed-funded-distribution.mjs';
@@ -19,11 +19,12 @@ globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivin
  verifyServiceWallet(wallet){const expected=currentServiceRecord();if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
  assembleCustomerWallet(options){return assembleCustomerWallet({...options,policy:CREATOR_SERVICE_POLICY});},
  signedPayload:payload=>readJadeSignedPayload(Buffer.from(payload)),
-prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
+prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,giftAccessURL,inspectGiftAccess,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
  verifySignedBase64(request,signed){return verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});},
  decodeTransaction(raw){const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};},
+ scriptAddress:hex=>bitcoin.address.fromOutputScript(Buffer.from(hex,'hex'),activeBitcoinNetwork(bitcoin)),
  address:key=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(key.publicKeyHex,'hex'),network:activeBitcoinNetwork(bitcoin)}).address,
- drawAddress:(canvas,address)=>QRCode.toCanvas(canvas,address,{width:240,margin:2}),
+ drawAddress:(canvas,address)=>QRCode.toCanvas(canvas,address,{width:address.length>500?640:240,margin:2}),
  async unsignedQr(request){return this.psbtQr(request.unsigned.unsignedPsbtBase64);},
  async psbtQr(base64){const frames=makeCryptoPsbtFrames(Buffer.from(base64,'base64'),{fragmentLength:120,frameCount:128});return {frames,images:await Promise.all(frames.map(frame=>QRCode.toDataURL(frame,{width:360,margin:2,errorCorrectionLevel:'L'})))};},
  verifyReturn(request,payload){const signed=readJadeSignedPayload(Buffer.from(payload));const receipt=verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});const finalized=finalizeVerifiedCreatorRegtestTransaction(request.unsigned,signed);return {receipt,signedPsbtBase64:signed,rawTransactionHex:finalized.rawTransactionHex};},

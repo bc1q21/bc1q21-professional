@@ -83,3 +83,54 @@ and manufacturer-independent recovery tools; versioned optional/absent output
 validation; fee estimates and exact signed bytes; no change to already signed
 transactions; and explicit incomplete-inventory errors rather than silent zero.
 A new Mainnet gift is not needed for this investigation and none was created.
+
+## Follow-up: amount, dust policy and wallet accounting
+
+The implemented recovery profile fixes the locator at exactly 546 sats. The
+creator fee/funding model and validation bind that value; hosted discovery also
+filters for a locator of at least 546. This is an application/profile invariant,
+not a Bitcoin consensus requirement. The same application uses a conservative
+546-sat minimum in change/payout calculations. The surviving source establishes
+these constants; it does not independently establish the original author's
+historical reasoning beyond the conservative policy.
+
+Bitcoin Core v31.1 `src/policy/policy.cpp::GetDustThreshold()` documents 546 sats
+for a typical legacy P2PKH output and **294 sats for native SegWit P2WPKH** at the
+default 3000 sat/kvB dust relay fee. The current locator is P2WPKH, so 546 is not
+its minimum default dust threshold. Dust is configurable relay/mining policy,
+not consensus; this read-only source finding is not an executed relay-acceptance
+experiment or verification of any live node's settings. A smaller standard output
+might be relay-compatible under that default but would currently break this
+application's exact profile and discovery checks. Do not simply change the amount.
+
+Source: https://github.com/bitcoin/bitcoin/blob/v31.1/src/policy/policy.cpp
+
+Reducing the output amount alone does not reduce its fixed serialized output size
+or creator mining weight. Removing it from future gifts would save approximately
+31 output vbytes plus releasing the reserved 546 sats. Spending it independently
+adds an ordinary wallet transaction fee and can be uneconomical alone. It may be
+combined with ordinary wallet funds by appropriate wallet software, but this
+application does not automatically consolidate it or add it to CLTV claims.
+
+It is an unrestricted receiving-branch `/0/(index+2)` output; for index1 the path
+is `/0/3`. The gift wallet's same recovery words control it, separately from the
+CLTV `/1/0..23` principal, service fee, mining fee and `/0/1` redemption destination.
+Its value appears in ordinary wallet balance and is excluded from the app's
+remaining time-locked gift principal. Previous redemption payouts/change are also
+ordinary wallet funds, so a fully claimed gift can correctly show zero while
+that wallet still holds Bitcoin.
+
+Spending the locator before redemption does not destroy the original creator
+transaction in a complete spent-inclusive address history. Current discovery
+queries historical transactions, not only UTXOs; it can still locate the creator
+output. A future UTXO-only scanner would not be equivalent. History completeness,
+provider pruning/pagination/failure and historical separate-wallet limitations
+must remain explicit. The locator can fingerprint/link a small transaction and
+adds a UTXO; funding-history discovery is an already implemented emergency
+alternative for the dedicated-wallet architecture. Both disclose public queries
+to the selected provider; neither supplies anonymity.
+
+Recommendation remains a separately approved, versioned removal investigation for
+NEW dedicated-wallet gifts with complete history and compatibility qualification.
+Current, existing and future gifts created by this package retain exactly the
+same locator/profile. No removal, reduction, consolidation or spending occurs.
