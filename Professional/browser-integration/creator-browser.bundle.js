@@ -49060,6 +49060,62 @@ Call removeLoopDetectors before resuming.`);
     });
     return d;
   }
+  var publicBase64 = (b) => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  var publicGiftBase = "https://professional.bc1q21.com/recipient-gift-specific-prototype.html";
+  function giftAccessURL(raw, releases) {
+    const tx = import_bitcoinjs_lib2.default.Transaction.fromHex(raw);
+    if (!Array.isArray(releases) || releases.length < 1 || releases.length > 24) fail3("Invalid public gift release count");
+    const parts = [Buffer2.from([1, ACTIVE_NETWORK_PROFILE.id === "mainnet" ? 0 : 1]), Buffer2.from(tx.getId(), "hex"), Buffer2.from([releases.length])];
+    releases.forEach((r, i) => {
+      if (r.vout !== i || typeof r.redeemScriptHex !== "string" || !/^(?:[a-f0-9]{2}){1,80}$/.test(r.redeemScriptHex)) fail3("Invalid public gift script");
+      const script = Buffer2.from(r.redeemScriptHex, "hex");
+      parts.push(Buffer2.from([r.vout, script.length]), script);
+    });
+    const token = publicBase64(Buffer2.concat(parts));
+    inspectGiftAccess(token, raw);
+    return publicGiftBase + "#gift=" + token;
+  }
+  function inspectGiftAccess(token, raw = null) {
+    if (typeof token !== "string" || !/^[A-Za-z0-9_-]{48,3500}$/.test(token)) fail3("Invalid public gift link");
+    const b = Buffer2.from(token.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+    if (publicBase64(b) !== token || b[0] !== 1 || b[1] !== (ACTIVE_NETWORK_PROFILE.id === "mainnet" ? 0 : 1)) fail3("Public gift network/version mismatch");
+    const txid = b.subarray(2, 34).toString("hex"), count = b[34];
+    if (count < 1 || count > 24) fail3("Invalid public gift release count");
+    let offset = 35;
+    const releases = [];
+    for (let i = 0; i < count; i++) {
+      const vout = b[offset++], length = b[offset++];
+      if (vout !== i || !length || length > 80 || offset + length > b.length) fail3("Invalid public gift script bounds");
+      const redeem = b.subarray(offset, offset += length), chunks = import_bitcoinjs_lib2.default.script.decompile(redeem);
+      if (!chunks || chunks.length !== 5 || !Buffer2.isBuffer(chunks[0]) || chunks[1] !== import_bitcoinjs_lib2.default.opcodes.OP_CHECKLOCKTIMEVERIFY || chunks[2] !== import_bitcoinjs_lib2.default.opcodes.OP_DROP || !Buffer2.isBuffer(chunks[3]) || chunks[3].length !== 33 || chunks[4] !== import_bitcoinjs_lib2.default.opcodes.OP_CHECKSIG) fail3("Unsupported public gift script");
+      const locktime = import_bitcoinjs_lib2.default.script.number.decode(chunks[0], 5, true), date = new Date(locktime * 1e3).toISOString().slice(0, 10);
+      if (!Number.isInteger(locktime) || locktime < 5e8 || date < RECOVERY_PROFILE.firstDate || date > RECOVERY_PROFILE.lastDate || Date.parse(date + "T00:00:00Z") / 1e3 !== locktime) fail3("Invalid public gift date");
+      secp256k1.ProjectivePoint.fromHex(chunks[3]);
+      const canonical2 = import_bitcoinjs_lib2.default.script.compile([import_bitcoinjs_lib2.default.script.number.encode(locktime), chunks[1], chunks[2], chunks[3], chunks[4]]);
+      if (!canonical2.equals(redeem)) fail3("Noncanonical public gift script");
+      const p = import_bitcoinjs_lib2.default.payments.p2sh({ redeem: { output: redeem }, network: activeBitcoinNetwork(import_bitcoinjs_lib2.default) });
+      releases.push({ network: ACTIVE_NETWORK_PROFILE.id, genesis: ACTIVE_NETWORK_PROFILE.genesis, txid, vout, date, locktime, redeemScriptHex: redeem.toString("hex"), scriptPubKeyHex: p.output.toString("hex"), publicKeyHex: chunks[3].toString("hex"), address: p.address, id: txid + ":" + vout });
+    }
+    if (offset !== b.length) fail3("Unexpected public gift metadata");
+    if (raw !== null) {
+      const tx = import_bitcoinjs_lib2.default.Transaction.fromHex(raw);
+      let total = 0;
+      for (const out of tx.outs) {
+        if (!Number.isSafeInteger(out.value) || out.value < 0) fail3("Invalid public transaction amount");
+        total += out.value;
+        if (!Number.isSafeInteger(total) || total > 21e14) fail3("Invalid public transaction total");
+      }
+      if (tx.getId() !== txid || tx.outs.length < count) fail3("Public gift transaction mismatch");
+      if (tx.outs.filter((o) => /^a914[0-9a-f]{40}87$/.test(o.script.toString("hex"))).length !== count) fail3("Incomplete/ambiguous public gift schedule");
+      releases.forEach((r) => {
+        const o = tx.outs[r.vout];
+        if (o.script.toString("hex") !== r.scriptPubKeyHex || !Number.isSafeInteger(o.value) || o.value < 546) fail3("Public gift funding differs");
+        r.valueSats = o.value;
+        r.rawTransactionHex = raw;
+      });
+    }
+    return { network: ACTIVE_NETWORK_PROFILE.id, genesis: ACTIVE_NETWORK_PROFILE.genesis, txid, releases };
+  }
 
   // ../lifecycle/public-model.mjs
   init_dirname();
@@ -50817,6 +50873,8 @@ Call removeLoopDetectors before resuming.`);
     canonical,
     keyScript,
     deriveRecoveryPublicKeys,
+    giftAccessURL,
+    inspectGiftAccess,
     verifyWalletRegistration,
     verifyJadeRequest,
     verifyLifecycleJadeReturn,
@@ -50828,8 +50886,9 @@ Call removeLoopDetectors before resuming.`);
       const tx = import_bitcoinjs_lib11.default.Transaction.fromHex(raw);
       return { txid: tx.getId(), outputs: tx.outs.map((o) => ({ valueSats: o.value, scriptPubKeyHex: o.script.toString("hex") })) };
     },
+    scriptAddress: (hex3) => import_bitcoinjs_lib11.default.address.fromOutputScript(Buffer2.from(hex3, "hex"), activeBitcoinNetwork(import_bitcoinjs_lib11.default)),
     address: (key) => import_bitcoinjs_lib11.default.payments.p2wpkh({ pubkey: Buffer2.from(key.publicKeyHex, "hex"), network: activeBitcoinNetwork(import_bitcoinjs_lib11.default) }).address,
-    drawAddress: (canvas, address) => import_qrcode.default.toCanvas(canvas, address, { width: 240, margin: 2 }),
+    drawAddress: (canvas, address) => import_qrcode.default.toCanvas(canvas, address, { width: address.length > 500 ? 640 : 240, margin: 2 }),
     async unsignedQr(request) {
       return this.psbtQr(request.unsigned.unsignedPsbtBase64);
     },

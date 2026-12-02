@@ -55,3 +55,36 @@ export function validateDiscoveryIntent(intent){
  });
  return d;
 }
+
+// Gift-only public access locator. No account xpub, origin, personal data or secret.
+// Fragment contents intentionally reveal this gift's CLTV scripts and schedule.
+const publicBase64=b=>b.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const publicGiftBase='https://professional.bc1q21.com/recipient-gift-specific-prototype.html';
+export function giftAccessURL(raw,releases){
+ const tx=bitcoin.Transaction.fromHex(raw);if(!Array.isArray(releases)||releases.length<1||releases.length>24)fail('Invalid public gift release count');
+ const parts=[Buffer.from([1,ACTIVE_NETWORK_PROFILE.id==='mainnet'?0:1]),Buffer.from(tx.getId(),'hex'),Buffer.from([releases.length])];
+ releases.forEach((r,i)=>{if(r.vout!==i||typeof r.redeemScriptHex!=='string'||! /^(?:[a-f0-9]{2}){1,80}$/.test(r.redeemScriptHex))fail('Invalid public gift script');const script=Buffer.from(r.redeemScriptHex,'hex');parts.push(Buffer.from([r.vout,script.length]),script);});
+ const token=publicBase64(Buffer.concat(parts));inspectGiftAccess(token,raw);return publicGiftBase+'#gift='+token;
+}
+export function inspectGiftAccess(token,raw=null){
+ if(typeof token!=='string'||! /^[A-Za-z0-9_-]{48,3500}$/.test(token))fail('Invalid public gift link');
+ const b=Buffer.from(token.replace(/-/g,'+').replace(/_/g,'/'),'base64');if(publicBase64(b)!==token||b[0]!==1||b[1]!== (ACTIVE_NETWORK_PROFILE.id==='mainnet'?0:1))fail('Public gift network/version mismatch');
+ const txid=b.subarray(2,34).toString('hex'),count=b[34];if(count<1||count>24)fail('Invalid public gift release count');let offset=35;const releases=[];
+ for(let i=0;i<count;i++){
+  const vout=b[offset++],length=b[offset++];if(vout!==i||!length||length>80||offset+length>b.length)fail('Invalid public gift script bounds');
+  const redeem=b.subarray(offset,offset+=length),chunks=bitcoin.script.decompile(redeem);
+  if(!chunks||chunks.length!==5||!Buffer.isBuffer(chunks[0])||chunks[1]!==bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY||chunks[2]!==bitcoin.opcodes.OP_DROP||!Buffer.isBuffer(chunks[3])||chunks[3].length!==33||chunks[4]!==bitcoin.opcodes.OP_CHECKSIG)fail('Unsupported public gift script');
+  const locktime=bitcoin.script.number.decode(chunks[0],5,true),date=new Date(locktime*1000).toISOString().slice(0,10);if(!Number.isInteger(locktime)||locktime<500000000||date<RECOVERY_PROFILE.firstDate||date>RECOVERY_PROFILE.lastDate||Date.parse(date+'T00:00:00Z')/1000!==locktime)fail('Invalid public gift date');
+  secp256k1.ProjectivePoint.fromHex(chunks[3]);
+  const canonical=bitcoin.script.compile([bitcoin.script.number.encode(locktime),chunks[1],chunks[2],chunks[3],chunks[4]]);if(!canonical.equals(redeem))fail('Noncanonical public gift script');
+  const p=bitcoin.payments.p2sh({redeem:{output:redeem},network:activeBitcoinNetwork(bitcoin)});
+  releases.push({network:ACTIVE_NETWORK_PROFILE.id,genesis:ACTIVE_NETWORK_PROFILE.genesis,txid,vout,date,locktime,redeemScriptHex:redeem.toString('hex'),scriptPubKeyHex:p.output.toString('hex'),publicKeyHex:chunks[3].toString('hex'),address:p.address,id:txid+':'+vout});
+ }
+ if(offset!==b.length)fail('Unexpected public gift metadata');
+ if(raw!==null){const tx=bitcoin.Transaction.fromHex(raw);let total=0;for(const out of tx.outs){if(!Number.isSafeInteger(out.value)||out.value<0)fail('Invalid public transaction amount');total+=out.value;if(!Number.isSafeInteger(total)||total>2100000000000000)fail('Invalid public transaction total');}if(tx.getId()!==txid||tx.outs.length<count)fail('Public gift transaction mismatch');
+  // Supported current gift profile: all CLTV/P2SH outputs are the initial gift.
+  if(tx.outs.filter(o=>/^a914[0-9a-f]{40}87$/.test(o.script.toString('hex'))).length!==count)fail('Incomplete/ambiguous public gift schedule');
+  releases.forEach(r=>{const o=tx.outs[r.vout];if(o.script.toString('hex')!==r.scriptPubKeyHex||!Number.isSafeInteger(o.value)||o.value<546)fail('Public gift funding differs');r.valueSats=o.value;r.rawTransactionHex=raw;});
+ }
+ return {network:ACTIVE_NETWORK_PROFILE.id,genesis:ACTIVE_NETWORK_PROFILE.genesis,txid,releases};
+}
