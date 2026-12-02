@@ -158,3 +158,11 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 }
 
 @media print{.gift-card-schedules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6mm;align-items:start}.gift-card-schedules table{table-layout:fixed}.gift-card-schedules th:first-child{width:20%}.gift-card-schedules th:nth-child(2){width:40%}.gift-card-schedules th:nth-child(3){width:40%}}
+
+/* Completion uses the same shared navigation metrics; the modal collects no words. */
+.customer-finish-dialog{box-sizing:border-box;width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:24px;border:1px solid #d9e2ed;border-radius:8px;background:#fff;color:#355c70;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.customer-finish-dialog::backdrop{background:rgba(18,38,52,.55)}
+.customer-finish-dialog h2{margin:0 0 16px;font-size:1.4rem;color:#355c70}.customer-finish-dialog p,.customer-finish-dialog li{line-height:1.55}.customer-finish-dialog li{margin:.6rem 0}
+.customer-finish-dialog .wizard-actions>button{margin:0}
+@media(max-width:600px){.customer-finish-dialog{padding:16px}.customer-finish-dialog .wizard-actions{grid-template-columns:minmax(0,1fr)}.customer-finish-dialog .wizard-actions>.customer-forward{grid-column:1;grid-row:2}}
+@media print{.customer-finish-dialog{display:none!important}}

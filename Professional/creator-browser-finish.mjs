@@ -12,7 +12,10 @@ const handoff=flow.add('handoff','Privately hand over the gift','Give the benefi
 flow.root.append($('summary'),$('finish-notice'),$('finish-transaction-status'));
 for(const old of document.querySelectorAll('main>section'))old.hidden=true;
 flow.show('send',{focus:false});
+let departed=false,completionNav=null,completionDialog=null;
 function unavailable(message){
+ if(departed)return;
+ if(completionNav)completionNav.hidden=true;if(completionDialog?.open)completionDialog.close();
  const state=creatorSession.workflow?.submission||{},started=!!(state.attempted||state.observedExisting);
  if($('gift-print-status'))$('gift-print-status').textContent='Current Bitcoin confirmation unavailable. Do not treat this summary as proof of funding.';
  flow.show(started?'confirmation':'send');
@@ -36,14 +39,14 @@ try{
   const b=document.createElement('button');b.id=id;b.type='button';b.textContent=text;b.onclick=()=>download(id+'.json',value);$('verified-transaction').append(b);
  }
 
- let departed=false,monitor=null;window.addEventListener('pagehide',()=>{departed=true;monitor?.stop('Page closed');});
+ let monitor=null;window.addEventListener('pagehide',()=>{departed=true;monitor?.stop('Page closed');});
  const current=()=>{if(departed)throw Error('Page context changed');check();if(w!==creatorSession.workflow||w.prepared!==r||w.verified!==v||E.canonical(r.plan)!==E.canonical(plan()))throw Error('Verified transaction context changed');E.requireGiftAddressAcknowledgement(w.registration,p);if(E.canonical(w.registration.wallet)!==E.canonical(r.wallet))throw Error('Gift account changed');const exact=E.verifyReturn(r,Uint8Array.from(atob(v.signedPsbtBase64),c=>c.charCodeAt(0)));if(exact.receipt.txid!==v.receipt.txid||exact.rawTransactionHex!==v.rawTransactionHex)throw Error('Signed transaction bytes changed');};
  const network=transactionNetwork({url:w.funding.url,engine:E,applicationOrigin:location.origin,fetcher:(...args)=>{current();return fetch(...args);}});
  w.submission??={network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,state:'NOT SUBMITTED'};
  if(['CONFIRMED','MEMPOOL OBSERVED'].includes(w.submission.state))w.submission.observedExisting=true;
- const show=result=>{if(['CONFIRMED','MEMPOOL OBSERVED'].includes(result.state)){w.submission.observedExisting=true;send.disabled=true;}if($('gift-print-status'))$('gift-print-status').textContent='Bitcoin observation: '+result.state+(result.confirmations?' · '+result.confirmations+' confirmations':'')+'. Private handoff is not observed.';flow.show(result.state==='CONFIRMED'?'handoff':(!w.submission.attempted&&!w.submission.observedExisting?'send':'confirmation'));const text=submissionDescription(w.submission,result.state)+(result.state==='NOT OBSERVED'&&w.submission.error?' · '+w.submission.error:'')+(result.confirmations?' · '+result.confirmations+' confirmations':'');if($('creator-retry-same'))$('creator-retry-same').hidden=!w.submission.attempted||result.state==='CONFIRMED'||result.state==='MEMPOOL OBSERVED';$('summary').textContent=text+' · '+p.releases.length+' releases · '+p.totalSats+' sats.';$('handoff-stage').textContent=result.state==='CONFIRMED'?'Creator confirmed; recipient delivery not yet established.':'No recipient delivery established.';$('verified-transaction-details').textContent='Verified transaction '+v.receipt.txid+' · '+text+' · mining '+r.feeSats+' sats · service '+r.serviceFeeSats+' sats.';$('finish-transaction-status').textContent=text;$('finish-broadcast-status').textContent=text;$('finish-notice').textContent=result.state==='CONFIRMED'?'Creator gift transaction confirmed on '+customerNetwork.label+'. Recipient delivery remains your responsibility.':text+' — no confirmed gift delivery claimed.';$('next-action').textContent=result.state==='CONFIRMED'?'Privately hand over the gift wallet’s same 12 words. A saved public recovery record is optional; it is not another secret or a prerequisite for supported independent recovery.':(customerNetwork.regtest?'Refresh transaction status. Confirmation requires Regtest block generation by the local operator.':'Waiting for Bitcoin confirmation. Check the same transaction; do not send again.');};
+ const show=result=>{if(departed)return;if(completionNav)completionNav.hidden=result.state!=='CONFIRMED';if(result.state!=='CONFIRMED'&&completionDialog?.open)completionDialog.close();if(['CONFIRMED','MEMPOOL OBSERVED'].includes(result.state)){w.submission.observedExisting=true;send.disabled=true;}if($('gift-print-status'))$('gift-print-status').textContent='Bitcoin observation: '+result.state+(result.confirmations?' · '+result.confirmations+' confirmations':'')+'. Private handoff is not observed.';flow.show(result.state==='CONFIRMED'?'handoff':(!w.submission.attempted&&!w.submission.observedExisting?'send':'confirmation'));const text=submissionDescription(w.submission,result.state)+(result.state==='NOT OBSERVED'&&w.submission.error?' · '+w.submission.error:'')+(result.confirmations?' · '+result.confirmations+' confirmations':'');if($('creator-retry-same'))$('creator-retry-same').hidden=!w.submission.attempted||result.state==='CONFIRMED'||result.state==='MEMPOOL OBSERVED';$('summary').textContent=text+' · '+p.releases.length+' releases · '+p.totalSats+' sats.';$('handoff-stage').textContent=result.state==='CONFIRMED'?'Creator confirmed; recipient delivery not yet established.':'No recipient delivery established.';$('verified-transaction-details').textContent='Verified transaction '+v.receipt.txid+' · '+text+' · mining '+r.feeSats+' sats · service '+r.serviceFeeSats+' sats.';$('finish-transaction-status').textContent=text;$('finish-broadcast-status').textContent=text;$('finish-notice').textContent=result.state==='CONFIRMED'?'Creator gift transaction confirmed on '+customerNetwork.label+'. Recipient delivery remains your responsibility.':text+' — no confirmed gift delivery claimed.';$('next-action').textContent=result.state==='CONFIRMED'?'Privately hand over the gift wallet’s same 12 words. A saved public recovery record is optional; it is not another secret or a prerequisite for supported independent recovery.':(customerNetwork.regtest?'Refresh transaction status. Confirmation requires Regtest block generation by the local operator.':'Waiting for Bitcoin confirmation. Check the same transaction; do not send again.');};
  function startConfirmation(){
-  if(monitor&&!monitor.stopped)return;
+  if(departed||(monitor&&!monitor.stopped))return;
   monitor=boundedMonitor({current:()=>{try{current();return true;}catch{return false;}},interval:i=>i<8?15000:30000,
    run:async op=>{const service=transactionNetwork({url:w.funding.url,engine:E,applicationOrigin:location.origin,fetcher:op.fetch});const result=await service.observe(v.rawTransactionHex);op.check();current();Object.assign(w.submission,result);show(result);return result.state==='CONFIRMED';},
    onError:e=>unavailable('Current observation unavailable; signed receipt retained. Do not resend. '+e.message),onStop:r=>{if(r.includes('budget'))$('next-action').textContent=r+'. Refresh confirmation to resume; do not resend.';}});
@@ -63,7 +66,7 @@ try{
  confirmation.append(retry);
 
  send.classList.add('task-primary');refresh.classList.add('task-primary');$('verified-transaction').append(send);confirmation.append(refresh);sendView.append(taskButton('creator-inspect-status','Check existing transaction status',()=>{flow.show('confirmation');refresh.click();},{secondary:true}));handoff.append(taskButton('creator-check-again','Check confirmation again',()=>refresh.click(),{secondary:true}));
- const beneficiary=document.createElement('a');beneficiary.href='./recipient-gift-specific-prototype.html';beneficiary.target='_blank';beneficiary.rel='noopener';beneficiary.textContent='Open beneficiary gift recovery';handoff.append(beneficiary);handoff.append(taskButton('creator-done','Done',()=>{$('next-action').textContent='Gift handoff is private and unobserved. Keep the recovery words secure. Closing the application clears its temporary working state.';}));
+ const beneficiary=document.createElement('a');beneficiary.href='./recipient-gift-specific-prototype.html';beneficiary.target='_blank';beneficiary.rel='noopener';beneficiary.textContent='Open beneficiary gift recovery';handoff.append(beneficiary);
  const paper=document.createElement('article');paper.id='customer-gift-print';paper.setAttribute('aria-label','Printable gift summary');
  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;paper.append(e);return e;};
  // Printed words are handwritten only: never create a digital word input or store words.
@@ -95,6 +98,37 @@ try{
  // Existing QR encoder; the sole encoded payload is the public URL, never gift data or words.
  const qrCanvas=document.createElement('canvas');void Promise.resolve().then(()=>E.drawAddress(qrCanvas,recoveryURL)).then(async()=>{if(departed)return;qr.src=qrCanvas.toDataURL('image/png');await qr.decode();if(departed)return;print.disabled=false;printStatus.textContent='Gift card ready. Write recovery words by hand on the printed card only; never enter them here.';}).catch(()=>{printStatus.textContent='Gift card QR could not be prepared. Printing remains disabled; retain the private recovery backup.';});
  const materials=optionalControls('Exact schedule and optional downloads',[$('gift-details'),$('creator-export-transaction'),$('creator-export-recovery')]);materials.classList.add('print-summary-details');flow.root.append(materials);
+ // Completion acknowledges private backup/handoff responsibilities, never delivery.
+ // It has no network submission path and optional downloads are not prerequisites.
+ const requireCompletion=()=>{current();if(w.submission.state!=='CONFIRMED'||flow.current!=='handoff')throw Error('Return to the confirmed gift summary before finishing.');};
+ completionNav=document.createElement('div');completionNav.id='creator-completion-navigation';completionNav.className='wizard-actions customer-task-navigation';completionNav.hidden=true;
+ completionDialog=document.createElement('dialog');completionDialog.id='creator-completion-dialog';completionDialog.className='customer-finish-dialog';completionDialog.setAttribute('aria-labelledby','creator-completion-title');completionDialog.setAttribute('aria-describedby','creator-completion-description');
+ const title=document.createElement('h2');title.id='creator-completion-title';title.textContent='Finish and leave the gift summary?';completionDialog.append(title);
+ const description=document.createElement('p');description.id='creator-completion-description';description.textContent='By choosing Confirm and finish, you acknowledge all of the following:';completionDialog.append(description);
+ const responsibilities=document.createElement('ul');for(const text of [
+  'I have securely recorded the dedicated gift wallet’s 12 recovery words.',
+  'I have retained the beneficiary access URL or printed/saved the gift card.',
+  'I understand that the beneficiary must receive the recovery words privately.',
+  'I understand that anyone retaining the recovery words retains control of the gift, subject to its Bitcoin time locks.'
+ ]){const li=document.createElement('li');li.textContent=text;responsibilities.append(li);}completionDialog.append(responsibilities);
+ const explanation=document.createElement('p');explanation.textContent='This is your acknowledgement, not independent verification of beneficiary delivery. Optional technical downloads are not required. Finishing clears this browser’s temporary creator information and returns you to bc1q21.com.';completionDialog.append(explanation);
+ const choices=document.createElement('div');choices.className='wizard-actions';
+ const cancel=taskButton('creator-completion-cancel','Cancel — return to gift summary',()=>completionDialog.close(),{secondary:true});cancel.classList.add('customer-back');cancel.autofocus=true;
+ const finish=taskButton('creator-completion-confirm','Confirm and finish',()=>{try{
+  if(!completionDialog.open||departed)return;requireCompletion();
+  // Stop callbacks before clearing authority; leave exact exported/chain data untouched.
+  departed=true;monitor?.stop('Creator session finished');completionDialog.close();
+  creatorSession.planReviewNavigation.clear();creatorSession.values.clear();creatorSession.workflow={};creatorSession.revision++;
+  const message=document.createElement('p');message.textContent='Creator session finished. Private beneficiary delivery has not been independently verified.';
+  const home=document.createElement('a');home.href='https://bc1q21.com/';home.target='_top';home.textContent='Return to bc1q21.com';document.body.replaceChildren(message,home);
+  window.top.location.replace('https://bc1q21.com/');
+ }catch(e){if(!departed)$('next-action').textContent='Unable to finish: '+e.message;}});finish.classList.add('customer-forward');choices.append(cancel,finish);completionDialog.append(choices);
+ const done=taskButton('creator-done','Done',()=>{try{requireCompletion();if(!completionDialog.open)completionDialog.showModal();}catch(e){$('next-action').textContent='Unable to finish: '+e.message;}});done.classList.add('customer-forward');completionNav.append(done);
+ completionDialog.addEventListener('close',()=>{if(!departed&&!completionNav.hidden)done.focus();});
+ const journey=document.querySelector('main>.wizard-bar-journey');if(journey)flow.root.before(journey);
+ const help=document.querySelector('main>nav');if(help)flow.root.append(help);
+ flow.root.append(completionNav,completionDialog);
+
  let beforePrintOpen=false;window.addEventListener('beforeprint',()=>{beforePrintOpen=materials.open;materials.open=true;});window.addEventListener('afterprint',()=>{materials.open=beforePrintOpen;});
  if(w.submission.attempted||w.submission.observedExisting){
   send.disabled=true;flow.show('confirmation',{focus:false});$('summary').textContent='Previously observed '+w.submission.state+'. Check current confirmation; do not resend.';$('finish-notice').textContent='A prior submission observation is retained. It is not a fresh confirmation.';if(w.submission.attempted)startConfirmation();

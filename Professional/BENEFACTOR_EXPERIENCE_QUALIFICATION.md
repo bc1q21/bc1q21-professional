@@ -26,6 +26,7 @@ redemption and time-lock customer acceptance remain outstanding. M5.4 remains op
 | 12 discovery output | Investigation in DISCOVERY_OUTPUT_ASSESSMENT.md. Funding-history-only future gifts are technically feasible; hosted discovery/protocol change needs separate approval. Current 546-sat output and every existing gift remain unchanged. |
 | 13 printable gift card | bc1q21 plus applicable optional professional branding; exact principal/schedule/TXID; public access QR/full URL; twelve numbered static blank handwriting lines in two columns; no digital recovery-word fields/storage/transmission. |
 | 14 independent beneficiary access | Canonical public recipient URL opens in a separate session without creator RAM or gift identifier. Existing private-beta website authentication still applies; independent emergency recovery needs neither this website nor printed card. |
+| 15 completion and exit | Done follows all final information/downloads/handoff material in the shared bottom navigation. A modal requires explicit private-backup, URL/card, handoff and control acknowledgements; Cancel/Escape preserves the session. Confirm revalidates the exact confirmed context, stops monitoring, clears temporary creator state and returns the top-level page to https://bc1q21.com/. Optional technical downloads remain optional. No delivery proof or Bitcoin action is implied. |
 
 ## Other recorded findings and acceptance boundaries
 
@@ -81,3 +82,7 @@ regressions, not a new live spend. Current source cannot establish which older
 scripts were loaded in a session retained across deployments. Live beneficiary
 redemption remains the next owner-operated test; no real Bitcoin operation is part
 of this development package. Future locator removal is a separate owner decision.
+
+## Completion lifecycle
+
+Completion is available only on the confirmed handoff stage. Opening the dialog or cancelling never grants broadcast authority or clears information. Confirmation checks the unchanged account/plan/signed transaction and current confirmed stage before clearing creator RAM, the private plan-return record and presentation. It navigates the entire creator page, not the iframe, to the fixed corporate homepage. The application does not clear authentication cookies, downloaded backups, Bitcoin data or beneficiary state. Browser garbage collection is not a guarantee of forensic memory erasure. Existing shell pagehide/pageshow safeguards prevent history restoration from restoring creator authority. No automatic broadcast, retry, delivery verification or additional mandatory download is introduced.
