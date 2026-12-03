@@ -174,3 +174,16 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 .beneficiary-release-status{font-weight:700}.beneficiary-remaining{font-weight:700}.gift-fully-claimed{color:#375b6e;background:#eaf5ee;padding:16px}.beneficiary-claim-summary{display:table!important;width:100%;table-layout:fixed}.beneficiary-claim-summary th{width:34%}.beneficiary-claim-summary :is(th,td){text-align:left!important;padding:12px 8px;vertical-align:top;overflow-wrap:anywhere}.beneficiary-claim-summary td{font-weight:650}.beneficiary-retail #beneficiary-review{font-size:1rem;white-space:normal}.beneficiary-retail progress{width:100%;accent-color:#375b6e}.beneficiary-retail #beneficiary-status,.beneficiary-retail #beneficiary-camera-status{white-space:normal;border-radius:6px;line-height:1.55}
 @media(max-width:600px){.beneficiary-retail main>header>div:last-child{max-width:100%;width:100%;text-align:right}.beneficiary-retail main>header .tag{position:static}.beneficiary-gift-hero{padding:16px}.beneficiary-gift-hero>strong{font-size:1.5rem}.beneficiary-facts{grid-template-columns:minmax(0,1fr)}.beneficiary-facts dd{margin-bottom:8px}}
 @media print{#gift-beneficiary-qr{width:152px;height:152px}}
+
+/* Creator corrections27–33: complete public values, truthful monitoring, print. */
+.customer-task-page main,.customer-task-page :is(section,div,header,details,pre,code,td,dd,p,a){min-width:0;overflow-wrap:anywhere;word-break:normal}
+.customer-task-page pre{white-space:pre-wrap;max-width:100%;box-sizing:border-box}
+.customer-task-page :is(input,textarea){max-width:100%;box-sizing:border-box}
+.customer-monitor{font-size:1.1rem;font-weight:750;padding:18px;border:2px solid var(--customer-control-blue);border-radius:8px;background:#eef5fa;line-height:1.6}
+.customer-monitor[data-monitoring="true"]::before{content:"";display:inline-block;width:18px;height:18px;margin-right:12px;border:3px solid #b9ccd8;border-top-color:#375b6e;border-radius:50%;vertical-align:middle;animation:payment-monitor-spin 1s linear infinite}
+@keyframes payment-monitor-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.customer-monitor[data-monitoring="true"]::before{animation:none}}
+.creator-output-reference{max-width:100%;overflow-x:auto}.creator-output-reference table{min-width:640px}.creator-output-reference td:last-child{max-width:260px;overflow-wrap:anywhere}
+@media print{html,body{background:white!important;color:#172c43!important;min-height:0!important;height:auto!important}#customer-gift-print{background:white!important;box-shadow:none!important;border:0!important}#customer-gift-print .gift-card-access{background:white!important}.gift-card-words-title{break-after:avoid}}
+
+@media screen{html[data-customer-loading] body{visibility:hidden}html[data-customer-loading]::after{content:"Loading the secure gift workflow…";position:fixed;inset:30% 8% auto;text-align:center;font:18px system-ui;color:#375b6e}}

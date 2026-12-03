@@ -40,5 +40,24 @@ export async function inspectIndependentFunding({url,wallet,outpoints,engine,app
  let feeQuote=null,feeEstimate=null;
  if(includeFees){feeQuote=await fetchFeeQuote({request:path=>get(path,true),source:base});feeEstimate=feeDecision(feeQuote,{source:base}).estimate;}
  if(await get('/blocks/tip/hash',true)!==tip)throw Error('Chain changed during funding verification; refresh');
- return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,address,utxos:inputs,feeEstimate,feeQuote,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
+ return {network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:base,address,utxos:inputs,pendingOutputCount:all.filter(u=>u.status?.confirmed!==true).length,feeEstimate,feeQuote,tip:{hash:tip,height:block.height},observedAt:Date.now(),source:'CUSTOMER_SELECTED_INDEPENDENT_SERVICE',consensusIndependentlyValidated:false};
+}
+
+// Prevent a fresh-deposit prompt for a dedicated wallet that already made a gift.
+// Read-only, bounded spent-inclusive history; no wallet-wide query or new protocol.
+export async function inspectExistingCreatorGift({network,registration,plan,engine}){
+ assertActiveEngine(engine);assertRecordNetwork(network,{legacyRegtest:true});assertRecordNetwork(registration.wallet,{legacyRegtest:true});
+ const address=engine.address(registration.wallet.creator),tip=await network.tip();let cursor='';const seen=new Set();
+ for(let page=0;page<100;page++){
+  const rows=JSON.parse(await network.request('/address/'+address+'/txs'+(cursor?'/chain/'+cursor:'')));
+  if(!Array.isArray(rows)||rows.length>(page?25:75))throw Error('Invalid existing-funding history');
+  const confirmed=[];let pending=0;
+  for(const row of rows){if(!row||!/^[a-f0-9]{64}$/.test(row.txid)||seen.has(row.txid))throw Error('Invalid or looping funding history');seen.add(row.txid);
+   const status=validateTransactionStatus(row.status===undefined&&ACTIVE_NETWORK==='regtest'?JSON.parse(await network.request('/tx/'+row.txid+'/status')):row.status,tip);
+   if(status.confirmed)confirmed.push(row);else{if(page)throw Error('Unconfirmed funding-history cursor');pending++;}
+   const raw=await network.request('/tx/'+row.txid+'/hex');if(engine.decodeTransaction(raw).txid!==row.txid)throw Error('Funding-history bytes changed');const gift=engine.inspectWalletGift(raw,registration,plan);if(gift){const observed=await network.observe(raw);if(observed.state==='CONFIRMED'||observed.state==='MEMPOOL OBSERVED')return {...gift,...observed};}
+  }
+  if(confirmed.length>25||pending>50)throw Error('Invalid history partition');if(confirmed.length<25){if((await network.tip()).hash!==tip.hash)throw Error('Chain changed during history check; refresh without depositing again');return null;}cursor=confirmed.at(-1).txid;
+ }
+ throw Error('Existing-funding history incomplete; do not infer an empty wallet or deposit again');
 }

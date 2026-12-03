@@ -7,7 +7,8 @@ import {publicAccountReceiver,accountFromPublicFile} from '../public-account-cam
 import {Buffer} from 'buffer';
 import bitcoin from 'bitcoinjs-lib';
 import QRCode from 'qrcode';
-import {prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript} from '../lifecycle/public-model.mjs';
+import {verifySavedCreator,restoreSavedCreator} from '../saved-creator-verification.mjs';
+import {giftScripts,prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript} from '../lifecycle/public-model.mjs';
 import {deriveRecoveryPublicKeys,giftAccessURL,inspectGiftAccess} from '../independent-recovery-profile.mjs';
 import {verifyWalletRegistration} from '../lifecycle/public-wallet-registration.mjs';
 import {verifyJadeRequest,verifyLifecycleJadeReturn,readJadeSignedPayload} from '../lifecycle/jade-signed-return.mjs';
@@ -18,6 +19,9 @@ globalThis.bc1q21CreatorEngine={assembleGiftWallet,verifyGiftWallet,giftReceivin
  servicePolicy:CREATOR_SERVICE_POLICY,checkServicePolicy:()=>currentServiceDestination(),
  verifyServiceWallet(wallet){const expected=currentServiceRecord();if(canonical(wallet.service)!==canonical(expected))throw Error('Service destination differs from approved build policy');},
  assembleCustomerWallet(options){return assembleCustomerWallet({...options,policy:CREATOR_SERVICE_POLICY});},
+ restoreSavedCreator,
+ inspectSavedCreatorFiles({signed,recovery}){validateRecovery(recovery,recovery.digest);const psbt=bitcoin.Psbt.fromBase64(signed.signedPsbtBase64),first=psbt.txInputs[0];if(!first)throw Error('Signed inputs missing');return verifySavedCreator({signed,recovery,expectedFundingAddress:this.address(recovery.wallet.creator),expectedFundingTxid:Buffer.from(first.hash).reverse().toString('hex')});},
+ inspectWalletGift(raw,registration,plan){const tx=bitcoin.Transaction.fromHex(raw),gifts=giftScripts(plan,registration.wallet),matches=gifts.every((g,i)=>tx.outs[i]?.value===g.valueSats&&tx.outs[i]?.script.toString('hex')===g.scriptPubKeyHex),marker=tx.outs.some(o=>o.value===546&&o.script.toString('hex')===keyScript(deriveRecoveryPublicKeys(registration.account,1).discovery));if(!matches&&!(marker&&tx.outs.some(o=>/^a914[0-9a-f]{40}87$/.test(o.script.toString('hex')))))return null;return {txid:tx.getId(),matchesPlan:matches,url:matches?giftAccessURL(raw,gifts.map((g,vout)=>({...g,vout}))):null};},
  signedPayload:payload=>readJadeSignedPayload(Buffer.from(payload)),
 prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,giftAccessURL,inspectGiftAccess,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
  verifySignedBase64(request,signed){return verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});},

@@ -111,3 +111,5 @@ test('new-gift local-day boundaries differ from UTC without changing CLTV or his
   const old=createPublicPlan({btc:'0.00002000',count:1,period:'monthly',start:'2026-11-29'});assert.throws(()=>validateNewGiftPlan(old,{now}),/today or later/);assert.equal(validatePublicPlan(old.releases,old.totalSats).totalSats,old.totalSats);
  }}finally{if(saved===undefined)delete process.env.TZ;else process.env.TZ=saved;}
 });
+
+test('Correction32 leading-dot BTC is exact, canonicalizable and never rounded',()=>{for(const [value,sats]of [['.00016756',16756],['.1',10000000],['.00000001',1]]){assert.equal(btcToSats(value),sats);assert.equal(satsToBtc(btcToSats(value)),satsToBtc(sats));}for(const invalid of ['.','-.1','+.1','.000000001',' .1','.1 ','1e-8','.00000000'])assert.throws(()=>btcToSats(invalid));});
