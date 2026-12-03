@@ -11,6 +11,7 @@
  // Clone, never reconstruct or approve: all binding/expiry fields remain intact;
  // unsupported state throws before the application receives a session.
  session.workflow=structuredClone(session.workflow);
+ if(session.giftValuation)session.giftValuation=structuredClone(session.giftValuation);
  if(session.savedCreatorFiles)session.savedCreatorFiles=structuredClone(session.savedCreatorFiles);
  if(session.retainedGiftContext)session.retainedGiftContext=structuredClone(session.retainedGiftContext);
  const retainPublicContext=()=>{const w=session.workflow,r=w.registration;if(r?.account&&!w.verified)session.retainedGiftContext=structuredClone({account:r.account,network:r.wallet.network,genesis:r.wallet.genesis,serviceURL:w.serviceURL||w.funding?.url});};

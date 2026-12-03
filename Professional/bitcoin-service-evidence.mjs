@@ -7,7 +7,7 @@ export function validateTip(t){
 }
 export function validateTransactionStatus(s,tip){
  if(!s||typeof s!=='object'||Array.isArray(s)||typeof s.confirmed!=='boolean')throw Error('Invalid transaction status; observation uncertain');
- if(s.confirmed){if(!isHash(s.block_hash)||!integer(s.block_height)||s.block_height>tip.height)throw Error('Invalid confirmation evidence');
+ if(s.confirmed){if(!isHash(s.block_hash)||!integer(s.block_height))throw Error('Invalid confirmation evidence');if(s.block_height>tip.height){const e=Error('Confirmation evidence unavailable: confirmation ahead of sampled tip');e.code='CONFIRMATION_AHEAD_OF_TIP';e.requiredHeight=s.block_height;e.sampledTip=tip;throw e;}
   if(s.block_time!==undefined&&!integer(s.block_time))throw Error('Invalid confirmation time');
  }else if(s.block_hash!==undefined||s.block_height!==undefined||s.block_time!==undefined)throw Error('Inconsistent unconfirmed status');
  return s;
@@ -28,4 +28,15 @@ export async function readServiceText(response,limit=2000000){
  const decoder=new TextDecoder('utf-8',{fatal:true});let count=0,text='';
  try{for(;;){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit)throw Error('Oversize Bitcoin service response');text+=decoder.decode(value,{stream:true});}return text+decoder.decode();}
  catch(error){try{await reader.cancel();}catch{}throw error;}finally{reader.releaseLock();}
+}
+
+// Restart the complete read once only when fresh same-service evidence proves
+// that a new block overtook the sampled tip. Never relax confirmation checks.
+export async function stableChainRead(run,readTip){
+ try{return await run();}catch(error){
+  if(error.code!=='CONFIRMATION_AHEAD_OF_TIP'&&!/^Chain changed/.test(error.message))throw error;
+  const fresh=validateTip(await readTip());
+  if(error.code==='CONFIRMATION_AHEAD_OF_TIP'&&(fresh.height<error.requiredHeight||fresh.hash===error.sampledTip.hash))throw error;
+  return run();
+ }
 }

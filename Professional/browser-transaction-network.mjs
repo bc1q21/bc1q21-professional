@@ -1,4 +1,4 @@
-import {readServiceText,validateTip,validateTransactionStatus,validateBestChain} from './bitcoin-service-evidence.mjs';
+import {readServiceText,validateTip,validateTransactionStatus,validateBestChain,stableChainRead} from './bitcoin-service-evidence.mjs';
 import {fetchFeeQuote} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertActiveEngine,assertRecordNetwork,requireHostedTransactionNetwork} from './network-profiles.mjs';
 import {independentServiceURL} from './creator-independent-service.mjs';
@@ -33,7 +33,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
   const hash=await request('/blocks/tip/hash');if(!/^[0-9a-f]{64}$/.test(hash))throw Error('Invalid tip');
   const b=JSON.parse(await request('/block/'+hash));if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return validateTip({...b,hash});
  }
- async function observe(raw){
+ async function observeOnce(raw){
   const expected=engine.decodeTransaction(raw),t=await tip();const text=await request('/tx/'+expected.txid+'/status',{optional:true});
   if(text===null)return {state:'NOT OBSERVED',txid:expected.txid,tip:t};
   const status=validateTransactionStatus(JSON.parse(text),t),chainRaw=await request('/tx/'+expected.txid+'/hex',{optional:true});
@@ -48,8 +48,9 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
   if(status.confirmed===false)return {state:'MEMPOOL OBSERVED',txid:expected.txid,confirmations:0,tip:t};
   const b=JSON.parse(await request('/block/'+status.block_hash+'/status'));validateBestChain(b,status);
   if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
-  return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,confirmations:t.height-status.block_height+1,tip:t};
+  return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,blockTime:status.block_time??null,confirmations:t.height-status.block_height+1,tip:t};
  }
+ const observe=raw=>stableChainRead(()=>observeOnce(raw),tip);
  async function send({raw,state,revalidate,authorizeRetry},retry){
   requireHostedTransactionNetwork();assertRecordNetwork(state,{legacyRegtest:true});
   if(submitting.has(state))throw Error('Submission already in progress');

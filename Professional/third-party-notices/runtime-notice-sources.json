@@ -521,7 +521,7 @@
   "bundledArtifacts": [
     {
       "path": "Professional/browser-integration/creator-browser.bundle.js",
-      "sha256": "4d38de94d0f5313d68a6d1f28afa4e9f18ced2ccdae4eff216b3723ecbc39863",
+      "sha256": "a2223fd18419dd95ba5adbaacfa2c2193a59996560c6b3ed26e878abf3470fbf",
       "observedLockedPackages": [
         "@jspm/core",
         "@keystonehq/alias-sampling",

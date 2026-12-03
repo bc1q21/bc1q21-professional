@@ -49116,6 +49116,31 @@ Call removeLoopDetectors before resuming.`);
     }
     return { network: ACTIVE_NETWORK_PROFILE.id, genesis: ACTIVE_NETWORK_PROFILE.genesis, txid, releases };
   }
+  function inspectRedemptionTransaction(raw, rows) {
+    const tx = import_bitcoinjs_lib2.default.Transaction.fromHex(raw), seen = /* @__PURE__ */ new Set(), inputs = tx.ins.map((i) => ({ txid: Buffer2.from(i.hash).reverse().toString("hex"), vout: i.index }));
+    if (!inputs.length || inputs.some((i) => {
+      const id = i.txid + ":" + i.vout;
+      if (seen.has(id)) throw Error("Duplicate redemption input");
+      seen.add(id);
+      return false;
+    })) throw Error("Invalid redemption inputs");
+    const own = inputs.map((i) => rows.find((r) => r.txid === i.txid && r.vout === i.vout));
+    if (!tx.outs.length) throw Error("Redemption has no outputs");
+    own.forEach((r, i) => {
+      if (!r) return;
+      const redeem = Buffer2.from(r.redeemScriptHex, "hex"), script = import_bitcoinjs_lib2.default.script.decompile(redeem), unlock = import_bitcoinjs_lib2.default.script.decompile(tx.ins[i].script);
+      const funding = import_bitcoinjs_lib2.default.Transaction.fromHex(r.rawTransactionHex), previous = funding.outs[r.vout];
+      if (funding.getId() !== r.txid || !previous || !Number.isSafeInteger(r.valueSats) || r.valueSats <= 0 || previous.value !== r.valueSats || !previous.script.equals(import_bitcoinjs_lib2.default.payments.p2sh({ redeem: { output: redeem } }).output)) throw Error("Redemption funding evidence differs");
+      if (!script || script.length !== 5 || !Buffer2.isBuffer(script[0]) || import_bitcoinjs_lib2.default.script.number.decode(script[0], 5, true) !== r.locktime || script[1] !== import_bitcoinjs_lib2.default.opcodes.OP_CHECKLOCKTIMEVERIFY || script[2] !== import_bitcoinjs_lib2.default.opcodes.OP_DROP || script[4] !== import_bitcoinjs_lib2.default.opcodes.OP_CHECKSIG || !Buffer2.isBuffer(script[3]) || !unlock || unlock.length !== 2 || !Buffer2.isBuffer(unlock[0]) || !Buffer2.isBuffer(unlock[1]) || !unlock[1].equals(redeem)) throw Error("Redemption script differs");
+      if (tx.locktime < r.locktime || tx.locktime < 5e8 || tx.ins[i].sequence === 4294967295) throw Error("Redemption violates gift locktime");
+      const decoded = import_bitcoinjs_lib2.default.script.signature.decode(unlock[0]), hash = tx.hashForSignature(i, redeem, decoded.hashType);
+      if (!secp256k1.verify(decoded.signature, hash, script[3], { lowS: false })) throw Error("Redemption signature invalid");
+    });
+    if (own.some((r) => !r) || new Set(own.map((r) => r.txid)).size !== 1) return { txid: tx.getId(), inputs, accountingAvailable: false, reason: "Transaction includes inputs outside this gift; fees and proceeds cannot be attributed safely." };
+    const grossSats = own.reduce((n, r) => n + r.valueSats, 0), netSats = tx.outs.reduce((n, o) => n + o.value, 0), feeSats = grossSats - netSats;
+    if (!Number.isSafeInteger(grossSats) || !Number.isSafeInteger(netSats) || netSats < 0 || feeSats < 0) throw Error("Invalid redemption accounting");
+    return { txid: tx.getId(), inputs, accountingAvailable: true, grossSats, netSats, feeSats, outputs: tx.outs.map((o) => ({ valueSats: o.value, scriptPubKeyHex: o.script.toString("hex") })) };
+  }
 
   // ../lifecycle/public-model.mjs
   init_dirname();
@@ -50929,6 +50954,7 @@ Call removeLoopDetectors before resuming.`);
     assembleCustomerWallet(options) {
       return assembleCustomerWallet({ ...options, policy: CREATOR_SERVICE_POLICY });
     },
+    inspectRedemptionTransaction,
     restoreSavedCreator,
     inspectSavedCreatorFiles({ signed, recovery }) {
       validateRecovery(recovery, recovery.digest);
