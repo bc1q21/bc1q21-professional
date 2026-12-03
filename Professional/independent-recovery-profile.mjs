@@ -88,3 +88,21 @@ export function inspectGiftAccess(token,raw=null){
  }
  return {network:ACTIVE_NETWORK_PROFILE.id,genesis:ACTIVE_NETWORK_PROFILE.genesis,txid,releases};
 }
+
+// Read-only public financial attribution; no signing or recovery dependency.
+export function inspectRedemptionTransaction(raw,rows){
+  const tx=bitcoin.Transaction.fromHex(raw),seen=new Set(),inputs=tx.ins.map(i=>({txid:Buffer.from(i.hash).reverse().toString('hex'),vout:i.index}));
+  if(!inputs.length||inputs.some(i=>{const id=i.txid+':'+i.vout;if(seen.has(id))throw Error('Duplicate redemption input');seen.add(id);return false;}))throw Error('Invalid redemption inputs');
+  const own=inputs.map(i=>rows.find(r=>r.txid===i.txid&&r.vout===i.vout));
+  if(!tx.outs.length)throw Error('Redemption has no outputs');
+  own.forEach((r,i)=>{if(!r)return;const redeem=Buffer.from(r.redeemScriptHex,'hex'),script=bitcoin.script.decompile(redeem),unlock=bitcoin.script.decompile(tx.ins[i].script);
+   const funding=bitcoin.Transaction.fromHex(r.rawTransactionHex),previous=funding.outs[r.vout];if(funding.getId()!==r.txid||!previous||!Number.isSafeInteger(r.valueSats)||r.valueSats<=0||previous.value!==r.valueSats||!previous.script.equals(bitcoin.payments.p2sh({redeem:{output:redeem}}).output))throw Error('Redemption funding evidence differs');
+   if(!script||script.length!==5||!Buffer.isBuffer(script[0])||bitcoin.script.number.decode(script[0],5,true)!==r.locktime||script[1]!==bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY||script[2]!==bitcoin.opcodes.OP_DROP||script[4]!==bitcoin.opcodes.OP_CHECKSIG||!Buffer.isBuffer(script[3])||!unlock||unlock.length!==2||!Buffer.isBuffer(unlock[0])||!Buffer.isBuffer(unlock[1])||!unlock[1].equals(redeem))throw Error('Redemption script differs');
+   if(tx.locktime<r.locktime||tx.locktime<500000000||tx.ins[i].sequence===0xffffffff)throw Error('Redemption violates gift locktime');
+   const decoded=bitcoin.script.signature.decode(unlock[0]),hash=tx.hashForSignature(i,redeem,decoded.hashType);if(!secp256k1.verify(decoded.signature,hash,script[3],{lowS:false}))throw Error('Redemption signature invalid');
+  });
+  if(own.some(r=>!r)||new Set(own.map(r=>r.txid)).size!==1)return {txid:tx.getId(),inputs,accountingAvailable:false,reason:'Transaction includes inputs outside this gift; fees and proceeds cannot be attributed safely.'};
+  const grossSats=own.reduce((n,r)=>n+r.valueSats,0),netSats=tx.outs.reduce((n,o)=>n+o.value,0),feeSats=grossSats-netSats;
+  if(!Number.isSafeInteger(grossSats)||!Number.isSafeInteger(netSats)||netSats<0||feeSats<0)throw Error('Invalid redemption accounting');
+  return {txid:tx.getId(),inputs,accountingAvailable:true,grossSats,netSats,feeSats,outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};
+ }

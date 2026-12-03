@@ -21,3 +21,16 @@ export async function fetchBitcoinPrice({fetcher=fetch,now=Date.now}={}){
  // Observation time is retrieval time, not a market-tick timestamp supplied by Coinbase.
  const quote=Object.freeze({usd,source:PRICE_ENDPOINT,observedAt:now()});requireFreshPrice(quote,now());return quote;
 }
+
+// Optional customer-held record; not a market attestation or Bitcoin consensus fact.
+export function validateGiftValuation(record,{txid,network,genesis,releases,now=Date.now()}){
+ if(!record||Object.keys(record).sort().join(',')!=='format,genesis,network,observedAt,releases,source,totalSats,txid,usd'||record.format!=='professional-plan-valuation-v1'||record.txid!==txid||record.network!==network||record.genesis!==genesis)throw Error('Valuation belongs to another gift or network');
+ priceUnits(record.usd);if(record.source!==PRICE_ENDPOINT||!Number.isSafeInteger(record.observedAt)||record.observedAt<1231006505000||record.observedAt>now)throw Error('Invalid valuation provenance');
+ if(!Array.isArray(record.releases)||record.releases.length<1||record.releases.length>24||record.releases.length!==releases.length||!Number.isSafeInteger(record.totalSats)||record.totalSats!==releases.reduce((n,r)=>n+(r.valueSats??r.amountSats),0))throw Error('Valuation gift amounts differ');
+ record.releases.forEach((r,i)=>{if(Object.keys(r).sort().join(',')!=='amountSats,date'||r.date!==releases[i].date||r.amountSats!==(releases[i].valueSats??releases[i].amountSats))throw Error('Valuation schedule differs');});return record;
+}
+export function historicalUSD(sats,record){
+ if(!record||!Number.isSafeInteger(sats)||sats<0)return null;
+ const cents=(BigInt(sats)*priceUnits(record.usd)*100n+5000000000000000n)/10000000000000000n;
+ return '$'+(cents/100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(cents%100n).toString().padStart(2,'0')+' USD';
+}

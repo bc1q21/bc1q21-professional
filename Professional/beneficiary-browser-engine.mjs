@@ -1,14 +1,14 @@
-import {validateTip,validateTransactionStatus,validateBestChain,validateOutspend,isHash} from './bitcoin-service-evidence.mjs';
+import {validateTip,validateTransactionStatus,validateBestChain,validateOutspend,isHash,stableChainRead} from './bitcoin-service-evidence.mjs';
 import {feeDecision} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertRecordNetwork} from './network-profiles.mjs';
 // Public data and temporary memory only. Independent regtest service selected by user.
-export async function verifyBeneficiaryReleases({releases,account,network,engine}){
+async function verifyBeneficiaryReleasesOnce({releases,account,network,engine}){
  assertRecordNetwork(network,{legacyRegtest:true});
  const keys=engine.deriveRecoveryPublicKeys(account,1),start=validateTip(await network.tip()),out=[];
  // Validate scripts/amounts as a group so an economical accumulated claim is
  // not rejected merely because one release cannot pay a standalone fee.
  for(const r of releases){assertRecordNetwork(r,{legacyRegtest:true});if(!keys.recipient.some(k=>k.publicKeyHex===r.key?.publicKeyHex&&k.path===r.key.path&&k.masterFingerprintHex===r.key.masterFingerprintHex))throw Error('Gift belongs to another beneficiary account');}
- const observations=new Map();
+ const observations=new Map(),redemptions=new Map();
  for(const txid of new Set(releases.map(r=>r.txid))){
   const group=releases.filter(r=>r.txid===txid);engine.verifyRecoveredFunding({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,creatorTxid:txid,creatorRawHex:group[0].rawTransactionHex,releases:group});
   const raw=await network.request('/tx/'+txid+'/hex');if(group.some(r=>r.rawTransactionHex!==raw))throw Error('Gift transaction bytes differ');
@@ -21,8 +21,13 @@ export async function verifyBeneficiaryReleases({releases,account,network,engine
   assertRecordNetwork(r,{legacyRegtest:true});
   const index=keys.recipient.findIndex(k=>k.publicKeyHex===r.key.publicKeyHex&&k.path===r.key.path&&k.masterFingerprintHex===r.key.masterFingerprintHex);if(index<0)throw Error('Gift belongs to another beneficiary account');
   const {status,spends}=observations.get(r.txid),spent=validateOutspend(spends,r.vout),spend=spends[r.vout];let spendingState=spent?'unknown':'unspent';
-  if(spent&&spend.status!==undefined){const evidence=validateTransactionStatus(spend.status,start);if(!isHash(spend.txid))throw Error('Spending transaction reference required');if(evidence.confirmed)validateBestChain(JSON.parse(await network.request('/block/'+evidence.block_hash+'/status')),evidence);spendingState=evidence.confirmed?'confirmed':'pending';}
-  out.push({...r,unspent:!spent,mature:r.locktime<start.mediantime,confirmations:start.height-status.block_height+1,fundingHeight:status.block_height,fundingTime:status.block_time??null,spendingTxid:spend.txid??null,spendingState});
+  if(spent&&spend.status!==undefined){const evidence=validateTransactionStatus(spend.status,start);if(!isHash(spend.txid))throw Error('Spending transaction reference required');if(evidence.confirmed)validateBestChain(JSON.parse(await network.request('/block/'+evidence.block_hash+'/status')),evidence);spendingState=evidence.confirmed?'confirmed':'pending';
+   if(typeof engine.inspectRedemptionTransaction!=='function')throw Error('Spending transaction verification unavailable');
+   let verified=redemptions.get(spend.txid);if(!verified){const raw=await network.request('/tx/'+spend.txid+'/hex'),decoded=engine.inspectRedemptionTransaction(raw,releases);if(decoded.txid!==spend.txid)throw Error('Spending transaction bytes differ');const observed=await network.observe(raw);verified={decoded,observed};redemptions.set(spend.txid,verified);}
+   const {decoded,observed}=verified;for(const input of decoded.inputs){const known=releases.find(r=>r.txid===input.txid&&r.vout===input.vout);if(known){const observedSpend=observations.get(input.txid).spends[input.vout];if(!observedSpend.spent||observedSpend.txid!==spend.txid)throw Error('Spending observations inconsistent; awaiting complete reconciliation');}}if(!decoded.inputs.some(i=>i.txid===r.txid&&i.vout===r.vout)||(spend.vin!==undefined&&(!decoded.inputs[spend.vin]||decoded.inputs[spend.vin].txid!==r.txid||decoded.inputs[spend.vin].vout!==r.vout)))throw Error('Spending transaction input differs');
+   if(observed.state!==(evidence.confirmed?'CONFIRMED':'MEMPOOL OBSERVED')||evidence.confirmed&&observed.blockHash!==evidence.block_hash)throw Error('Spending observation unavailable or inconsistent; awaiting reconciliation');
+  }
+  out.push({...r,verificationUnavailable:false,unspent:!spent,mature:r.locktime<start.mediantime,confirmations:start.height-status.block_height+1,fundingHeight:status.block_height,fundingTime:status.block_time??null,spendingTxid:spend.txid??null,spendingState});
  }
  if(validateTip(await network.tip()).hash!==start.hash)throw Error('Chain changed during verification');
  return out;
@@ -66,7 +71,7 @@ export async function prepareBeneficiaryClaim({releases,account,network,engine,r
  if(!Number.isSafeInteger(rate)||rate<1||rate>1000)throw Error('Invalid reviewed fee rate');
  onFee({status:feeStatus,rate});
  const keys=engine.deriveRecoveryPublicKeys(account,1);
- return engine.prepareRecoveredClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,fundingHeight,fundingTime,spendingTxid,spendingState,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination),rate});
+ return engine.prepareRecoveredClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,fundingHeight,fundingTime,spendingTxid,spendingState,verificationUnavailable,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination),rate});
 }
 
 // Retail wording, preserving technical availability separately from presentation.
@@ -88,6 +93,8 @@ export function reconcileClaimObservation(previous={},result,epoch,now=Date.now(
 }
 export function claimObservationTitle(o){
  if(o.conflict)return 'Conflicting spend observed — do not resend';
+ if(o.currentAvailable===false&&o.lastVerified?.state==='CONFIRMED')return 'Confirmation needs rechecking';
+ if(o.currentAvailable===false&&o.lastVerified?.state==='MEMPOOL OBSERVED')return o.inputsUnspent&&o.missingCount>=3?'Payment not currently observed — review recovery':'Payment status temporarily unavailable';
  if(o.state==='CONFIRMED')return 'Payment confirmed';
  if(o.state==='MEMPOOL OBSERVED')return 'Payment submitted — confirmation pending';
  if(o.lastVerified?.state==='CONFIRMED')return 'Confirmation needs rechecking';
@@ -95,13 +102,44 @@ export function claimObservationTitle(o){
  return 'Submission outcome uncertain — do not resend automatically';
 }
 
-export async function inspectLinkedGift({token,network,engine,account=null}){
+async function inspectLinkedGiftOnce({token,network,engine,account=null,onPublicGift=()=>{},onSnapshot=()=>{}}){
  assertRecordNetwork(network,{legacyRegtest:true});const locator=engine.inspectGiftAccess(token),tip=validateTip(await network.tip());
  const raw=await network.request('/tx/'+locator.txid+'/hex'),gift=engine.inspectGiftAccess(token,raw),state=validateTransactionStatus(JSON.parse(await network.request('/tx/'+gift.txid+'/status')),tip);
  if(!state.confirmed)throw Error('Gift funding not confirmed');validateBestChain(JSON.parse(await network.request('/block/'+state.block_hash+'/status')),state);
+ onPublicGift(gift.releases.map(r=>({...r,verificationUnavailable:true,unspent:false,mature:false,spendingState:'unknown'})));
  const spends=JSON.parse(await network.request('/tx/'+gift.txid+'/outspends'));const keys=account?engine.deriveRecoveryPublicKeys(account,1):null;
  const rows=gift.releases.map(r=>{const spent=validateOutspend(spends,r.vout),spend=spends[r.vout],key=keys?.recipient.find(k=>k.publicKeyHex===r.publicKeyHex);if(keys&&!key)throw Error('This gift belongs to another dedicated wallet');return {...r,...(key?{key}:{}),unspent:!spent,mature:r.locktime<tip.mediantime,confirmations:tip.height-state.block_height+1,fundingHeight:state.block_height,fundingTime:state.block_time??null,spendingTxid:spend.txid??null,spendingState:spent?'unknown':'unspent'};});
  if(account)return verifyBeneficiaryReleases({releases:rows,account,network,engine});
  for(const row of rows){const spend=spends[row.vout];if(!row.unspent&&spend.status!==undefined){const evidence=validateTransactionStatus(spend.status,tip);if(!isHash(spend.txid))throw Error('Spending reference required');if(evidence.confirmed)validateBestChain(JSON.parse(await network.request('/block/'+evidence.block_hash+'/status')),evidence);row.spendingState=evidence.confirmed?'confirmed':'pending';}}
- if(validateTip(await network.tip()).hash!==tip.hash)throw Error('Chain changed during gift verification');return rows;
+ for(const txid of new Set(rows.filter(r=>!r.unspent&&r.spendingState!=='unknown').map(r=>r.spendingTxid))){
+  if(typeof engine.inspectRedemptionTransaction!=='function')throw Error('Spending transaction verification unavailable');const raw=await network.request('/tx/'+txid+'/hex'),decoded=engine.inspectRedemptionTransaction(raw,rows),observed=await network.observe(raw);if(decoded.txid!==txid)throw Error('Spending transaction bytes differ');
+  for(const input of decoded.inputs){const known=rows.find(r=>r.txid===input.txid&&r.vout===input.vout);if(known&&(!spends[known.vout].spent||spends[known.vout].txid!==txid))throw Error('Spending observations inconsistent; awaiting complete reconciliation');}
+  for(const row of rows.filter(r=>r.spendingTxid===txid)){const spend=spends[row.vout];if(!decoded.inputs.some(i=>i.txid===row.txid&&i.vout===row.vout))throw Error('Spending transaction input differs');if(observed.state!==(row.spendingState==='confirmed'?'CONFIRMED':'MEMPOOL OBSERVED')||row.spendingState==='confirmed'&&observed.blockHash!==spend.status.block_hash)throw Error('Spending observation unavailable or inconsistent; awaiting reconciliation');}
+ }
+ if(validateTip(await network.tip()).hash!==tip.hash)throw Error('Chain changed during gift verification');onSnapshot({tip:tip.hash,spends});return rows;
+}
+
+export const verifyBeneficiaryReleases=options=>stableChainRead(()=>verifyBeneficiaryReleasesOnce(options),()=>options.network.tip());
+export const inspectLinkedGift=options=>stableChainRead(()=>inspectLinkedGiftOnce(options),()=>options.network.tip());
+
+export function redemptionFeeAdvisory(principalSats,feeSats){
+ if(!Number.isSafeInteger(principalSats)||principalSats<=0||!Number.isSafeInteger(feeSats)||feeSats<0||feeSats>=principalSats)throw Error('Invalid redemption accounting');
+ return BigInt(feeSats)*100n>BigInt(principalSats)*5n;
+}
+export function giftAccounting(rows,pending=()=>false){
+ const total=rows.reduce((n,r)=>n+r.valueSats,0),uncertain=rows.some(r=>r.verificationUnavailable||r.spendingState==='unknown'||r.spendingState==='pending'||pending(r.id));
+ return {totalSats:total,remainingSats:uncertain?null:rows.filter(r=>r.unspent).reduce((n,r)=>n+r.valueSats,0),availableSats:rows.filter(r=>!r.verificationUnavailable&&r.unspent&&r.mature&&!pending(r.id)).reduce((n,r)=>n+r.valueSats,0),complete:rows.length>0&&!uncertain&&rows.every(r=>!r.unspent&&r.spendingState==='confirmed')};
+}
+
+// Public history only. Partial/shared transactions never receive invented fees.
+export async function redemptionHistory(rows,network,engine){
+ const records=[];
+ for(const txid of new Set(rows.filter(r=>r.spendingTxid).map(r=>r.spendingTxid))){
+  try{const raw=await network.request('/tx/'+txid+'/hex'),decoded=engine.inspectRedemptionTransaction(raw,rows);if(decoded.txid!==txid)throw Error('Redemption bytes differ');
+   const members=rows.filter(r=>r.spendingTxid===txid);if(members.some(r=>!decoded.inputs.some(i=>i.txid===r.txid&&i.vout===r.vout)))throw Error('Redemption does not spend the recorded release');
+   const observed=await network.observe(raw);if(observed.state==='NOT OBSERVED')throw Error('Redemption currently unavailable');
+   records.push({...decoded,state:observed.state,confirmedAt:observed.blockTime??null,ids:members.map(r=>r.id)});
+  }catch(error){records.push({txid,accountingAvailable:false,state:'UNAVAILABLE',reason:error.message});}
+ }
+ return records;
 }

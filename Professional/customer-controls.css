@@ -187,3 +187,13 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 @media print{html,body{background:white!important;color:#172c43!important;min-height:0!important;height:auto!important}#customer-gift-print{background:white!important;box-shadow:none!important;border:0!important}#customer-gift-print .gift-card-access{background:white!important}.gift-card-words-title{break-after:avoid}}
 
 @media screen{html[data-customer-loading] body{visibility:hidden}html[data-customer-loading]::after{content:"Loading the secure gift workflow…";position:fixed;inset:30% 8% auto;text-align:center;font:18px system-ui;color:#375b6e}}
+
+/* Financial beneficiary overview: essential amounts stay visible without identifiers. */
+.beneficiary-retail .gift-table-scroll table{min-width:0;width:100%;table-layout:fixed}
+.beneficiary-retail .gift-table-scroll :is(th,td){overflow-wrap:anywhere;max-width:none}
+.beneficiary-retail .gift-table-scroll th:first-child{width:44px}
+.beneficiary-customer-message{font-weight:700;font-size:1.1rem;line-height:1.6}
+.beneficiary-retail .mining-fee-advisory{background:#fff3cf;border-left:4px solid #e9a023;padding:14px}
+.beneficiary-retail .redemption-history{padding:12px 0;border-top:1px solid #d9e2ed}
+@media(max-width:800px){.beneficiary-retail .gift-table-scroll :is(table,tbody){display:block!important;width:100%}.beneficiary-retail .gift-table-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.beneficiary-retail .gift-table-scroll tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:12px 0;padding:10px;border:1px solid #d9e2ed;border-radius:6px}.beneficiary-retail .gift-table-scroll td{display:block;min-width:0;padding:8px!important}.beneficiary-retail .gift-table-scroll td::before{content:attr(data-label);display:block;font-size:.75rem;font-weight:700;color:#475467}.beneficiary-retail .gift-table-scroll td:first-child{grid-column:1/-1}}
+#beneficiary-selection{font-weight:750;font-size:1.2rem;color:#375b6e;padding:12px 0}
