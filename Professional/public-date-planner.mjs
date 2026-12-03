@@ -5,6 +5,7 @@ export const DRAFT_KEY='bc1q21-professional-public-planner-draft-v1';
 export const SAVED_PLAN_KEY='bc1q21-professional-last-approved-plan-preview';
 export const MAX_SATS=2100000000000000;
 export function btcToSats(value) {
+ if(typeof value==='string'&&/^\.\d{1,8}$/.test(value))value='0'+value;
  if(typeof value!=='string'||! /^(?:0|[1-9]\d{0,7})(?:\.\d{1,8})?$/.test(value))
   throw Error('Enter BTC with at most eight decimal places.');
  const [whole,fraction='']=value.split('.');

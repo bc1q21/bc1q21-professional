@@ -1,9 +1,11 @@
 // Public signed files only. Verification never grants signing/broadcast authority.
 import assert from 'node:assert/strict';
 import bitcoin from 'bitcoinjs-lib';
-import {createHash} from 'node:crypto';
+import {sha256} from '@noble/hashes/sha256';
+import {Buffer} from 'buffer';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertNetworkIdentity} from './network-profiles.mjs';
-import {validateRecovery,canonical,keyScript,betaFundingQuote} from './lifecycle/public-model.mjs';
+import {validateRecovery,canonical,keyScript,betaFundingQuote,prepareBetaCreation,digest} from './lifecycle/public-model.mjs';
+import {requireGiftAddressAcknowledgement} from './creator-wallet-setup.mjs';
 import {assembleGiftWallet} from './creator-wallet-setup.mjs';
 import {snapshotFundedDistributionIntent} from './funded-distribution-intent.mjs';
 import {buildUnsignedFundedDistributionPsbt} from './unsigned-funded-distribution-psbt.mjs';
@@ -28,6 +30,30 @@ export function verifySavedCreator({signed,recovery,expectedFundingAddress,expec
  assert.equal(verified.rawTransactionHex,signed.rawTransactionHex,'Finalized signed bytes differ');assert.equal(verified.txid,signed.txid);
  const tx=bitcoin.Transaction.fromHex(signed.rawTransactionHex),funding=inputs.reduce((n,i)=>n+i.valueSats,0),outputs=tx.outs.reduce((n,o)=>n+o.value,0);
  assert.equal(funding,m.ledger.fundingSats);assert.equal(funding-outputs,fee);
- const summary={result:'PASS',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,txid:tx.getId(),wtxid:Buffer.from(tx.getHash(true)).reverse().toString('hex'),rawSha256:createHash('sha256').update(Buffer.from(signed.rawTransactionHex,'hex')).digest('hex'),fundingSats:funding,principalSats:m.plan.totalSats,serviceFeeSats:service,discoverySats:m.discovery.valueSats,miningFeeSats:fee,changeSats:m.ledger.changeSats,vsize:tx.virtualSize(),releases:m.plan.releases,signatureCryptographicallyVerified:true,transactionIntentBound:true,broadcast:false,currentInputsChecked:false};
+ const summary={result:'PASS',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,txid:tx.getId(),wtxid:Buffer.from(tx.getHash(true)).reverse().toString('hex'),rawSha256:Buffer.from(sha256(Buffer.from(signed.rawTransactionHex,'hex'))).toString('hex'),fundingSats:funding,principalSats:m.plan.totalSats,serviceFeeSats:service,discoverySats:m.discovery.valueSats,miningFeeSats:fee,changeSats:m.ledger.changeSats,vsize:tx.virtualSize(),releases:m.plan.releases,signatureCryptographicallyVerified:true,transactionIntentBound:true,broadcast:false,currentInputsChecked:false};
  return {summary,inputs,wallet:m.wallet,raw:signed.rawTransactionHex};
+}
+
+// Restore only byte-identical already-signed data into a new, authority-free review.
+// A recovered fee context is an audit aid, not a claim to the original live quote.
+export function restoreSavedCreator({signed,recovery,registration,plan,revision}){
+ requireGiftAddressAcknowledgement(registration,plan);
+ const psbt=bitcoin.Psbt.fromBase64(signed.signedPsbtBase64),first=psbt.txInputs[0];assert(first,'Signed inputs missing');
+ const address=bitcoin.payments.p2wpkh({pubkey:Buffer.from(registration.wallet.creator.publicKeyHex,'hex'),network:bitcoin.networks[ACTIVE_NETWORK==='mainnet'?'bitcoin':'regtest']}).address;
+ const checked=verifySavedCreator({signed,recovery,expectedFundingAddress:address,expectedFundingTxid:Buffer.from(first.hash).reverse().toString('hex')});
+ assert.equal(canonical(recovery.plan),canonical(plan),'Saved schedule differs from reviewed plan');
+ assert.equal(canonical(checked.wallet),canonical(registration.wallet),'Saved dedicated wallet differs');
+ assert(Number.isSafeInteger(revision)&&revision>=0);
+ const fee=checked.summary.miningFeeSats,n=plan.releases.length,normal=Math.floor(fee/(300+100*n+31));
+ const contexts=[{rate:2,feeEstimate:null}];
+ for(const rate of new Set([normal,normal-1]))if(rate>=1&&rate<=1000)contexts.push({rate:1,feeEstimate:{success:true,normal:{sat_vb:rate},low_priority:{sat_vb:rate}}});
+ const fallback=(fee-1000)/31;if(Number.isSafeInteger(fallback)&&fallback>=1&&fallback<=1000)contexts.push({rate:fallback,feeEstimate:null});
+ for(const context of contexts)try{
+  const creation=prepareBetaCreation({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,plan,wallet:registration.wallet,utxos:checked.inputs,discovery:registration.discovery,...context});
+  const exact=finalizeVerifiedCreatorRegtestTransaction(creation.unsigned,signed.signedPsbtBase64);
+  if(exact.rawTransactionHex!==signed.rawTransactionHex||creation.feeSats!==fee)continue;
+  const body={format:'professional-offline-signing-request-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,revision,...creation},request={...body,requestDigest:digest(body)};
+  return {request,checked,fixedImportedFee:true};
+ }catch{/* Unsupported original quote must fail closed, never change signed bytes. */}
+ throw Error('Saved transaction cannot be exactly audited by the current fee policy; retain the original files/session. No replacement or new deposit is authorized.');
 }

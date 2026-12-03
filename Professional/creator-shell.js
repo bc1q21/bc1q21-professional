@@ -29,5 +29,5 @@ const session=window.bc1q21CreatorSession={values:new Map(),workflow:{},revision
  })});
  window.addEventListener('pagehide',()=>{clear();sourceDocument=null;readReview=null;});
 })();
-window.addEventListener('pagehide',()=>{const s=window.bc1q21CreatorSession;s.planReviewNavigation.clear();s.values.clear();s.workflow={};s.revision++;});
+window.addEventListener('pagehide',()=>{const s=window.bc1q21CreatorSession;s.planReviewNavigation.clear();s.values.clear();delete s.savedCreatorFiles;delete s.retainedGiftContext;s.workflow={};s.revision++;});
 window.addEventListener('pageshow',event=>{if(event.persisted)document.getElementById('creator-screen').src='./index.html';});

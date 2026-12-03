@@ -1,6 +1,6 @@
 import {ACTIVE_NETWORK} from './network-profiles.mjs';
 import {reviewedFeeContext} from './bitcoin-fees.mjs';
-import {engine,plan,guard,brand,rows,taskViews,taskButton,optionalControls} from './creator-browser-common.mjs';
+import {engine,plan,guard,brand,rows,taskViews,taskButton,optionalControls,creatorOutputReference} from './creator-browser-common.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();let timer=null,camera=null,active=null,busy=false,pendingReturn=null,done=false,departed=false,handoff=null,renewal=false;
 const w=creatorSession.workflow;let check;
@@ -10,6 +10,7 @@ const sign=flow.add('sign','Scan the transaction with Jade','Scan this QR on Jad
 const capture=flow.add('capture','Capture Jade’s signed response','After Jade has signed, show its signed animated QR to this camera. Verification is automatic; nothing is sent.',[$('camera'),$('camera-canvas'),$('scan'),$('stop'),$('camera-help'),$('verification')]);
 flow.root.append($('status'));for(const section of document.querySelectorAll('main>section'))section.hidden=true;
 const back=$('jade-back');back.textContent='Back';back.setAttribute('aria-label','Back to funding');flow.root.append(back);
+back.addEventListener('click',()=>{active=null;delete w.signing;delete w.handoff;delete w.acknowledgement;stopQr();stopCamera();});
 $('camera-help').textContent='Use the computer camera to capture Jade’s signed response. Verification is automatic; broadcast requires separate consent.';
 $('scan').classList.add('task-primary');$('stop').classList.add('customer-nav-control','secondary');$('stop').hidden=true;
 let authorize=null;
@@ -33,6 +34,10 @@ try{
  rows('schedule-rows',request.plan.releases);$('schedule-panel').hidden=false;
  $('gift-summary').textContent=request.plan.releases.length+' releases · '+request.principalSats+' sats · unsigned, not broadcast';
  $('transaction-review-details').textContent='Principal '+request.principalSats+' sats; service '+request.serviceFeeSats+' sats to '+(registration.wallet.service.address||E.address(registration.wallet.service))+'; discovery '+request.discovery.valueSats+' sats to '+E.address(request.discovery.key)+' at '+request.discovery.key.path+'; mining '+request.feeSats+' sats; creator change '+request.changeSats+' sats to '+E.address(registration.wallet.change)+'.';
+ const reference=creatorOutputReference(request,E);review.append(reference);
+ const signingReference=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Expected Jade outputs and mining fee';signingReference.append(summary,reference.cloneNode(true));signingReference.querySelector('[id]')?.removeAttribute('id');sign.prepend(signingReference);
+ function backToReview(){try{context();stopQr();stopCamera();active=null;handoff=null;delete w.signing;delete w.handoff;delete w.acknowledgement;renewal=true;authorize.hidden=false;authorize.textContent='Review and renew SAME transaction signing';flow.show('review');$('status').textContent='Exact unsigned transaction and funding retained. Prior signing authorization revoked; review and explicitly authorize again.';}catch(e){$('status').textContent=e.message;}}
+ sign.append(taskButton('creator-back-review','Back to review',backToReview,{secondary:true}));capture.append(taskButton('creator-capture-back-review','Back to review',backToReview,{secondary:true}));
  rows('jade-release-rows',request.intent.gifts);$('jade-release-schedule').hidden=false;$('transaction-review').hidden=false;
  const all=document.createElement('pre');all.textContent=JSON.stringify({commitment:request.requestDigest,outputs:request.intent},null,2);review.append(optionalControls('All destination scripts and transaction identity',[all]));
  $('status').textContent='Exact transaction ready for review. No signing or broadcast authorized.';
@@ -79,3 +84,5 @@ try{
  file.onchange=async()=>{try{const f=file.files[0];if(!f||f.size>500000)throw Error('Invalid signed-return file');await returned(new Uint8Array(await f.arrayBuffer()));}catch(e){$('verification').textContent=e.message;}};
  window.addEventListener('pagehide',()=>{departed=true;active=null;pendingReturn=null;stopQr();stopCamera();file.disabled=true;});
 }catch(e){$('status').textContent='Review unavailable: '+e.message;}
+
+queueMicrotask(()=>document.documentElement.removeAttribute('data-customer-loading'));

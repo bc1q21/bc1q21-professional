@@ -270,3 +270,5 @@ if(linked){const linkVersion=version,linkService=committedService;flow.show('dis
 
 // A different gift locator is a new public-view session, never an authority edit.
 window.addEventListener('hashchange',()=>{departed=true;version++;authorization=null;broadcastConsent=null;pendingReturn=null;pendingMonitor?.stop('Gift link changed');discoveryMonitor?.stop('Gift link changed');inventoryMonitor?.stop('Gift link changed');linkedOperation?.cancel();draftOperation?.cancel();cameras.stop();clearInterval(animation);location.reload();});
+
+queueMicrotask(()=>document.documentElement.removeAttribute('data-customer-loading'));

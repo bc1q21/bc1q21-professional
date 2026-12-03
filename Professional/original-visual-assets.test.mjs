@@ -28,7 +28,7 @@ test('every planner stylesheet has matching SHA-384 integrity in original cascad
   const data=readFileSync(new URL(path,new URL('retail-mirror/index.html',root)));
   assert.equal(integrity,'sha384-'+sha('sha384',data).toString('base64'));
  }
- assert.match(html,/<html lang="en" data-theme="light">/);
+ assert.match(html,/<html lang="en" data-theme="light" data-customer-loading>/);
 });
 
 test('restored public layout uses the preserved structural classes without legacy runtime',()=>{
