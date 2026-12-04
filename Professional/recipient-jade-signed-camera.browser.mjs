@@ -2,6 +2,7 @@
 // Reads Jade crypto-psbt frames only; caller must independently verify the
 // signed PSBT and authorize any broadcast. Never reads recovery words.
 import jsQR from 'jsqr';
+import {rejectPrivateQr,PRIVATE_QR_WARNING} from './qr-import-safety.mjs';
 import {URDecoder} from '@ngraveio/bc-ur';
 import {Buffer} from 'buffer';
 import {decodeCryptoPsbtCbor,checkCryptoPsbtFrame} from './crypto-psbt-transport.mjs';
@@ -38,8 +39,9 @@ export function createJadeSignedCameraReceiver({video,canvas,onSignedPsbt,onStat
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(video,0,0);
     const image=ctx.getImageData(0,0,canvas.width,canvas.height);
-    const qr=jsQR(image.data,canvas.width,canvas.height,{inversionAttempts:'attemptBoth'});
+    let qr;try{qr=jsQR(image.data,canvas.width,canvas.height,{inversionAttempts:'attemptBoth'});if(qr)rejectPrivateQr(qr.data,qr.binaryData);}finally{image.data.fill(0);qr?.binaryData?.fill(0);ctx.clearRect(0,0,canvas.width,canvas.height);}
     const frame=qr?.data;
+    if(qr&&(typeof frame!=='string'||!frame.toLowerCase().startsWith('ur:crypto-psbt/')))throw Error('Unsupported signed QR');
     if(typeof frame==='string'&&frame.toLowerCase().startsWith('ur:crypto-psbt/')&&!seen.has(frame.toLowerCase())){
      if(seen.size>=512)throw Error('Too many QR frames');
      const checkedFrame=checkCryptoPsbtFrame(frame);
@@ -63,7 +65,7 @@ export function createJadeSignedCameraReceiver({video,canvas,onSignedPsbt,onStat
    // Verification may reject after a recipient has already switched releases.
    // Do not stop the replacement scan or overwrite its current status.
    if(token!==generation)return;
-   stop();status('Signed QR rejected: '+error.message);return;
+   stop();status(error?.name==='PrivateQrExposureError'?PRIVATE_QR_WARNING:'Signed QR rejected. Use only the signed transaction QR from Jade Plus; never Export Backup, SeedQR or CompactSeedQR.');return;
   }
   if(active&&token===generation)setTimeout(()=>tick(token),100);
  };

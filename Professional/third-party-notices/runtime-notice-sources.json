@@ -521,7 +521,7 @@
   "bundledArtifacts": [
     {
       "path": "Professional/browser-integration/creator-browser.bundle.js",
-      "sha256": "a2223fd18419dd95ba5adbaacfa2c2193a59996560c6b3ed26e878abf3470fbf",
+      "sha256": "fe3e18191e6c1b6f2b0a8a7792d39b7adc447ac6b890343356f4169cddd2118a",
       "observedLockedPackages": [
         "@jspm/core",
         "@keystonehq/alias-sampling",
@@ -582,7 +582,7 @@
     },
     {
       "path": "Professional/browser-integration/professional-verifier.bundle.js",
-      "sha256": "b8e87e02704ecfdf5b49a6e49235f21c90f760f4c5ed7172c0b92fe88f9a2f4e",
+      "sha256": "0428b83833acff36a569dc2183929e4bbe176d38cd4a66690361e8887d9c7ff6",
       "observedLockedPackages": [
         "@jspm/core",
         "@keystonehq/alias-sampling",

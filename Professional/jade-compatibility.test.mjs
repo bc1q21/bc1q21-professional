@@ -104,11 +104,11 @@ test('public Jade testnet account derives the exact existing software fixture ke
  const accountFrames=body=>new UREncoder(new UR(cbor.encode(body),'crypto-account'),60).encodeWhole().join('\n');
  assert.deepEqual(decodeJadeRegtestAccount(accountFrames(accountBody)),account);
  const wrongRoot=new Map(accountBody);wrongRoot.set(1,(parseInt(account.masterFingerprintHex,16)+1)%0x100000000);
- assert.throws(()=>decodeJadeRegtestAccount(accountFrames(wrongRoot)),/fingerprint disagree/);
+ assert.throws(()=>decodeJadeRegtestAccount(accountFrames(wrongRoot)),e=>e.code==='PUBLIC_FINGERPRINT_MISMATCH');
  const modified=new Map(node);modified.set(2,true);assert.throws(()=>decodeJadeRegtestAccount(encode(modified)),/Private/);
  const wrongOrigin=new Map(node);wrongOrigin.set(6,new cbor.Tagged(304,new Map([[1,[84,true,0,true,0,true]],[2,1],[3,3]])));
- assert.throws(()=>decodeJadeRegtestAccount(encode(wrongOrigin)),/selected account origin/);
- assert.throws(()=>decodeJadeRegtestAccount('ur:crypto-seed/abcd'),/Only public/);
+ assert.throws(()=>decodeJadeRegtestAccount(encode(wrongOrigin)),e=>e.code==='PUBLIC_ORIGIN_MISMATCH');
+ assert.throws(()=>decodeJadeRegtestAccount('ur:crypto-seed/abcd'),e=>e.name==='PrivateQrExposureError');
  assert.throws(()=>publicWalletFromJadeAccount({...account,privateKey:'invalid'},5));
 }));
 
@@ -135,7 +135,7 @@ test('explicit TEF coin-type-0 export retains its real origin with regtest chain
    [5,new cbor.Tagged(305,new Map([[1,0],[2,0]]))],
    [6,new cbor.Tagged(304,new Map([[1,[84,true,0,true,0,true]],[2,parseInt(account.masterFingerprintHex,16)],[3,3]]))]]);
   const encode=n=>new UREncoder(new UR(cbor.encode(new cbor.Tagged(303,n)),'crypto-hdkey'),60).encodeWhole().join('\n');
-  assert.throws(()=>decodeJadeRegtestAccount(encode(node)),/selected account origin/);
+  assert.throws(()=>decodeJadeRegtestAccount(encode(node)),e=>e.code==='PUBLIC_ORIGIN_MISMATCH');
   const decoded=decodeJadeRegtestAccount(encode(node),{expectedAccountPath:"m/84'/0'/0'"});
   assert.equal(decoded.accountPath,"m/84'/0'/0'");
   const derived=publicWalletFromJadeAccount(decoded,5);assert.deepEqual(derived.wallet,registration.wallet);
@@ -148,6 +148,6 @@ test('explicit TEF coin-type-0 export retains its real origin with regtest chain
   assert.throws(()=>publicWallet({...derived.wallet,network:'mainnet'}));
   assert.throws(()=>publicWallet({...derived.wallet,genesis:'00'.repeat(32)}));
   const contradictory=new Map(node);contradictory.set(5,new cbor.Tagged(305,new Map([[1,0],[2,1]])));
-  assert.throws(()=>decodeJadeRegtestAccount(encode(contradictory),{expectedAccountPath:"m/84'/0'/0'"}),/contradicts/);
+  assert.throws(()=>decodeJadeRegtestAccount(encode(contradictory),{expectedAccountPath:"m/84'/0'/0'"}),e=>e.code==='PUBLIC_NETWORK_MISMATCH');
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
