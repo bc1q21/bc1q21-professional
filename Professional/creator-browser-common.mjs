@@ -44,3 +44,12 @@ export function creatorOutputReference(request,E){
  const outputs=[...request.intent.gifts.map(g=>({...g,purpose:'Gift · '+g.date})),{...request.intent.serviceFee,purpose:'bc1q21 service fee'},...(request.intent.discovery?[{...request.intent.discovery,purpose:'Beneficiary discovery output'}]:[]),...(request.intent.change?[{...request.intent.change,purpose:'Gift wallet change'}]:[])];
  outputs.forEach((o,i)=>{const tr=document.createElement('tr');for(const value of [i+1,o.purpose,(o.valueSats/1e8).toFixed(8)+' ('+o.valueSats+' sats)',E.scriptAddress(o.scriptPubKeyHex)]){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}tbody.append(tr);});table.append(tbody);reference.append(table);const mining=document.createElement('p');mining.textContent='Mining fee: '+request.feeSats+' sats. '+(request.changeSats===0?'No change output. ':'')+'Read each address and amount as Jade shows that output; do not wait until its final approval screen.';reference.append(mining);return reference;
 }
+
+// Visible before public camera/file controls; no additional customer acknowledgement.
+export function walletSecurityNotice(){
+ const section=document.createElement('aside');section.className='wallet-security-notice';section.setAttribute('role','note');section.setAttribute('aria-label','Important security notice');
+ const title=document.createElement('strong');title.textContent='⚠ IMPORTANT SECURITY NOTICE';const instruction=document.createElement('p');instruction.append('On your Jade Plus, select ',Object.assign(document.createElement('b'),{textContent:'Export Xpub'}),' to display your public wallet QR code.');
+ const warning=document.createElement('p');warning.textContent='Never scan or upload your recovery words, Export Backup, SeedQR or CompactSeedQR using your computer.';const offline=document.createElement('p');offline.textContent='Your recovery words and private keys must remain offline. Scanning the wrong QR can expose private recovery information before this website can reject it.';section.append(title,instruction,warning,offline);return section;
+}
+
+export function reportPrivateQrExposure(){let alert=document.getElementById('private-qr-exposure');if(!alert){alert=document.createElement('aside');alert.id='private-qr-exposure';alert.className='wallet-security-notice';alert.setAttribute('role','alert');document.getElementById('customer-tasks').prepend(alert);}alert.textContent=engine().privateQrWarning;}

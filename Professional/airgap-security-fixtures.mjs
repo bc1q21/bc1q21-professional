@@ -1,0 +1,11 @@
+// PUBLIC DISPOSABLE TEST MATERIAL ONLY. Never fund these keys or use this phrase.
+import {Buffer} from 'buffer';import cbor from 'cbor';import bs58check from 'bs58check';import {UR,UREncoder} from '@ngraveio/bc-ur';
+import {ACTIVE_NETWORK} from './network-profiles.mjs';import {PUBLIC_SYNTHETIC_ACCOUNT} from './fixtures/public-synthetic-wallet.mjs';
+export const syntheticPhrase=Array(11).fill('abandon').concat('about').join(' '),syntheticEntropy=Buffer.alloc(16),coin=ACTIVE_NETWORK==='mainnet'?0:1;
+const raw=Buffer.from(bs58check.decode(PUBLIC_SYNTHETIC_ACCOUNT.xpub)),fp=parseInt(PUBLIC_SYNTHETIC_ACCOUNT.fingerprint,16);
+export const publicNode=()=>new Map([[3,raw.subarray(45)],[4,raw.subarray(13,45)],[6,new cbor.Tagged(304,new Map([[1,[84,true,coin,true,0,true]],[2,fp],[3,3]]))],[8,raw.readUInt32BE(5)]]);
+export const publicRoot=node=>new Map([[1,fp],[2,[new cbor.Tagged(404,new cbor.Tagged(303,node))]]]);
+export const publicUR=(value=publicRoot(publicNode()),type='crypto-account')=>new UREncoder(new UR(cbor.encode(value),type),10000).nextPart();
+export const publicFrames=(value=publicRoot(publicNode()),length=30,count=30)=>{const e=new UREncoder(new UR(cbor.encode(value),'crypto-account'),length);return Array.from({length:count},()=>e.nextPart());};
+const secret=Buffer.alloc(32,1),priv=Buffer.from(raw);priv.writeUInt32BE(0x0488ade4);priv[45]=0;secret.copy(priv,46);export const syntheticXprv=bs58check.encode(priv),syntheticWif=bs58check.encode(Buffer.concat([Buffer.from([128]),secret,Buffer.from([1])]));
+export function privateCases(){const privateNode=publicNode();privateNode.set(2,true);privateNode.set(3,Buffer.concat([Buffer.from([0]),secret]));return [['Standard SeedQR','0000'.repeat(11)+'0003'],['CompactSeedQR',syntheticEntropy.toString('latin1')],['BIP39 phrase',syntheticPhrase],['entropy hex',syntheticEntropy.toString('hex')],['entropy base64',syntheticEntropy.toString('base64')],['extended private key',syntheticXprv],['WIF',syntheticWif],['private descriptor',`wpkh([00000000/84h/0h/0h]${syntheticXprv}/0/*)`],['crypto-seed',publicUR(new Map([[1,syntheticEntropy]]),'crypto-seed')],['crypto-bip39',publicUR(new Map([[1,syntheticPhrase.split(' ')]]),'crypto-bip39')],['private HD key',publicUR(privateNode,'crypto-hdkey')],['master seed HD key',publicUR(new Map([[1,true],[3,syntheticEntropy]]),'crypto-hdkey')]];}

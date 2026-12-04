@@ -18217,13 +18217,13 @@
       init_process2();
       Object.defineProperty(exports10, "__esModule", { value: true });
       exports10.cborDecode = exports10.cborEncode = void 0;
-      var cbor2 = require_main();
+      var cbor3 = require_main();
       var cborEncode = (data) => {
-        return cbor2.encode(data);
+        return cbor3.encode(data);
       };
       exports10.cborEncode = cborEncode;
       var cborDecode = (data) => {
-        return cbor2.decode(Buffer2.isBuffer(data) ? data : Buffer2.from(data, "hex"));
+        return cbor3.decode(Buffer2.isBuffer(data) ? data : Buffer2.from(data, "hex"));
       };
       exports10.cborDecode = cborDecode;
     }
@@ -25969,7 +25969,7 @@
       var errors_1 = require_errors2();
       var ur_1 = __importDefault(require_ur());
       var fountainEncoder_1 = require_fountainEncoder();
-      var URDecoder4 = class _URDecoder {
+      var URDecoder5 = class _URDecoder {
         constructor(fountainDecoder = new fountainDecoder_1.default(), type = "bytes") {
           this.fountainDecoder = fountainDecoder;
           this.type = type;
@@ -25977,8 +25977,8 @@
           this.expected_type = "";
         }
         static decodeBody(type, message) {
-          const cbor2 = bytewords_1.default.decode(message, bytewords_1.default.STYLES.MINIMAL);
-          return new ur_1.default(Buffer2.from(cbor2, "hex"), type);
+          const cbor3 = bytewords_1.default.decode(message, bytewords_1.default.STYLES.MINIMAL);
+          return new ur_1.default(Buffer2.from(cbor3, "hex"), type);
         }
         validatePart(type) {
           if (this.expected_type) {
@@ -26043,8 +26043,8 @@
           }
           const [seq, fragment] = components;
           const [seqNum, seqLength] = _URDecoder.parseSequenceComponent(seq);
-          const cbor2 = bytewords_1.default.decode(fragment, bytewords_1.default.STYLES.MINIMAL);
-          const part = fountainEncoder_1.FountainEncoderPart.fromCBOR(cbor2);
+          const cbor3 = bytewords_1.default.decode(fragment, bytewords_1.default.STYLES.MINIMAL);
+          const part = fountainEncoder_1.FountainEncoderPart.fromCBOR(cbor3);
           if (seqNum !== part.seqNum || seqLength !== part.seqLength) {
             return false;
           }
@@ -26092,7 +26092,7 @@
           return this.fountainDecoder.getProgress();
         }
       };
-      exports10.default = URDecoder4;
+      exports10.default = URDecoder5;
     }
   });
 
@@ -48923,7 +48923,57 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   var import_jsqr = __toESM(require_jsQR(), 1);
-  var import_bc_ur3 = __toESM(require_dist2(), 1);
+
+  // ../qr-import-safety.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var import_bc_ur2 = __toESM(require_dist2(), 1);
+  var import_cbor = __toESM(require_cbor2(), 1);
+  init_buffer();
+  var privateStructure = (value) => {
+    let visited = 0;
+    const inspect2 = (v) => {
+      if (++visited > 8192) return false;
+      if (typeof v === "string") return recognizablePrivateQr(v);
+      if (v instanceof import_cbor.default.Tagged) return inspect2(v.value);
+      if (v instanceof Map) {
+        const key = v.get(3);
+        if (Buffer2.isBuffer(key) && (v.get(1) === true || v.get(2) === true || key.length === 33 && key[0] === 0)) return true;
+        for (const [k, x] of v) if (inspect2(k) || inspect2(x)) return true;
+      } else if (Array.isArray(v)) return v.some(inspect2);
+      return false;
+    };
+    return inspect2(value);
+  };
+  var PRIVATE_QR_WARNING = "Private recovery information may have been exposed to your computer. Do not continue using this wallet until you have assessed its security. Closing this page does not undo the exposure.";
+  var privateQrError = () => Object.assign(new Error(PRIVATE_QR_WARNING), { name: "PrivateQrExposureError" });
+  function recognizablePrivateQr(text, bytes2 = null) {
+    const value = typeof text === "string" ? text.trim() : "";
+    const urLines = value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    if (urLines.length && urLines.every((x) => /^ur:[a-z0-9-]+\/[a-z0-9/-]+$/i.test(x))) return urLines.some((x) => {
+      if (/^ur:(?:crypto-(?:seed|bip39)|seed|bip39)\//i.test(x)) return true;
+      const parts = x.split("/");
+      if (x.length <= 8192 && parts.length === 2 && /^ur:crypto-(account|hdkey)$/i.test(parts[0])) try {
+        const bytes3 = import_bc_ur2.URDecoder.decode(x).cbor;
+        if (bytes3.length <= 1e5) return import_cbor.default.decodeAllSync(bytes3, { max_depth: 16, preventDuplicateKeys: true }).some(privateStructure);
+      } catch {
+      }
+      return false;
+    });
+    if (/ur:(?:crypto-(?:seed|bip39)|seed|bip39)\//i.test(value) || /(?:xprv|tprv|yprv|zprv|uprv|vprv)[1-9A-HJ-NP-Za-km-z]{60,}/.test(value)) return true;
+    if (/^(?:[a-z]{2,8}\s+){11}[a-z]{2,8}$/i.test(value) || /^(?:[a-z]{2,8}\s+){23}[a-z]{2,8}$/i.test(value)) return true;
+    if (/^(?:5[1-9A-HJ-NP-Za-km-z]{50}|[KL][1-9A-HJ-NP-Za-km-z]{51})$/.test(value) || /\((?:5[1-9A-HJ-NP-Za-km-z]{50}|[KL][1-9A-HJ-NP-Za-km-z]{51})\)/.test(value)) return true;
+    if (/^(?:\d{48}|\d{96})$/.test(value) && value.match(/\d{4}/g).every((n) => Number(n) < 2048)) return true;
+    if (!/^ur:/i.test(value) && (/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/i.test(value) || /^(?:[A-Za-z0-9+/]{22}==|[A-Za-z0-9+/]{43}=)$/.test(value))) return true;
+    return !/^ur:/i.test(value) && (bytes2 != null && [16, 32].includes(bytes2.length) || typeof text === "string" && [16, 32].includes(text.length) && /[^\x20-\x7e]/.test(text));
+  }
+  function rejectPrivateQr(text, bytes2 = null) {
+    if (recognizablePrivateQr(text, bytes2)) throw privateQrError();
+  }
+
+  // ../recipient-jade-signed-camera.browser.mjs
+  var import_bc_ur4 = __toESM(require_dist2(), 1);
   init_buffer();
 
   // ../crypto-psbt-transport.mjs
@@ -48931,7 +48981,7 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   init_buffer();
-  var import_bc_ur2 = __toESM(require_dist2(), 1);
+  var import_bc_ur3 = __toESM(require_dist2(), 1);
   var MAX_PSBT_BYTES = 1e5;
   var MAX_QR_FRAMES = 512;
   var MAX_QR_FRAME_CHARS = 8192;
@@ -48983,12 +49033,12 @@ Call removeLoopDetectors before resuming.`);
     const status = (message) => {
       if (typeof onStatus === "function") onStatus(message);
     };
-    let stream = null, active = false, decoder = new import_bc_ur3.URDecoder(), seen = /* @__PURE__ */ new Set(), generation = 0;
+    let stream = null, active = false, decoder = new import_bc_ur4.URDecoder(), seen = /* @__PURE__ */ new Set(), generation = 0;
     let completed = false;
     const stop = () => {
       active = false;
       generation++;
-      decoder = new import_bc_ur3.URDecoder();
+      decoder = new import_bc_ur4.URDecoder();
       seen.clear();
       if (stream) {
         for (const track of stream.getTracks()) {
@@ -49012,7 +49062,7 @@ Call removeLoopDetectors before resuming.`);
     };
     const reset = () => {
       stop();
-      decoder = new import_bc_ur3.URDecoder();
+      decoder = new import_bc_ur4.URDecoder();
       seen = /* @__PURE__ */ new Set();
       completed = false;
       status("Ready to scan Jade signed QR");
@@ -49028,8 +49078,17 @@ Call removeLoopDetectors before resuming.`);
           const ctx = canvas.getContext("2d", { willReadFrequently: true });
           ctx.drawImage(video, 0, 0);
           const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const qr = (0, import_jsqr.default)(image.data, canvas.width, canvas.height, { inversionAttempts: "attemptBoth" });
+          let qr;
+          try {
+            qr = (0, import_jsqr.default)(image.data, canvas.width, canvas.height, { inversionAttempts: "attemptBoth" });
+            if (qr) rejectPrivateQr(qr.data, qr.binaryData);
+          } finally {
+            image.data.fill(0);
+            qr?.binaryData?.fill(0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
           const frame = qr?.data;
+          if (qr && (typeof frame !== "string" || !frame.toLowerCase().startsWith("ur:crypto-psbt/"))) throw Error("Unsupported signed QR");
           if (typeof frame === "string" && frame.toLowerCase().startsWith("ur:crypto-psbt/") && !seen.has(frame.toLowerCase())) {
             if (seen.size >= 512) throw Error("Too many QR frames");
             const checkedFrame = checkCryptoPsbtFrame(frame);
@@ -49051,7 +49110,7 @@ Call removeLoopDetectors before resuming.`);
       } catch (error) {
         if (token !== generation) return;
         stop();
-        status("Signed QR rejected: " + error.message);
+        status(error?.name === "PrivateQrExposureError" ? PRIVATE_QR_WARNING : "Signed QR rejected. Use only the signed transaction QR from Jade Plus; never Export Backup, SeedQR or CompactSeedQR.");
         return;
       }
       if (active && token === generation) setTimeout(() => tick(token), 100);
@@ -49123,9 +49182,9 @@ Call removeLoopDetectors before resuming.`);
 
   // browser-verifier-entry.mjs
   init_buffer();
-  var import_bc_ur4 = __toESM(require_dist2(), 1);
+  var import_bc_ur5 = __toESM(require_dist2(), 1);
   var import_jsqr2 = __toESM(require_jsQR(), 1);
-  var import_cbor = __toESM(require_cbor2(), 1);
+  var import_cbor2 = __toESM(require_cbor2(), 1);
 
   // verify-returned-signature.mjs
   init_dirname();
@@ -50058,7 +50117,7 @@ Call removeLoopDetectors before resuming.`);
       }
       return encoded;
     };
-    const decoded = untag(import_cbor.default.decodeFirstSync(Buffer2.from(ur.cbor)));
+    const decoded = untag(import_cbor2.default.decodeFirstSync(Buffer2.from(ur.cbor)));
     if (ur.type === "crypto-hdkey") return unpackHdkey(decoded);
     if (ur.type === "crypto-account") {
       const descriptors = mapget(decoded, 2);
@@ -50080,7 +50139,7 @@ Call removeLoopDetectors before resuming.`);
   globalThis.bc1q21ProfessionalAttachPublicWalletCamera = function({ video, canvas, startButton, stopButton, statusElement, onPublicXpub }) {
     if (!video || !canvas || !startButton || !stopButton || !statusElement || typeof onPublicXpub !== "function")
       throw Error("Public wallet camera controls missing");
-    let stream = null, active = false, generation = 0, urDecoder = new import_bc_ur4.URDecoder();
+    let stream = null, active = false, generation = 0, urDecoder = new import_bc_ur5.URDecoder();
     const status = (message) => {
       statusElement.textContent = message;
     };
@@ -50136,7 +50195,7 @@ Call removeLoopDetectors before resuming.`);
     };
     const start = async () => {
       stop();
-      urDecoder = new import_bc_ur4.URDecoder();
+      urDecoder = new import_bc_ur5.URDecoder();
       if (!navigator.mediaDevices?.getUserMedia) throw Error("Camera requires localhost or HTTPS");
       const token = generation;
       let acquired = null;
@@ -50376,7 +50435,7 @@ Call removeLoopDetectors before resuming.`);
   var digest2 = "c5cfe8f53212d2aa3a4f2a747993f62a1284e5f973627b1c9410b1ad61659961";
   globalThis.bc1q21ProfessionalVerify = async function(frames) {
     if (!Array.isArray(frames) || frames.length < 1 || frames.length > 512) throw Error("Invalid frame count");
-    const decoder = new import_bc_ur4.URDecoder(), seen = /* @__PURE__ */ new Set();
+    const decoder = new import_bc_ur5.URDecoder(), seen = /* @__PURE__ */ new Set();
     for (const frame of frames) {
       if (typeof frame !== "string" || frame.length > 8192 || !/^ur:crypto-psbt\//i.test(frame)) throw Error("Invalid QR frame");
       const key = frame.trim().toLowerCase();
@@ -50385,7 +50444,7 @@ Call removeLoopDetectors before resuming.`);
       decoder.receivePart(frame);
     }
     if (!decoder.isComplete() || !decoder.isSuccess() || decoder.resultUR().type !== "crypto-psbt") throw Error("Signed Jade QR reconstruction incomplete");
-    const payload = import_cbor.default.decodeFirstSync(Buffer2.from(decoder.resultUR().cbor));
+    const payload = import_cbor2.default.decodeFirstSync(Buffer2.from(decoder.resultUR().cbor));
     if (!Buffer2.isBuffer(payload) && !(payload instanceof Uint8Array)) throw Error("Invalid PSBT payload");
     const bytes2 = Buffer2.from(payload);
     if (bytes2.length > 1e5 || bytes2.subarray(0, 5).toString("hex") !== "70736274ff") throw Error("Invalid PSBT header");

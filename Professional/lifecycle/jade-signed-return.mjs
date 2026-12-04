@@ -1,3 +1,4 @@
+import {rejectPrivateQr} from '../qr-import-safety.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertNetworkIdentity} from '../network-profiles.mjs';
 // Offline, public-only exact-request verification. No RPC or broadcast.
 import assert from 'node:assert/strict';
@@ -19,7 +20,7 @@ export function verifyJadeRequest(request,independentRequestDigest){
  return {requestDigest,kind:body.kind,unsignedPsbtBase64:body.kind==='create'?body.unsigned.unsignedPsbtBase64:body.unsignedPsbtBase64};
 }
 export function readJadeSignedPayload(raw){
- const bytes=Buffer.from(raw);
+ const bytes=Buffer.from(raw);rejectPrivateQr(bytes.toString('utf8'),bytes);
  if(bytes.subarray(0,5).toString('hex')==='70736274ff'){
   assert.ok(bytes.length>=10&&bytes.length<=MAX_PSBT_BYTES,'Signed PSBT exceeds bounds');return bytes.toString('base64');
  }
