@@ -21,7 +21,7 @@ creatorSession.planReviewNavigation?.bindReviewSource(()=>{
   disclaimer:{...legalGate.state(),acceptanceText:DISCLAIMER_POLICY.acceptanceText}};
 });
 const conversionPrice=()=>reviewed&&reviewedPrice?reviewedPrice.usd:conversionSnapshot?.quote.usd??requireFreshPrice(priceQuote);
-const money=sats=>{try{const q=reviewedPrice||priceQuote;const snapshot=reviewed&&reviewedPrice&&priceState(q,q.observedAt)==='fresh';if(priceState(q)==='unavailable'&&!snapshot)return 'USD unavailable';return '$'+Number(satsToUsdEntry(sats,q.usd)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+(priceState(q)==='stale'&&!snapshot?' (stale)':'');}catch{return 'USD unavailable';}};
+const money=sats=>{try{const retained=reviewedPrice||conversionSnapshot?.quote,q=retained||priceQuote;const snapshot=!!retained&&q.observedAt<=Date.now()&&priceState(q,q.observedAt)==='fresh';if(priceState(q)==='unavailable'&&!snapshot)return 'USD unavailable';return '$'+Number(satsToUsdEntry(sats,q.usd)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+(priceState(q)==='stale'&&!snapshot?' (stale)':'');}catch{return 'USD unavailable';}};
 function priceLabel(){
  const q=reviewedPrice||conversionSnapshot?.quote||priceQuote,state=priceState(q);
  const snapshot=(reviewed&&reviewedPrice||conversionSnapshot)?(reviewed?'Reviewed conversion snapshot: ':'Fixed Bitcoin conversion snapshot: ')+q.usd+' USD/BTC, retrieved '+new Date(q.observedAt).toISOString()+'. Fixed satoshi amounts; this is not a current quote (current retrieval status: '+state+').':null;
@@ -135,7 +135,7 @@ function update(){
  }
  renderPanels();
  const entry=amountUnit==='BTC'?$('btc').value:$('usd').value,zero=entry.trim()===''||/^0(?:\.0*)?$/.test(entry.trim());
- $('conversion-note').textContent='';
+ $('conversion-note').textContent=amountUnit==='USD'?(conversionSnapshot?'Bitcoin target fixed. Use the price-update button only if you want to change it; review the amounts again.':'The Bitcoin preview may update with the price until Continue fixes your Bitcoin target. Review the exact release amounts before approval.'):'';
  if(zero){$('usd-preview').textContent=amountUnit==='BTC'?'$0.00':'0.0000 BTC';if(priceState(priceQuote)!=='fresh')$('conversion-note').textContent='Zero-value display only; no fresh conversion price.';}
  else{try{$('usd-preview').textContent=amountUnit==='BTC'?money(btcToSats(v.btc)):satsToBtc(btcToSats(v.btc))+' BTC';}catch{$('usd-preview').textContent=amountUnit==='BTC'?'USD unavailable':'BTC conversion unavailable';}}
 
