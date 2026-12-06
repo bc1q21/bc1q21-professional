@@ -40,3 +40,9 @@ main.container [hidden]{display:none!important}
 #plan-ready .professional-plan-totals table{width:100%;min-width:0;table-layout:fixed}
 #plan-ready .professional-plan-totals :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere;position:static;padding:.65rem}
 #plan-ready .professional-plan-totals th{width:42%}
+
+/* Keep both amount inputs usable without allowing the conversion chip to shrink them. */
+[data-panel="amount"] .row-2{grid-template-columns:minmax(0,1fr) auto}
+[data-panel="amount"] .row-2>label{min-width:0}
+[data-panel="amount"] .result-line{max-width:100%;min-width:0;overflow-wrap:anywhere;flex-wrap:wrap}
+@media(max-width:640px){[data-panel="amount"] .row-2{grid-template-columns:minmax(0,1fr)}}
