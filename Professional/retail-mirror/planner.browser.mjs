@@ -12,7 +12,7 @@ const legalGate=createDisclaimerGate(DISCLAIMER_POLICY);let legalVersion=null,le
 function requireLegalGate(){if(!legalGate.canContinue())throw Error('Review and explicitly accept the approved Professional disclaimer before continuing.');}
 const form=$('planner');let reviewed=null,available=true,inputSnapshot=null,panel='welcome',initialized=false,finalReview=false;
 let resumeFile=null;let pendingReturn=null;try{pendingReturn=creatorSession.planReviewNavigation?.consume()||null;}catch{/* Missing return authority starts the ordinary disclaimer flow. */}
-let amountUnit='BTC',projectionAsOf=new Date().toISOString(),priceQuote=null,reviewedPrice=null,priceLoading=false,conversionSnapshot=null,converting=false,reviewedOnce=false;
+let amountUnit='BTC',projectionAsOf=new Date().toISOString(),priceQuote=null,reviewedPrice=null,priceLoading=false,conversionSnapshot=null,reviewedOnce=false;
 // The shell can read only the actual private gate/review, not a caller-supplied receipt.
 creatorSession.planReviewNavigation?.bindReviewSource(()=>{
  if(!legalGate.canContinue()||!reviewed||!finalReview)return null;
@@ -27,12 +27,13 @@ function priceLabel(){
  const snapshot=(reviewed&&reviewedPrice||conversionSnapshot)?(reviewed?'Reviewed conversion snapshot: ':'Fixed Bitcoin conversion snapshot: ')+q.usd+' USD/BTC, retrieved '+new Date(q.observedAt).toISOString()+'. Fixed satoshi amounts; this is not a current quote (current retrieval status: '+state+').':null;
  const text=snapshot||(state==='unavailable'?'BTC/USD price unavailable. BTC planning remains available.':
   (state==='fresh'?'Fresh retrieved BTC/USD · ':'Stale BTC/USD — not for a new conversion · ')+q.usd+' USD/BTC · retrieved '+new Date(q.observedAt).toISOString()+'. Coinbase retrieval time; not a guaranteed execution price.');
- for(const id of ['price-status','review-price-status','ready-price-status'])$(id).textContent=text;
+ for(const id of ['review-price-status','ready-price-status'])$(id).textContent=text;
+ $('price-status').textContent=snapshot?'Conversion snapshot: '+q.usd+' USD/BTC · current price '+priceState(priceQuote)+'.':state==='fresh'?'Fresh retrieved BTC/USD · '+q.usd+' USD/BTC':state==='stale'?'Stale BTC/USD — unavailable for a new conversion.':'BTC/USD price unavailable. BTC planning remains available.';
 }
 async function refreshPrice(){
  priceLabel();if(priceLoading||reviewed||pendingReturn)return;priceLoading=true;
  try{priceQuote=await fetchBitcoinPrice();}catch{/* Keep only explicitly labelled stale data within its display window. */}
- finally{priceLoading=false;priceLabel();if(!reviewed){update();}}
+ finally{priceLoading=false;if(!reviewed){if(amountUnit==='USD'&&!conversionSnapshot&&captureUsdConversion())changed();update();}priceLabel();}
 }
 function values(){
  let btc=$('btc').value;
@@ -74,7 +75,7 @@ function renderPanels(){
  const oneTimeReview=panel==='schedule'&&values().giftType==='one';
  $('plan-next').hidden=oneTimeReview;$('review').hidden=!oneTimeReview;
  const v=values();let manualValid=true;if(panel==='manual'){try{buildPlannerPreview(v);}catch{manualValid=false;}}
- $('plan-next').disabled=!manualValid||converting||!initialized||!legalGate.canContinue()||(panel==='type'&&!v.giftType)||(panel==='schedule'&&!scheduleValid())||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue()||(panel==='schedule'&&!scheduleValid());
+ $('plan-next').disabled=!manualValid||!initialized||!legalGate.canContinue()||(panel==='type'&&!v.giftType)||(panel==='schedule'&&!scheduleValid())||(panel==='allocation'&&!v.allocation)||(panel==='strategy'&&!form.elements.strategy.value);$('review').disabled=!initialized||!legalGate.canContinue()||(panel==='schedule'&&!scheduleValid());
  for(const button of document.querySelectorAll('[data-gift],#choose-equal,#choose-variable'))button.disabled=!initialized;
  $('stage-heading').textContent=panel==='schedule'&&v.giftType==='one'?'Choose the release date':titles[panel];
  $('plan-back').textContent='Back';$('plan-back').setAttribute('aria-label',panel==='welcome'?'Back to Professional identity':'Back');
@@ -119,7 +120,6 @@ function revoke(){
 function update(){
  const v=values(),one=v.giftType==='one';
  $('start').min=localGiftDate();
- $('reconvert-usd').hidden=amountUnit!=='USD'||!conversionSnapshot;
  $('count-label').hidden=one;$('period-label').hidden=one;$('release-schedule-heading').textContent=one?'Choose the release date':'Choose the release dates';for(const choice of document.querySelectorAll('[name="period-choice"]'))choice.checked=choice.value===$('period').value;
  $('date-label').textContent=one?'First day they can claim':'First date';
  $('btc-label').hidden=amountUnit!=='BTC';$('usd-label').hidden=amountUnit!=='USD';
@@ -135,7 +135,7 @@ function update(){
  }
  renderPanels();
  const entry=amountUnit==='BTC'?$('btc').value:$('usd').value,zero=entry.trim()===''||/^0(?:\.0*)?$/.test(entry.trim());
- $('conversion-note').textContent=amountUnit==='USD'?(conversionSnapshot?'Bitcoin target fixed. Use the price-update button only if you want to change it; review the amounts again.':'The Bitcoin preview may update with the price until Continue fixes your Bitcoin target. Review the exact release amounts before approval.'):'';
+ $('conversion-note').textContent='';
  if(zero){$('usd-preview').textContent=amountUnit==='BTC'?'$0.00':'0.0000 BTC';if(priceState(priceQuote)!=='fresh')$('conversion-note').textContent='Zero-value display only; no fresh conversion price.';}
  else{try{$('usd-preview').textContent=amountUnit==='BTC'?money(btcToSats(v.btc)):satsToBtc(btcToSats(v.btc))+' BTC';}catch{$('usd-preview').textContent=amountUnit==='BTC'?'USD unavailable':'BTC conversion unavailable';}}
 
@@ -164,15 +164,22 @@ function changed(){
  if(snapshot===inputSnapshot)return;
  inputSnapshot=snapshot;
  const hadReview=reviewedOnce||!!reviewed||!!creatorMemory.getItem(PLAN_KEY)||!!creatorMemory.getItem(SAVED_PLAN_KEY);
- revoke();update();$('status').textContent=hadReview?'Plan changed. Review and approve the schedule again.':'';
+ revoke();update();priceLabel();$('status').textContent=hadReview?'Plan changed. Review and approve the schedule again.':'';
  try{creatorMemory.setItem(DRAFT_KEY,JSON.stringify(values()));}catch{available=false;}
+}
+function captureUsdConversion(){
+ try{
+  const usd=$('usd').value,quote=priceQuote,sats=usdToSats(usd,requireFreshPrice(quote));
+  conversionSnapshot={usd,sats,quote};$('btc').value=satsToBtc(sats);return true;
+ }catch{$('btc').value='';return false;}
 }
 function inputChanged(event){
  if(event.target.name==='period-choice')$('period').value=event.target.value;
  if(event.target.name==='strategy')chooseAllocation(event.target.value);
- if(event.target.id==='usd'&&amountUnit==='USD'){
-  if(conversionSnapshot?.usd!==$('usd').value)conversionSnapshot=null;
-  try{$('btc').value=satsToBtc(usdToSats($('usd').value,conversionPrice()));}catch{$('btc').value='';}
+ if(event.target.id==='btc'&&amountUnit==='BTC'&&conversionSnapshot&&$('btc').value!==satsToBtc(conversionSnapshot.sats))conversionSnapshot=null;
+ if(event.target.id==='usd'&&amountUnit==='USD'&&conversionSnapshot?.usd!==$('usd').value){
+  conversionSnapshot=null;
+  captureUsdConversion();
  }
  changed();
 }
@@ -180,19 +187,17 @@ form.addEventListener('input',inputChanged);
 form.addEventListener('change',inputChanged);
 for(const unit of ['BTC','USD'])$('unit-'+unit.toLowerCase()).addEventListener('click',()=>{
  if(amountUnit===unit)return;
- if(unit==='USD'){try{requireFreshPrice(priceQuote);}catch(e){$('status').textContent=e.message;return;}}
+ if(unit==='USD'&&!conversionSnapshot){try{requireFreshPrice(priceQuote);}catch(e){$('status').textContent=e.message;return;}}
  const v=values();
- if(unit==='USD'){try{$('usd').value=satsToUsdEntry(btcToSats(v.btc),conversionPrice());}catch{$('usd').value='';}}
- else $('btc').value=v.btc;
- amountUnit=unit;conversionSnapshot=null;changed();update();
-});
-$('reconvert-usd').addEventListener('click',async()=>{
- if(converting)return;let converted=false;const usd=$('usd').value,previous=conversionSnapshot;converting=true;$('reconvert-usd').disabled=true;update();
- try{const quote=await fetchBitcoinPrice();
-  if(panel!=='amount'||amountUnit!=='USD'||$('usd').value!==usd||conversionSnapshot!==previous)return;
-  const sats=usdToSats(usd,requireFreshPrice(quote));priceQuote=quote;conversionSnapshot={usd,sats,quote};$('btc').value=satsToBtc(sats);changed();converted=true;
- }catch(e){$('status').textContent=e.message;}
- finally{converting=false;$('reconvert-usd').disabled=false;update();priceLabel();if(converted)$('conversion-note').textContent='Bitcoin target updated using the current price. Review all release amounts again.';}
+ if(unit==='USD'){
+  if(conversionSnapshot&&v.btc===satsToBtc(conversionSnapshot.sats))$('usd').value=conversionSnapshot.usd;
+  else try{
+   const quote=priceQuote,usd=satsToUsdEntry(btcToSats(v.btc),requireFreshPrice(quote));
+   // Switching display units must not round or reprice an existing Bitcoin target.
+   $('usd').value=usd;conversionSnapshot={usd,sats:btcToSats(v.btc),quote};
+  }catch{$('usd').value='';}
+ }else $('btc').value=v.btc;
+ amountUnit=unit;changed();update();
 });
 for(const b of document.querySelectorAll('[data-gift]'))b.addEventListener('click',()=>{
  form.elements.giftType.value=b.dataset.gift;changed();revoke();update();$('status').textContent='';
@@ -294,7 +299,7 @@ function restore(){
    panel='amount';
    for(const key of ['btc','usd','count','period','start','manual','growth'])if(typeof v[key]==='string'||typeof v[key]==='number')$(key).value=String(v[key]);
    amountUnit=v.amountUnit==='USD'?'USD':'BTC';
-   const c=v.conversionSnapshot;if(c&&amountUnit==='USD'&&c.usd===$('usd').value&&priceState(c.quote,c.quote?.observedAt)==='fresh'&&usdToSats(c.usd,c.quote.usd)===c.sats)conversionSnapshot=c;
+   const c=v.conversionSnapshot;if(c&&(amountUnit==='USD'||satsToBtc(c.sats)===$('btc').value)&&c.usd===$('usd').value&&priceState(c.quote,c.quote?.observedAt)==='fresh'&&usdToSats(c.usd,c.quote.usd)===c.sats)conversionSnapshot=c;
    if(typeof v.projectionAsOf==='string'&&Number.isFinite(Date.parse(v.projectionAsOf)))projectionAsOf=v.projectionAsOf;
    form.elements.strategy.value=v.decisionVersion===2&&['manual','suggest'].includes(v.strategy)?v.strategy:'';
    for(const name of v.decisionVersion===2?['giftType','allocation']:[]){
