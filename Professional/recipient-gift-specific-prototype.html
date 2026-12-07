@@ -35,6 +35,14 @@ table th:last-child,table td:last-child{text-align:right}
 
 /* Hidden presentation states must not be overridden by button/image display rules. */
 [hidden]{display:none!important}
+/* Scope beneficiary financial tables: scroll complete columns on narrow screens. */
+body.beneficiary-retail .gift-table-scroll table{display:table!important;table-layout:auto;min-width:980px;width:100%}
+body.beneficiary-retail .gift-table-scroll :is(thead,tbody,tfoot){display:table-row-group!important;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+body.beneficiary-retail .gift-table-scroll thead{display:table-header-group!important}body.beneficiary-retail .gift-table-scroll tfoot{display:table-footer-group!important;font-weight:700}
+body.beneficiary-retail .gift-table-scroll tr{display:table-row;margin:0;padding:0;border:0}
+body.beneficiary-retail .gift-table-scroll :is(td,th){display:table-cell;white-space:nowrap;padding:10px 8px!important;overflow-wrap:normal}
+body.beneficiary-retail .gift-table-scroll td::before{content:none}body.beneficiary-retail .gift-table-scroll small{white-space:normal;display:inline-block;max-width:150px}
+body.beneficiary-retail .gift-table-scroll [hidden]{display:none!important}
 </style>
 </head>
 <body><main>
