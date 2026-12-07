@@ -6,6 +6,7 @@ import {assembleGiftWallet,verifyGiftWallet,giftReceivingDetails,acknowledgeGift
 import {prepareBetaCreation,keyScript,GENESIS,digest} from './lifecycle/public-model.mjs';
 import {createPublicPlan} from './public-date-planner.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
+import {ACTIVE_NETWORK} from './network-profiles.mjs';
 const account={accountXpub:PUBLIC_SYNTHETIC_ACCOUNT.xpub,accountPath:PUBLIC_SYNTHETIC_ACCOUNT.origin,masterFingerprintHex:PUBLIC_SYNTHETIC_ACCOUNT.fingerprint};
 const plan=createPublicPlan({btc:'0.00030000',count:3,period:'monthly',start:'2030-01-02'});
 const connect=()=>assembleGiftWallet({account,plan});
@@ -62,3 +63,38 @@ test('both historical BIP84 origins preserve exact displayed receive/change path
  }
  assert.throws(()=>assembleGiftWallet({account:{...account,accountPath:"m/49'/0'/0'"},plan}));
 });
+
+// Creator-only eligible unconfirmed evidence; no RPC, real wallet or network.
+function pendingFundingFixture({parentValue=50000,witness=true}={}){
+ const {r}=funding(40000),previous=new bitcoin.Transaction();previous.addInput(Buffer.alloc(32,71),0);previous.addOutput(Buffer.from('0014'+'12'.repeat(20),'hex'),parentValue);
+ const parent=new bitcoin.Transaction();parent.addInput(previous.getHash(),0);if(witness)parent.setWitness(0,[Buffer.from('01','hex')]);parent.addOutput(Buffer.from(keyScript(r.wallet.creator),'hex'),40000);
+ const tip='ab'.repeat(32),flags={confirmed:false,ancestorConfirmed:true,conflict:false,spent:false,missing:false,wrongValue:false},calls=[];
+ const decode=hex=>{const t=bitcoin.Transaction.fromHex(hex);return {txid:t.getId(),outputs:t.outs.map(o=>({scriptPubKeyHex:o.script.toString('hex'),valueSats:o.value}))};};
+ const engine={GENESIS,address:()=>giftReceivingDetails(r,plan).address,keyScript,decodeTransaction:decode,fundingParentDetails:hex=>{const t=bitcoin.Transaction.fromHex(hex);return {txid:t.getId(),virtualSize:t.virtualSize(),coinbase:t.isCoinbase(),inputs:t.ins.map(i=>({txid:Buffer.from(i.hash).reverse().toString('hex'),vout:i.index,segwit:i.witness.length>0}))};}};
+ const fetcher=async(url,options)=>{calls.push([url,options.method]);const path=new URL(url).pathname;let data;
+  if(path==='/block-height/0')data=GENESIS;else if(path==='/blocks/tip/hash')data=tip;else if(path==='/block/'+tip)data={id:tip,height:100};else if(path==='/block/'+tip+'/status')data={in_best_chain:true};
+  else if(path.includes('/address/'))data=[{txid:parent.getId(),vout:0,value:flags.wrongValue?40001:40000,status:{confirmed:flags.confirmed}}];
+  else if(path==='/tx/'+parent.getId()+'/hex'){if(flags.missing)return {ok:false,status:404,text:async()=>''};data=parent.toHex();}
+  else if(path==='/tx/'+previous.getId()+'/hex')data=previous.toHex();
+  else if(path.endsWith('/status')){const confirmed=path.includes(previous.getId())?flags.ancestorConfirmed:flags.confirmed;data=confirmed?{confirmed:true,block_height:90,block_hash:tip}:{confirmed:false};}
+  else if(path==='/tx/'+previous.getId()+'/outspends')data=[{spent:true,txid:flags.conflict?'88'.repeat(32):parent.getId(),vin:0}];
+  else if(path==='/tx/'+parent.getId()+'/outspends')data=[flags.spent?{spent:true,txid:'99'.repeat(32)}:{spent:false}];
+  else throw Error('Unexpected fixture endpoint '+path);
+  return {ok:true,text:async()=>typeof data==='string'?data:JSON.stringify(data)};
+ };
+ return {r,parent,previous,flags,calls,args:{url:'https://synthetic.invalid',wallet:r.wallet,engine,applicationOrigin:'https://app.invalid',fetcher,includeFees:false,allowUnconfirmed:true}};
+}
+test('Step168F eligible unconfirmed parent verifies exact bytes/ancestors/unspent; default remains confirmed-only',async()=>{
+ const x=pendingFundingFixture(),result=await inspectIndependentFunding(x.args);assert.equal(result.unconfirmedFunding,true);assert.equal(result.utxos[0].txid,x.parent.getId());assert.equal(result.utxos[0].fundingTxHex,x.parent.toHex());
+ const made=prepareBetaCreation({network:ACTIVE_NETWORK,genesis:GENESIS,plan,wallet:x.r.wallet,utxos:result.utxos,discovery:x.r.discovery});assert.equal(made.principalSats,30000);
+ await assert.rejects(inspectIndependentFunding({...x.args,allowUnconfirmed:false}),/confirmed/);x.flags.confirmed=true;const confirmed=await inspectIndependentFunding(x.args);assert.equal(confirmed.unconfirmedFunding,false);assert.deepEqual(confirmed.utxos,result.utxos);assert.equal(prepareBetaCreation({network:ACTIVE_NETWORK,genesis:GENESIS,plan,wallet:x.r.wallet,utxos:confirmed.utxos,discovery:x.r.discovery}).unsigned.unsignedPsbtBase64,made.unsigned.unsignedPsbtBase64);
+ assert(x.calls.every(c=>c[1]==='GET'&&!c[0].includes('xpub')));
+});
+test('Step168F missing/replaced/conflicting/spent/wrong funding and unsupported parents reject without submission',async()=>{
+ for(const [key,value,pattern] of [['missing',true,/404/],['conflict',true,/replaced|conflicted/],['spent',true,/spent/],['wrongValue',true,/amount mismatch/],['ancestorConfirmed',false,/earlier payment/]]){const x=pendingFundingFixture();x.flags[key]=value;await assert.rejects(inspectIndependentFunding(x.args),pattern);assert(x.calls.every(c=>c[1]==='GET'));}
+ for(const options of [{witness:false},{parentValue:40000}]){const x=pendingFundingFixture(options);await assert.rejects(inspectIndependentFunding(x.args),/confirmation|confirm/);x.flags.confirmed=true;assert.equal((await inspectIndependentFunding(x.args)).unconfirmedFunding,false);}
+});
+
+test('Step168F provider-observed fractional-fee parent is not rejected by an invented one-sat relay floor',async()=>{const x=pendingFundingFixture({parentValue:40010});assert(10/x.parent.virtualSize()<1);assert.equal((await inspectIndependentFunding(x.args)).unconfirmedFunding,true);});
+
+test('Step168F sufficient confirmed funds bypass irrelevant pending-policy waits; insufficient confirmed funds can combine eligible pending funds',async()=>{const x=pendingFundingFixture(),confirmed=new bitcoin.Transaction();confirmed.addInput(Buffer.alloc(32,93),0);confirmed.addOutput(Buffer.from(keyScript(x.r.wallet.creator),'hex'),100000);const original=x.args.fetcher;x.args.fetcher=async(url,options)=>{const p=new URL(url).pathname;let data;if(p.includes('/address/'))data=[{txid:confirmed.getId(),vout:0,value:100000,status:{confirmed:true}},{txid:x.parent.getId(),vout:0,value:40000,status:{confirmed:false}}];else if(p==='/tx/'+confirmed.getId()+'/hex')data=confirmed.toHex();else if(p==='/tx/'+confirmed.getId()+'/status')data={confirmed:true,block_height:90,block_hash:'ab'.repeat(32)};else if(p==='/tx/'+confirmed.getId()+'/outspends')data=[{spent:false}];else return original(url,options);return {ok:true,text:async()=>typeof data==='string'?data:JSON.stringify(data)};};x.flags.ancestorConfirmed=false;const enough=await inspectIndependentFunding({...x.args,requiredSats:30000});assert.equal(enough.unconfirmedFunding,false);assert.equal(enough.utxos.length,1);assert.equal(enough.utxos[0].txid,confirmed.getId());await assert.rejects(inspectIndependentFunding({...x.args,requiredSats:130000}),/earlier payment/);x.flags.ancestorConfirmed=true;const combined=await inspectIndependentFunding({...x.args,requiredSats:130000});assert.equal(combined.utxos.length,2);assert.equal(combined.unconfirmedFunding,true);assert.equal(combined.utxos.reduce((n,u)=>n+u.valueSats,0),140000);});
