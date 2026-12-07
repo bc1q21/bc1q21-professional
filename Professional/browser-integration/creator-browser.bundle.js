@@ -51148,6 +51148,10 @@ Call removeLoopDetectors before resuming.`);
     verifySignedBase64(request, signed) {
       return verifyLifecycleJadeReturn({ request, independentRequestDigest: request.requestDigest, signedPsbtBase64: signed });
     },
+    fundingParentDetails(raw) {
+      const tx = import_bitcoinjs_lib12.default.Transaction.fromHex(raw);
+      return { txid: tx.getId(), virtualSize: tx.virtualSize(), coinbase: tx.isCoinbase(), inputs: tx.ins.map((i) => ({ txid: Buffer2.from(i.hash).reverse().toString("hex"), vout: i.index, segwit: i.witness.length > 0 })) };
+    },
     decodeTransaction(raw) {
       const tx = import_bitcoinjs_lib12.default.Transaction.fromHex(raw);
       return { txid: tx.getId(), outputs: tx.outs.map((o) => ({ valueSats: o.value, scriptPubKeyHex: o.script.toString("hex") })) };

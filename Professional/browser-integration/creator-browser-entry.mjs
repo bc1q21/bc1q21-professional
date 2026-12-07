@@ -27,6 +27,7 @@ globalThis.bc1q21CreatorEngine={privateQrWarning:PRIVATE_QR_WARNING,assembleGift
  signedPayload:payload=>readJadeSignedPayload(Buffer.from(payload)),
 prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRecoveredClaim,verifyRecoveredFunding,finalizeRecoveredClaim,GENESIS,digest,canonical,keyScript,deriveRecoveryPublicKeys,giftAccessURL,inspectGiftAccess,verifyWalletRegistration,verifyJadeRequest,verifyLifecycleJadeReturn,createJadeSignedCameraReceiver,
  verifySignedBase64(request,signed){return verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});},
+ fundingParentDetails(raw){const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),virtualSize:tx.virtualSize(),coinbase:tx.isCoinbase(),inputs:tx.ins.map(i=>({txid:Buffer.from(i.hash).reverse().toString('hex'),vout:i.index,segwit:i.witness.length>0}))};},
  decodeTransaction(raw){const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};},
  scriptAddress:hex=>bitcoin.address.fromOutputScript(Buffer.from(hex,'hex'),activeBitcoinNetwork(bitcoin)),
  address:key=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(key.publicKeyHex,'hex'),network:activeBitcoinNetwork(bitcoin)}).address,
