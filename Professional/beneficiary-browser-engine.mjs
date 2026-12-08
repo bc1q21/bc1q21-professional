@@ -79,7 +79,7 @@ export function beneficiaryReleaseStatus(r,pending=false){
  if(!r.unspent&&r.spendingState==='confirmed')return {label:'Claimed',colour:'#4444ef'};
  if(pending||r.spendingState==='pending')return {label:'Pending confirmation',colour:'#f59e0b'};
  if(!r.unspent)return {label:r.spendingState==='unknown'?'Status unavailable':'Claimed',colour:r.spendingState==='unknown'?'#667085':'#4444ef'};
- return r.mature?{label:'Ready',colour:'#10b981'}:{label:'Locked',colour:'#f59e0b'};
+ return r.mature?{label:'Unclaimed',detail:'Available to redeem',colour:'#10b981'}:{label:'Unclaimed',detail:'Not yet available',colour:'#f59e0b'};
 }
 // A missing lookup is not proof that an observed payment disappeared. Preserve
 // last verified evidence separately; callers must recheck inputs before recovery.
@@ -138,7 +138,7 @@ export async function redemptionHistory(rows,network,engine){
   try{const raw=await network.request('/tx/'+txid+'/hex'),decoded=engine.inspectRedemptionTransaction(raw,rows);if(decoded.txid!==txid)throw Error('Redemption bytes differ');
    const members=rows.filter(r=>r.spendingTxid===txid);if(members.some(r=>!decoded.inputs.some(i=>i.txid===r.txid&&i.vout===r.vout)))throw Error('Redemption does not spend the recorded release');
    const observed=await network.observe(raw);if(observed.state==='NOT OBSERVED')throw Error('Redemption currently unavailable');
-   records.push({...decoded,state:observed.state,confirmedAt:observed.blockTime??null,ids:members.map(r=>r.id)});
+   records.push({...decoded,state:observed.state,confirmedAt:observed.blockTime??null,observation:observed,rawTransactionHex:raw,ids:members.map(r=>r.id)});
   }catch(error){records.push({txid,accountingAvailable:false,state:'UNAVAILABLE',reason:error.message});}
  }
  return records;
