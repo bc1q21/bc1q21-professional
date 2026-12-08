@@ -36,13 +36,38 @@ table th:last-child,table td:last-child{text-align:right}
 /* Hidden presentation states must not be overridden by button/image display rules. */
 [hidden]{display:none!important}
 /* Scope beneficiary financial tables: scroll complete columns on narrow screens. */
-body.beneficiary-retail .gift-table-scroll table{display:table!important;table-layout:auto;min-width:980px;width:100%}
+body.beneficiary-retail .gift-table-scroll table{display:table!important;table-layout:auto;min-width:0;width:100%}
 body.beneficiary-retail .gift-table-scroll :is(thead,tbody,tfoot){display:table-row-group!important;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 body.beneficiary-retail .gift-table-scroll thead{display:table-header-group!important}body.beneficiary-retail .gift-table-scroll tfoot{display:table-footer-group!important;font-weight:700}
 body.beneficiary-retail .gift-table-scroll tr{display:table-row;margin:0;padding:0;border:0}
-body.beneficiary-retail .gift-table-scroll :is(td,th){display:table-cell;white-space:nowrap;padding:10px 8px!important;overflow-wrap:normal}
+body.beneficiary-retail .gift-table-scroll :is(td,th){display:table-cell;white-space:normal;padding:10px 8px!important;overflow-wrap:normal}
 body.beneficiary-retail .gift-table-scroll td::before{content:none}body.beneficiary-retail .gift-table-scroll small{white-space:normal;display:inline-block;max-width:150px}
 body.beneficiary-retail .gift-table-scroll [hidden]{display:none!important}
+/* Step168.49: one authoritative row/checkbox, table on desktop, labelled cards on phones. */
+#customer-tasks:not([data-current-task="releases"])>.beneficiary-values{display:none}
+.beneficiary-values:empty{display:none}.beneficiary-values .beneficiary-gift-hero{margin:0 0 16px}
+.beneficiary-remaining>span{display:flex;justify-content:space-between;gap:12px;margin:8px 0;flex-wrap:wrap}
+.beneficiary-remaining>span>strong{font-variant-numeric:tabular-nums}
+.beneficiary-chain-facts{margin:12px 0}.beneficiary-chain-facts dt{font-weight:600}.beneficiary-chain-facts dd{margin:4px 0 12px;overflow-wrap:anywhere}
+body.beneficiary-retail .gift-table-scroll th{white-space:normal;min-width:0}
+.redemption-history>.beneficiary-claim-summary td{font-variant-numeric:tabular-nums}
+@media(max-width:800px){
+ body.beneficiary-retail .gift-table-scroll{overflow:visible;max-width:100%}
+ body.beneficiary-retail .gift-table-scroll table{display:block!important;min-width:0;width:100%;table-layout:auto}
+ body.beneficiary-retail .gift-table-scroll thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ body.beneficiary-retail .gift-table-scroll :is(tbody,tfoot){display:block!important;width:100%}
+ body.beneficiary-retail .gift-table-scroll tr{display:block;margin:12px 0;padding:12px;border:1px solid #d9e2ee;border-radius:8px}
+ body.beneficiary-retail .gift-table-scroll td{display:block;white-space:normal;max-width:none;width:100%;text-align:left!important;padding:8px 0!important;overflow-wrap:anywhere;border:0}
+ body.beneficiary-retail .gift-table-scroll td::before{content:attr(data-label);display:block;font-weight:600;font-size:.8rem;color:#506174;margin-bottom:3px}
+ body.beneficiary-retail .gift-table-scroll :is(td,th)[hidden]{display:none!important}
+ body.beneficiary-retail .gift-table-scroll tfoot td:empty{display:none}
+ body.beneficiary-retail .gift-table-scroll tbody tr[data-redemption="none"] td:nth-child(n+7){display:none}
+ .gift-overview table.beneficiary-claim-summary{min-width:0}
+ .beneficiary-claim-summary,.beneficiary-claim-summary tbody,.beneficiary-claim-summary tr{display:block!important;width:100%}
+ .beneficiary-claim-summary :is(th,td){display:block!important;width:100%;padding:6px 0!important;text-align:left!important}
+ .beneficiary-claim-summary tr{padding:10px 0;border-bottom:1px solid #d9e2ee}
+ .beneficiary-remaining>span{display:block}.beneficiary-remaining>span>strong{display:block;margin:3px 0 12px;overflow-wrap:anywhere}
+}
 </style>
 </head>
 <body><main>
