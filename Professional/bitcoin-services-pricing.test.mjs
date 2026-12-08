@@ -74,3 +74,45 @@ test('creator reviewed fee context retains snapshot; live funding refresh never 
  const text=readFileSync(new URL('beneficiary-browser.mjs',import.meta.url),'utf8');assert.match(text,/net\(\)\.url!==preparedService/);assert.match(text,/reviewedRate:p\.rate/);// Submission now captures the immutable reviewed claim rather than reading mutable UI state.
  assert.match(text,/const p=exactClaim\(\),receipt=signed/);assert.match(text,/releases:p\.releases,account:selectedAccount,network:service,engine:E,reviewedRate:p\.rate/);
 });
+
+// Step168.47C: exact advertised-tip classification; no real network calls.
+import {stableChainRead} from './bitcoin-service-evidence.mjs';
+import {readOperation} from './customer-background.mjs';
+function p47Network(reply,readRetryState){const calls=[],tip='ab'.repeat(32);return {tip,calls,network:transactionNetwork({url:source,applicationOrigin:'https://app.invalid',engine:{GENESIS:ACTIVE_GENESIS,decodeTransaction:()=>({txid:'aa'.repeat(32)})},readRetryState,fetcher:async(url,opts)=>{assert.equal(opts.method,'GET');assert.equal(opts.credentials,'omit');calls.push(url);return reply(new URL(url).pathname,tip);}})};}
+test('P47C only HTTP404 from the just-advertised tip block receives transient classification',async()=>{
+ const s=p47Network((path,tip)=>new Response(path==='/block-height/0'?ACTIVE_GENESIS:path==='/blocks/tip/hash'?tip:'Block not found',{status:['/block-height/0','/blocks/tip/hash'].includes(path)?200:404}));
+ await assert.rejects(s.network.tip(),e=>e.code==='TIP_BLOCK_UNAVAILABLE'&&e.status===404);assert.equal(s.calls.length,3);
+ for(const path of ['/tx/'+'aa'.repeat(32)+'/hex','/block/'+'cd'.repeat(32),'/block/'+'cd'.repeat(32)+'/status'])await assert.rejects(s.network.request(path),e=>e.status===404&&e.code===undefined);
+ const b=p47Network((path,tip)=>new Response(path==='/block-height/0'?ACTIVE_GENESIS:path==='/blocks/tip/hash'?tip:'Unavailable',{status:path.startsWith('/block/')?503:200}));await assert.rejects(b.network.tip(),e=>e.status===503&&e.code===undefined);
+});
+test('P47C one opted-in full read retries same advertised-tip failure once; defaults never retry404',async()=>{
+ const failure=()=>Object.assign(Error('Bitcoin service HTTP404: Block not found'),{code:'TIP_BLOCK_UNAVAILABLE'});let attempts=0,retries=0;
+ const run=async()=>{if(++attempts===1)throw failure();return 'fully verified';};assert.equal(await stableChainRead(run,()=>{throw Error('no detached pre-read');},{retryTipBlock:true,onRetry:()=>retries++}),'fully verified');assert.equal(attempts,2);assert.equal(retries,1);
+ attempts=0;await assert.rejects(stableChainRead(run,()=>{}),e=>e.code==='TIP_BLOCK_UNAVAILABLE');assert.equal(attempts,1);
+ attempts=0;await assert.rejects(stableChainRead(async()=>{attempts++;throw failure();},()=>{},{retryTipBlock:true}),e=>e.code==='TIP_BLOCK_UNAVAILABLE');assert.equal(attempts,2);
+});
+test('P47C nested existing chain recovery and outer tip recovery share a single complete-read allowance',async()=>{
+ for(const order of ['chain-first','tip-first']){const retryState={remaining:1};let attempts=0;
+  const body=async()=>{attempts++;if((order==='chain-first')===(attempts===1))throw Error('Chain changed during verification');throw Object.assign(Error('block unavailable'),{code:'TIP_BLOCK_UNAVAILABLE'});};
+  await assert.rejects(stableChainRead(()=>stableChainRead(body,async()=>({hash:'ab'.repeat(32),height:10,mediantime:1000}),{retryState}),async()=>({hash:'ab'.repeat(32),height:10,mediantime:1000}),{retryState,retryTipBlock:true}));assert.equal(attempts,2);assert.equal(retryState.remaining,0);
+ }
+});
+test('P47C revalidation consumes original request cap and timeout instead of allocating a new operation',async()=>{
+ for(const kind of ['requests','time']){let clock=0,fetches=0,attempts=0;const op=readOperation({now:()=>clock,maxRequests:1,timeoutMs:100,fetcher:()=>{fetches++;return new Response('read');}});
+  try{await assert.rejects(stableChainRead(async()=>{attempts++;await op.fetch('https://synthetic.invalid');if(kind==='time')clock=100;throw Object.assign(Error('block unavailable'),{code:'TIP_BLOCK_UNAVAILABLE'});},()=>{},{retryTipBlock:true,onRetry:()=>op.check()}),/budget/);assert.equal(fetches,1);assert(attempts<=2);}finally{op.cancel();}
+ }
+});
+test('P47C unrelated404, malformed identity and changed context cannot use a transient retry',async()=>{
+ for(const error of [Object.assign(Error('HTTP404'),{status:404}),Error('genesis mismatch'),Error('Invalid tip evidence')]){let n=0;await assert.rejects(stableChainRead(async()=>{n++;throw error;},()=>{},{retryTipBlock:true}));assert.equal(n,1);}
+ let n=0;await assert.rejects(stableChainRead(async()=>{n++;throw Object.assign(Error('block unavailable'),{code:'TIP_BLOCK_UNAVAILABLE'});},()=>{},{retryTipBlock:true,onRetry:()=>{throw Object.assign(Error('Cancelled'),{name:'AbortError'});}}),{name:'AbortError'});assert.equal(n,1);
+});
+test('P47C nested spending observations cannot reset a consumed public retry allowance',async()=>{
+ let hashReads=0,rawReads=0;const retryState={remaining:0};const s=p47Network((path,tip)=>{
+  if(path==='/block-height/0')return new Response(ACTIVE_GENESIS);
+  if(path==='/blocks/tip/hash')return new Response(++hashReads===1?tip:'ef'.repeat(32));
+  if(path.startsWith('/block/'))return new Response(JSON.stringify({id:path.split('/')[2],height:10,mediantime:1000}));
+  if(path.endsWith('/status'))return new Response(JSON.stringify({confirmed:false}));
+  if(path.endsWith('/hex')){rawReads++;return new Response('00');}
+  throw Error('Unexpected synthetic endpoint');
+ },retryState);await assert.rejects(s.network.observe('00'),/Chain changed/);assert.equal(rawReads,1);assert.equal(retryState.remaining,0);
+});
