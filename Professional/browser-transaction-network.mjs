@@ -16,7 +16,7 @@ export function submissionDescription(state,observation=state.state){
  if(phase==='SUBMISSION IN PROGRESS')return 'Broadcast submission in progress';
  return observation;
 }
-export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch}){
+export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch,readRetryState}){
  assertActiveEngine(engine);const base=independentServiceURL(url,applicationOrigin);
  async function transport(path,{raw,optional=false}={}){
   const r=await fetcher(base+path,{method:raw===undefined?'GET':'POST',body:raw,headers:raw===undefined?{}:{'Content-Type':'text/plain'},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
@@ -31,7 +31,8 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
  async function tip(){
   if(await request('/block-height/0')!==ACTIVE_GENESIS)throw Error('Bitcoin network/genesis mismatch');
   const hash=await request('/blocks/tip/hash');if(!/^[0-9a-f]{64}$/.test(hash))throw Error('Invalid tip');
-  const b=JSON.parse(await request('/block/'+hash));if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return validateTip({...b,hash});
+  let text;try{text=await request('/block/'+hash);}catch(error){if(error instanceof ServiceHTTPError&&error.status===404)error.code='TIP_BLOCK_UNAVAILABLE';throw error;}
+  const b=JSON.parse(text);if(b.id!==hash||!Number.isSafeInteger(b.height)||!Number.isSafeInteger(b.mediantime))throw Error('Invalid tip evidence');return validateTip({...b,hash});
  }
  async function observeOnce(raw){
   const expected=engine.decodeTransaction(raw),t=await tip();const text=await request('/tx/'+expected.txid+'/status',{optional:true});
@@ -50,7 +51,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch})
   if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
   return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,blockTime:status.block_time??null,confirmations:t.height-status.block_height+1,tip:t};
  }
- const observe=raw=>stableChainRead(()=>observeOnce(raw),tip);
+ const observe=raw=>stableChainRead(()=>observeOnce(raw),tip,{retryState:readRetryState});
  async function send({raw,state,revalidate,authorizeRetry},retry){
   requireHostedTransactionNetwork();assertRecordNetwork(state,{legacyRegtest:true});
   if(submitting.has(state))throw Error('Submission already in progress');

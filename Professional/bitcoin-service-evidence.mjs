@@ -32,11 +32,15 @@ export async function readServiceText(response,limit=2000000){
 
 // Restart the complete read once only when fresh same-service evidence proves
 // that a new block overtook the sampled tip. Never relax confirmation checks.
-export async function stableChainRead(run,readTip){
+// Public monitoring may opt in to advertised-tip404; nested reads share one allowance.
+export async function stableChainRead(run,readTip,{retryState={remaining:1},retryTipBlock=false,onRetry=()=>{}}={}){
+ if(!retryState||![0,1].includes(retryState.remaining))throw Error('Invalid stable-read retry allowance');
  try{return await run();}catch(error){
-  if(error.code!=='CONFIRMATION_AHEAD_OF_TIP'&&!/^Chain changed/.test(error.message))throw error;
-  const fresh=validateTip(await readTip());
-  if(error.code==='CONFIRMATION_AHEAD_OF_TIP'&&(fresh.height<error.requiredHeight||fresh.hash===error.sampledTip.hash))throw error;
+  const transientTip=retryTipBlock&&error.code==='TIP_BLOCK_UNAVAILABLE';
+  if(!retryState.remaining||(!transientTip&&error.code!=='CONFIRMATION_AHEAD_OF_TIP'&&!/^Chain changed/.test(error.message)))throw error;
+  retryState.remaining=0;
+  if(!transientTip){const fresh=validateTip(await readTip());if(error.code==='CONFIRMATION_AHEAD_OF_TIP'&&(fresh.height<error.requiredHeight||fresh.hash===error.sampledTip.hash))throw error;}
+  onRetry(error);
   return run();
  }
 }

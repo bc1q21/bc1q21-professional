@@ -80,3 +80,69 @@ test('V49 mobile selection keeps the identical checkboxes, eligibility and unsig
 test('V49 multiple redemption transactions retain individual fees and one meaningful consolidated total',async()=>{const s=await session();try{await v49State(s,'multiple');assert.equal(await s.page.locator('.redemption-history table').count(),2);const total=s.page.locator('.redemption-history>.beneficiary-remaining');assert.equal(await total.count(),1);assert.match(await total.textContent(),/Confirmed transaction subtotal \(2 of 2\).*Gross 0.00020000 BTC.*Mining fees 0.00000796 BTC.*Net outputs 0.00019204 BTC/);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);}finally{await s.close();}});
 
 test('V49 compact smartphone initial public view does not scroll past the prioritized gift value',async()=>{const s=await session();try{await s.page.setViewportSize({width:320,height:568});await v49State(s,'recorded');const view=await s.page.evaluate(()=>({scroll:scrollY,hero:document.querySelector('.beneficiary-gift-hero').getBoundingClientRect().bottom}));assert.equal(view.scroll,0);assert(view.hero<=568);assert(await s.page.locator('.beneficiary-gift-hero').isVisible());await financialShot(s,'v49-compact-320',320,568);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);}finally{await s.close();}});
+
+// Public monitoring diagnostics use synthetic chain data and a read-only test hook.
+async function p47Session(){const s=await session();await s.page.route(origin+'/beneficiary-browser.mjs',async r=>r.fulfill({contentType:'application/javascript',body:await readFile(root+'beneficiary-browser.mjs','utf8')+'\nglobalThis.__p47=()=>({account:!!account,prepared:!!prepared,signed:!!signed,authorization:!!authorization,broadcastConsent:!!broadcastConsent,departed,requests:publicGiftMonitor?.requests,stopped:publicGiftMonitor?.stopped});'}));await s.page.clock.install();return s;}
+async function p47Ready(s){const g=await mainnetGift(s,{recorded:true});await s.page.locator('#beneficiary-connect-linked:not([hidden])').waitFor();await s.page.locator('.financial-methods').filter({hasText:'Creator-recorded quote'}).waitFor({state:'attached'});await new Promise(r=>setTimeout(r,200));await s.page.clock.runFor(300);return g;}
+async function p47NoAuthority(s){const v=await s.page.evaluate(()=>__p47());for(const k of ['account','prepared','signed','authorization','broadcastConsent'])assert.equal(v[k],false,k);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);assert.equal(await s.page.evaluate(()=>localStorage.length+sessionStorage.length),0);}
+test('P47C failed public check must fully revalidate an unchanged snapshot before restoring availability',{timeout:60000},async()=>{
+ const s=await p47Session();try{const g=await p47Ready(s);let fail=true,rawChecks=0;
+  await s.page.route(service+'/tx/'+g.c.signed.txid+'/hex',r=>{rawChecks++;return r.fallback();});
+  await s.page.route(service+'/block/'+'ab'.repeat(32),r=>{if(fail){fail=false;return r.fulfill({status:503,body:'Synthetic temporary unavailable'});}return r.fallback();});
+  await s.page.clock.fastForward(31000);await s.page.locator('#beneficiary-status').filter({hasText:'Gift link verification unavailable'}).waitFor();assert(await s.page.locator('#beneficiary-connect-linked').isHidden());assert.match(await s.page.locator('.gift-overview>.beneficiary-remaining').textContent(),/Current verification unavailable/);const before=rawChecks;
+  await s.page.clock.fastForward(6000);await s.page.clock.runFor(300);await s.page.locator('#beneficiary-connect-linked:not([hidden])').waitFor({timeout:4000});assert(rawChecks>before,'unchanged snapshot requires full funding revalidation');assert(!/Current verification unavailable/.test(await s.page.locator('.gift-overview>.beneficiary-remaining').textContent()));await p47NoAuthority(s);
+ }finally{await s.close();}
+});
+
+test('P47C transient advertised-tip404 forces one complete same-provider recovery without authority',{timeout:60000},async()=>{
+ const s=await p47Session();try{const g=await p47Ready(s);let failures=0,rawChecks=0;const baselineRequests=await s.page.evaluate(()=>__p47().requests);
+  await s.page.route(service+'/tx/'+g.c.signed.txid+'/hex',r=>{rawChecks++;return r.fallback();});
+  await s.page.route(service+'/block/'+'ab'.repeat(32),r=>{if(!failures++){return r.fulfill({status:404,body:'Block not found'});}return r.fallback();});
+  await s.page.clock.fastForward(31000);await s.page.waitForFunction(()=>document.querySelector('#beneficiary-public-retry').hidden===true&&__p47().requests>10);await s.page.locator('#beneficiary-connect-linked:not([hidden])').waitFor();assert.equal(rawChecks>=1,true);assert.equal((await s.page.evaluate(()=>__p47().requests))-baselineRequests,13,'one failed three-request tip read followed by one complete ten-request validation');await p47NoAuthority(s);
+ }finally{await s.close();}
+});
+test('P47C repeated advertised-tip404 preserves backoff, three-failure pause and finite requests',{timeout:60000},async()=>{
+ const s=await p47Session();try{await p47Ready(s);let lookups=0;await s.page.route(service+'/block/'+'ab'.repeat(32),r=>{lookups++;return r.fulfill({status:404,body:'Block not found'});});
+  await s.page.clock.fastForward(31000);await s.page.waitForFunction(()=>__p47().requests>10);assert.equal(lookups,2);assert(await s.page.locator('#beneficiary-connect-linked').isHidden());
+  await s.page.clock.fastForward(6000);await s.page.waitForFunction(()=>__p47().requests>=20);assert.equal(lookups,4);
+  await s.page.clock.fastForward(16000);await s.page.locator('#beneficiary-status').filter({hasText:'Read-only monitoring paused'}).waitFor();assert.equal(lookups,6);assert.equal(await s.page.evaluate(()=>__p47().stopped),true);const requests=await s.page.evaluate(()=>__p47().requests);assert(requests<=250);await s.page.clock.fastForward(600000);assert.equal(lookups,6);assert.equal(await s.page.evaluate(()=>__p47().requests),requests);await p47NoAuthority(s);
+ }finally{await s.close();}
+});
+test('P47C funding-block404 never receives an immediate advertised-tip retry or restores eligibility',{timeout:60000},async()=>{
+ const s=await p47Session();try{await p47Ready(s);let reads=0;
+  await s.page.route(service+'/blocks/tip/hash',r=>r.fulfill({body:'ef'.repeat(32)}));await s.page.route(service+'/block/'+'ef'.repeat(32),r=>r.fulfill({body:JSON.stringify({id:'ef'.repeat(32),height:101,mediantime:2000000000})}));
+  await s.page.route(service+'/block/'+'cd'.repeat(32)+'/status',r=>{reads++;return r.fulfill({status:404,body:'Block not found'});});
+  await s.page.clock.fastForward(31000);await s.page.locator('#beneficiary-status').filter({hasText:'Gift link verification unavailable'}).waitFor();assert.equal(reads,1);assert(await s.page.locator('#beneficiary-connect-linked').isHidden());await p47NoAuthority(s);
+ }finally{await s.close();}
+});
+test('P47C informational section toggles do not trigger public verification or grant authority',{timeout:60000},async()=>{
+ const s=await p47Session();try{await p47Ready(s);const before=s.s.requests.length,requests=await s.page.evaluate(()=>__p47().requests);
+  for(const text of ['Bitcoin verification details','Valuation sources and precision']){const summary=s.page.locator('summary').filter({hasText:text});await summary.click();await summary.click();}await s.page.clock.runFor(300);assert.equal(s.s.requests.length,before);assert.equal(await s.page.evaluate(()=>__p47().requests),requests);await p47NoAuthority(s);
+ }finally{await s.close();}
+});
+for(const change of ['provider','wallet','link','pagehide'])test('P47C late tip404 cannot restore stale public state after '+change,{timeout:60000},async()=>{
+ const s=await p47Session();try{await p47Ready(s);let release,started=false,holds=0;const waiting=new Promise(r=>release=r);
+  await s.page.route(service+'/block/'+'ab'.repeat(32),async r=>{if(!holds++){started=true;await waiting;try{await r.fulfill({status:404,body:'Block not found'});}catch{}return;}return r.fallback();});
+  await s.page.clock.fastForward(31000);await s.page.waitForFunction(()=>__p47().requests>=8);while(!started)await new Promise(r=>setTimeout(r,5));
+  if(change==='provider')await s.page.locator('#beneficiary-service').evaluate(e=>{e.value='https://mempool.space/api';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  if(change==='wallet'){await s.page.locator('#beneficiary-connect-linked').click();await s.page.locator('#beneficiary-account-file').setInputFiles({name:'public.txt',mimeType:'text/plain',buffer:Buffer.from(frames(s.account))});await s.page.waitForFunction(()=>__p47().account);}
+  if(change==='link'){await s.page.evaluate(()=>location.hash='#gift=invalid');await s.page.locator('#beneficiary-status').filter({hasText:'Invalid public gift link'}).waitFor();}
+  if(change==='pagehide')await s.page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+  release();await new Promise(r=>setTimeout(r,100));await s.page.clock.runFor(300);
+  if(change==='provider'){assert.match(await s.page.locator('#beneficiary-status').textContent(),/Service edit paused/);assert.equal(await s.page.evaluate(()=>__p47().stopped),true);}
+  if(change==='wallet'){assert.equal(await s.page.evaluate(()=>__p47().account),true);assert(await s.page.locator('#beneficiary-connect-linked').isHidden());}
+  if(change==='link')assert(await s.page.locator('#beneficiary-connect-linked').isHidden());
+  if(change==='pagehide')assert.equal(await s.page.evaluate(()=>__p47().departed),true);
+  const state=await s.page.evaluate(()=>__p47());assert.equal(state.authorization,false);assert.equal(state.broadcastConsent,false);assert.equal(state.signed,false);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
+ }finally{await s.close();}
+});
+for(const fault of ['genesis','funding-bytes','orphaned-funding','conflicting-spend'])test('P47C transient recovery cannot accept '+fault,{timeout:60000},async()=>{
+ const s=await p47Session();try{const g=await p47Ready(s);let recovering=false,tipReads=0,faultReads=0;
+  await s.page.route(service+'/block/'+'ab'.repeat(32),r=>{tipReads++;if(!recovering){recovering=true;return r.fulfill({status:404,body:'Block not found'});}return r.fallback();});
+  if(fault==='genesis')await s.page.route(service+'/block-height/0',r=>{if(recovering){faultReads++;return r.fulfill({body:'00'.repeat(32)});}return r.fallback();});
+  if(fault==='funding-bytes')await s.page.route(service+'/tx/'+g.c.signed.txid+'/hex',r=>{faultReads++;return r.fulfill({body:s.funding.toHex()});});
+  if(fault==='orphaned-funding')await s.page.route(service+'/block/'+'cd'.repeat(32)+'/status',r=>{faultReads++;return r.fulfill({body:JSON.stringify({in_best_chain:false,height:90})});});
+  if(fault==='conflicting-spend')await s.page.route(service+'/tx/'+g.c.signed.txid+'/outspends',r=>{faultReads++;return r.fulfill({body:JSON.stringify([{spent:true,txid:'99'.repeat(32),vin:0,status:{confirmed:true,block_hash:'cd'.repeat(32),block_height:90}},...Array(5).fill({spent:false})])});});
+  await s.page.clock.fastForward(31000);await s.page.waitForFunction(()=>__p47().requests>10);await s.page.locator('#beneficiary-status').filter({hasText:'Gift link verification unavailable'}).waitFor();assert(await s.page.locator('#beneficiary-connect-linked').isHidden());assert(faultReads>0);assert.equal(tipReads,fault==='genesis'?1:2);await p47NoAuthority(s);
+ }finally{await s.close();}
+});

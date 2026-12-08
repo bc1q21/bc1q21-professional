@@ -120,7 +120,7 @@ async function inspectLinkedGiftOnce({token,network,engine,account=null,onPublic
 }
 
 export const verifyBeneficiaryReleases=options=>stableChainRead(()=>verifyBeneficiaryReleasesOnce(options),()=>options.network.tip());
-export const inspectLinkedGift=options=>stableChainRead(()=>inspectLinkedGiftOnce(options),()=>options.network.tip());
+export const inspectLinkedGift=options=>stableChainRead(()=>inspectLinkedGiftOnce(options),()=>options.network.tip(),{retryState:options.retryState});
 
 export function redemptionFeeAdvisory(principalSats,feeSats){
  if(!Number.isSafeInteger(principalSats)||principalSats<=0||!Number.isSafeInteger(feeSats)||feeSats<0||feeSats>=principalSats)throw Error('Invalid redemption accounting');
