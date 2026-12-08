@@ -138,7 +138,7 @@ export async function redemptionHistory(rows,network,engine){
   try{const raw=await network.request('/tx/'+txid+'/hex'),decoded=engine.inspectRedemptionTransaction(raw,rows);if(decoded.txid!==txid)throw Error('Redemption bytes differ');
    const members=rows.filter(r=>r.spendingTxid===txid);if(members.some(r=>!decoded.inputs.some(i=>i.txid===r.txid&&i.vout===r.vout)))throw Error('Redemption does not spend the recorded release');
    const observed=await network.observe(raw);if(observed.state==='NOT OBSERVED')throw Error('Redemption currently unavailable');
-   records.push({...decoded,state:observed.state,confirmedAt:observed.blockTime??null,ids:members.map(r=>r.id)});
+   records.push({...decoded,state:observed.state,confirmedAt:observed.blockTime??null,observation:observed,rawTransactionHex:raw,ids:members.map(r=>r.id)});
   }catch(error){records.push({txid,accountingAvailable:false,state:'UNAVAILABLE',reason:error.message});}
  }
  return records;
