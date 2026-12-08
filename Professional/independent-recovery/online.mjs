@@ -1,12 +1,12 @@
 // Public-only chain operations. Never import offline-wallet or accept recovery words.
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertNetworkIdentity} from '../network-profiles.mjs';
 import * as E from '../lifecycle/public-model.mjs';
-import {deriveRecoveryPublicKeys} from '../independent-recovery-profile.mjs';
+import {deriveRecoveryPublicKeys,inspectRedemptionTransaction} from '../independent-recovery-profile.mjs';
 import {matchPublicOutputs} from '../recovery-proof/public-discovery.mjs';
 import {discoverBeneficiary,prepareBeneficiaryClaim} from '../beneficiary-browser-engine.mjs';
 import {transactionNetwork} from '../browser-transaction-network.mjs';
 import bitcoin from 'bitcoinjs-lib';import assert from 'node:assert/strict';
-const engine={...E,GENESIS:ACTIVE_GENESIS,deriveRecoveryPublicKeys,address:E.keyAddress,decodeTransaction:raw=>{const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};}};
+const engine={...E,GENESIS:ACTIVE_GENESIS,deriveRecoveryPublicKeys,inspectRedemptionTransaction,address:E.keyAddress,decodeTransaction:raw=>{const tx=bitcoin.Transaction.fromHex(raw);return {txid:tx.getId(),outputs:tx.outs.map(o=>({valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};}};
 export function recoveryNetwork(url,fetcher=fetch){return transactionNetwork({url,engine,applicationOrigin:'http://127.0.0.1:8766',fetcher});}
 export async function discoverAccounts(input,network){
  assertNetworkIdentity(input);assert.equal(input.format,'professional-emergency-public-accounts-v1');assert.ok(Array.isArray(input.accounts)&&input.accounts.length>=1&&input.accounts.length<=2);
