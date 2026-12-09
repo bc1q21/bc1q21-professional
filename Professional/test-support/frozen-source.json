@@ -5,7 +5,7 @@
   "Professional/assets/original/pico.min.css": "b0e7671adf208f5b56ed041adde521d3ba980ee1bcdacea0202169284be7024a",
   "Professional/assets/original/style.css": "0c327f690566685f68e3cb1ddc3e02300c88a303b922fec99a136406ca472771",
   "Professional/beneficiary-browser-engine.mjs": "7a651e734cf15f7b49c3f49446eadffbb63292c95c957447087366a57686d97c",
-  "Professional/beneficiary-browser.mjs": "79ba8ec235d83173273a0ffe43144e5b12721d1967749ab9d195a991f467ed98",
+  "Professional/beneficiary-browser.mjs": "17e0baae8829970f9f83f96504447db609a48011ce7086fe8c3a7bae9039ca4c",
   "Professional/beneficiary-discovery.worker.mjs": "62dea162589eadc9eb0c914e12d72e2557d66136d9c894d842fd08b7ee43bc51",
   "Professional/bitcoin-core-gettxout-adapter.mjs": "3b5ede9324f517c0642954abe30614e018223c0b0813a6d46f27df4ce58ef760",
   "Professional/bitcoin-fees.mjs": "5c2db5acdd0606c65426226c173ceffa892e2a7d9e3ca74af1051d5c2fe083a1",
