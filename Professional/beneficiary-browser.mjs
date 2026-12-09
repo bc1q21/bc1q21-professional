@@ -342,7 +342,10 @@ const connectGift=taskButton('beneficiary-connect-linked','Connect gift wallet t
 const backProgress=taskButton('beneficiary-cancel-discovery','Back to wallet connection',()=>{discoveryMonitor?.stop('Customer paused verification');flow.show('connect');$('beneficiary-discover').hidden=false;},{secondary:true});discovering.append(backProgress);
 const saveDetails=optionalControls('Optional transaction download',[$('beneficiary-save')]);sendView.append(saveDetails);confirmation.append(saveDetails);
 const renewSend=taskButton('beneficiary-renew-send','Authorize sending this same verified transaction',()=>task(async check=>{const p=exactClaim(),v=version;if(!signed||submission.attempted)throw Error('Use exact transaction recovery controls');if(!confirm('Authorize sending ONLY this exact verified transaction '+signed.txid+'? No new signature, fee or output change.'))return;await freshClaim(p,v);check();broadcastConsent={digest:preparedDigest,version,expires:Date.now()+900000,used:false,service:preparedService,account:E.accountIdentity(account),network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,txid:signed.txid};await sendClaim(check,false);}));renewSend.hidden=true;sendView.append(renewSend);
-const publicRetry=taskButton('beneficiary-public-retry','Check gift status again',()=>{if(account||prepared||signed){status('Use the current payment controls; no session has been cleared.');return;}location.reload();},{secondary:true});publicRetry.hidden=true;if(linked){flow.root.append(publicRetry);connect.append(taskButton('beneficiary-connect-back','Back to gift overview',()=>{cameras.stop();if(releases.length){flow.show('releases');void publicGiftMonitor?.checkNow();}else status('Gift verification is still unavailable. Retain the original link and try again later.');},{secondary:true}));}
+let publicRetrying=false;
+function checkPublicStatus(){if(account||prepared||signed){status('Use the current payment controls; no session has been cleared.');return;}if(publicRetrying)return;publicRetrying=true;for(const button of [publicRetry,publicRetryTop]){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Checking gift status…';}location.reload();}
+const publicRetryTop=taskButton('beneficiary-public-retry-top','Check gift status again',checkPublicStatus);
+const publicRetry=taskButton('beneficiary-public-retry','Check gift status again',checkPublicStatus,{secondary:true});publicRetry.hidden=true;if(linked){flow.root.append(publicRetry);connect.append(taskButton('beneficiary-connect-back','Back to gift overview',()=>{cameras.stop();if(releases.length){flow.show('releases');void publicGiftMonitor?.checkNow();}else status('Gift verification is still unavailable. Retain the original link and try again later.');},{secondary:true}));}
 if(linked){const linkVersion=version,linkService=committedService;let previousPublic=null,lastPublicError=null,lastPublicVerifiedAt=null;flow.show('discover',{focus:false});status('This public link reveals only this gift’s scripts and schedule. Checking its public transaction automatically; no wallet or secret is needed.');
  const publicFailure=e=>{previousPublic=null;lastPublicError=e.message;publicRetry.hidden=false;if(releases.length){monitorErrorDisplay(e);if(flow.current!=='connect')flow.show('releases');}else flow.show(linkError?'connect':'discover');status('Gift link verification unavailable: '+e.message+'. No spending authority granted.');};
  publicGiftMonitor=boundedMonitor({current:()=>!departed&&!serviceEditing&&!account&&version===linkVersion&&committedService===linkService,interval:30000,visible:()=>!document.hidden&&flow.current!=='connect',
@@ -359,18 +362,22 @@ if(linked){const linkVersion=version,linkService=committedService;let previousPu
    connectGift.hidden=true;$('beneficiary-prepare').disabled=true;$('beneficiary-selection')?.setAttribute('hidden','');
    for(const input of choose.querySelectorAll('input'))input.disabled=true;
    for(const button of choose.querySelectorAll('[data-claim-all]'))button.disabled=true;
-   const verifiedAt=new Date(lastPublicVerifiedAt).toISOString().replace('T',' ').replace('Z',' UTC');
+   const verifiedDate=new Date(lastPublicVerifiedAt),verifiedAt=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(verifiedDate)+', '+new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(verifiedDate)+' UTC';
    for(const group of $('beneficiary-releases').querySelectorAll('.gift-overview')){
-    const label=document.createElement('p');label.className='beneficiary-last-verified';label.textContent='Last verified information — '+verifiedAt+'. Not a current availability check.';group.prepend(label);
-    for(const cell of group.querySelectorAll('.beneficiary-release-status'))cell.prepend(document.createTextNode('Last verified: '));
+    const label=document.createElement('p');label.className='beneficiary-last-verified';label.textContent='Last verified information — not a current availability check.';group.prepend(label);
+    for(const cell of group.querySelectorAll('.beneficiary-release-status')){cell.prepend(document.createTextNode('Last verified: '));for(const detail of cell.querySelectorAll('small'))detail.textContent+=' at last verification';}
+    for(const label of group.querySelectorAll('.beneficiary-remaining>span>span'))if(label.textContent==='Available to redeem: ')label.textContent='Available at last verification: ';
    }
    choose.querySelector('h2').textContent='Your gift — last verified information';
    for(const message of choose.querySelectorAll('.beneficiary-completion-message'))message.textContent='Last verified as fully redeemed. Update your gift status for a current check.';
    choose.querySelector('h2+p').textContent='Your last verified gift information is shown below. Update your gift status before redeeming.';
    const heading=document.createElement('h3');heading.textContent='Automatic monitoring paused';
-   const note=document.createElement('p');note.textContent='Your last verified gift information is shown above. Click below to update your gift status before redeeming.';
-   const time=document.createElement('p');time.textContent='Last successful verification: '+verifiedAt;
-   $('beneficiary-status').replaceChildren(heading,note,time);
+   const note=document.createElement('p');note.textContent='Your last verified gift information is shown below. Simply update your gift status when you are ready to continue.';
+   const time=document.createElement('time');time.dateTime=verifiedDate.toISOString();time.textContent=verifiedAt;
+   const timestamp=document.createElement('p');timestamp.append('Last successful verification: ',time);
+   const notice=document.createElement('section');notice.className='customer-task beneficiary-expiry-notice';notice.setAttribute('aria-label','Automatic monitoring paused');notice.append(heading,note,timestamp,publicRetryTop);giftValues.prepend(notice);
+   for(const button of [publicRetryTop,publicRetry]){button.classList.remove('secondary');button.classList.add('beneficiary-expiry-update');}
+   $('beneficiary-status').replaceChildren();
   }else{if(releases.length)monitorErrorDisplay(Error(r));status('Gift link verification unavailable: '+(lastPublicError||r)+' · '+r+'; retain the original gift link and retry later.');}
  }}});
 }
