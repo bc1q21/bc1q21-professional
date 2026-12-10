@@ -89,7 +89,7 @@ export function reconcileClaimObservation(previous={},result,epoch,now=Date.now(
  if(!result||!['MEMPOOL OBSERVED','CONFIRMED','NOT OBSERVED'].includes(result.state)||!isHash(result.txid))throw Error('Invalid claim observation');
  if(previous.txid&&previous.txid!==result.txid)throw Error('Observation transaction changed');
  const verified=result.state!=='NOT OBSERVED';
- return {...previous,...result,epoch,observedAt:now,lastVerified:verified?{state:result.state,at:now,blockHash:result.blockHash??null}:previous.lastVerified??null,missingCount:verified?0:(previous.missingCount??0)+1,currentAvailable:verified};
+ return {...previous,...result,confirmationChanged:result.state==='CONFIRMED'?false:!!previous.confirmationChanged||(previous.lastVerified?.state==='CONFIRMED'&&result.state==='MEMPOOL OBSERVED'),epoch,observedAt:now,lastVerified:verified?{state:result.state,at:now,blockHash:result.blockHash??null}:previous.lastVerified??null,missingCount:verified?0:(previous.missingCount??0)+1,currentAvailable:verified};
 }
 export function claimObservationTitle(o){
  if(o.conflict)return 'Conflicting spend observed — do not resend';
@@ -142,4 +142,16 @@ export async function redemptionHistory(rows,network,engine){
   }catch(error){records.push({txid,accountingAvailable:false,state:'UNAVAILABLE',reason:error.message});}
  }
  return records;
+}
+
+// Presentation only: none of these states grants spending or broadcast authority.
+export function paymentPresentation(o={},phase=''){
+ const last=o.lastVerified,confirmed=o.state==='CONFIRMED'&&o.currentAvailable!==false,observed=o.state==='MEMPOOL OBSERVED'&&o.currentAvailable!==false;
+ if(o.conflict||o.confirmationChanged||o.issue?.material)return {kind:'attention',title:'Your payment needs attention',description:'Payment evidence needs checking. Do not send this payment again.',notice:o.issue?.message||'Conflicting spend or changed confirmation evidence. Retain your receipt and check again.',canFinish:false};
+ if(o.state==='NOT OBSERVED'&&o.inputsUnspent===true&&o.missingCount>=3)return {kind:'attention',title:'Your payment status needs checking',description:'The selected service repeatedly reports this payment absent and its inputs unspent.',notice:'Earlier network observation is retained. This may be a dropped payment or inconsistent service evidence. Do not resend automatically; retain your exact receipt.',canFinish:false};
+ if(confirmed)return {kind:'confirmed',title:'Your Bitcoin payment is confirmed',description:'Your redemption is complete.',notice:'',canFinish:true};
+ if(last?.state==='CONFIRMED')return {kind:'confirmed-last',title:'Your Bitcoin payment was confirmed',description:'Confirmation was verified at the last successful check.',notice:'Current verification is temporarily unavailable. Last verified '+new Date(last.at).toUTCString()+'.',canFinish:true};
+ if(observed||last?.state==='MEMPOOL OBSERVED')return {kind:'pending',title:'Your Bitcoin has been sent',description:'Awaiting Bitcoin network confirmation. You may safely leave this page.',notice:o.currentAvailable===false?'Updates are temporarily unavailable. Last verified '+new Date(last.at).toUTCString()+'. This is not a new submission failure.':'',canFinish:true};
+ if(phase==='SUBMISSION ACCEPTED')return {kind:'submitted',title:'Your payment has been submitted',description:'Checking Bitcoin network acceptance. Do not submit this payment again.',notice:o.currentAvailable===false?'Status updates are temporarily unavailable. Your exact signed receipt is retained.':'',canFinish:false};
+ return {kind:'uncertain',title:'Your payment status needs checking',description:'The submission outcome is uncertain. Do not send this payment again.',notice:'Your exact signed receipt is retained. Check the payment status before considering recovery.',canFinish:false};
 }

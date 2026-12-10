@@ -39,3 +39,18 @@ export function matchInWorker(data,{signal,WorkerClass=globalThis.Worker,timeout
  });
 }
 export function claimAllSnapshot(rows,txid){const selected=rows.filter(r=>r.txid===txid&&r.unspent===true&&r.mature===true);if(!selected.length)throw Error('No available releases in this gift');return selected.map(r=>r.id);}
+
+// A post-payment read scope shares one provider budget/cooldown with optional history.
+// It never submits, changes provider, caches UTXO evidence or resets itself on failure.
+export function providerReadBudget({url,maxRequests=250,cooldown={until:0},fetcher=globalThis.fetch,now=Date.now}={}){
+ let requests=0;
+ return {url,get requests(){return requests;},get retryAt(){return cooldown.until;},fetch:async(target,options={})=>{
+  if(typeof target!=='string'||!target.startsWith(url+'/')||(options.method||'GET').toUpperCase()!=='GET')throw Error('Provider read scope permits selected-service GET only');
+  if(options.signal?.aborted)throw options.signal.reason||new OperationCancelled();
+  if(now()<cooldown.until){const e=Error('Selected service updates paused by rate limit');e.retryAfterMs=cooldown.until-now();throw e;}
+  if(requests>=maxRequests)throw Error('Shared payment read budget exhausted');requests++;
+  const response=await fetcher(target,{...options,method:'GET'});
+  if(response.status===429){const raw=response.headers.get('retry-after'),delay=/^\d+$/.test(raw||'')?Number(raw)*1000:Date.parse(raw)-now();cooldown.until=Math.max(cooldown.until,now()+Math.max(1000,Number.isFinite(delay)&&delay>0?delay:30000));}
+  return response;
+ }};
+}
