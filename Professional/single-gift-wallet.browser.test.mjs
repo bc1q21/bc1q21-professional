@@ -24,8 +24,8 @@ async function session(){
  }external.push(u);return route.abort();});
  await page.goto(origin+'/creator.html');await page.evaluate(({key,plan})=>window.bc1q21CreatorSession.values.set(key,JSON.stringify(plan)),{key:PLAN_KEY,plan});
  await page.locator('#creator-screen').evaluate(f=>f.src='./funding-workspace.html');const f=await page.locator('#creator-screen').contentFrame();
- await f.locator('#customer-tasks').waitFor();await f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await f.locator('#independent-service').fill('https://blockstream.info/api');await f.locator('#creator-use-service').click();
- async function connection(){const task=await f.locator('#customer-tasks').getAttribute('data-current-task');if(task==='funding')await f.locator('#gift-funding-back').click();if(task==='funding'||task==='address')await f.locator('#gift-address-back').click();}
+ await f.locator('#customer-tasks').waitFor();{const task=await f.locator('#customer-tasks').getAttribute('data-current-task');if(task!=='advanced')await f.locator('#gift-advanced-'+task).click();}await f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await f.locator('#independent-service').fill('https://blockstream.info/api');await f.locator('#creator-use-service').click();await f.locator('#gift-advanced-back').click();
+ async function connection(){if(await f.locator('[data-task=advanced]').isVisible())await f.locator('#gift-advanced-back').click();const task=await f.locator('#customer-tasks').getAttribute('data-current-task');if(task==='funding')await f.locator('#gift-funding-back').click();if(task==='funding'||task==='address')await f.locator('#gift-address-back').click();}
  async function importAccount(text=frames()){await connection();
   await f.locator('#public-account-file').setInputFiles({name:'public-account.txt',mimeType:'text/plain',buffer:Buffer.from(text)});
   await f.locator('#gift-address-ack:not([disabled])').waitFor({state:'attached'});
@@ -59,7 +59,7 @@ test('camera stop, same export and invalid export preserve gift account and addr
   await s.connection();await s.f.locator('#public-account-file').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('not a public export')});
   await s.f.locator('#public-wallet-camera-status').filter({hasText:'rejected'}).waitFor();assert.equal(await s.f.locator('#wallet-account-summary').textContent(),original);assert(await s.f.locator('#gift-address-ack').isChecked());
   await s.page.evaluate(()=>{window.bc1q21CreatorSession.workflow.funding={synthetic:true};window.bc1q21CreatorSession.workflow.prepared={synthetic:true};});
-  await s.f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await s.f.locator('#independent-service').fill('https://blockstream.info/api/changed');assert(await s.f.locator('#gift-address-ack').isChecked());
+  {const task=await s.f.locator('#customer-tasks').getAttribute('data-current-task');if(task!=='advanced')await s.f.locator('#gift-advanced-'+task).click();}await s.f.locator('#independent-service').evaluate(e=>e.closest('details').open=true);await s.f.locator('#independent-service').fill('https://blockstream.info/api/changed');assert(await s.f.locator('#gift-address-ack').isChecked());
   assert.equal(await s.page.evaluate(()=>['funding','prepared','verified'].some(k=>k in window.bc1q21CreatorSession.workflow)),false);assert(await s.f.locator('#handoff-jade').isDisabled());
  }finally{await s.finish();}
 });
