@@ -27,6 +27,7 @@
     "Professional/controlled-qr-session.check.mjs",
     "Professional/controlled-signed-return.check.mjs",
     "Professional/core-readonly-snapshot.test.mjs",
+    "Professional/creator-combined-consent.test.mjs",
     "Professional/creator-plan-funding.test.mjs",
     "Professional/creator-signed-qr-camera.test.mjs",
     "Professional/creator-signed-qr-verification-gate.test.mjs",

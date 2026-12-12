@@ -52,7 +52,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch,r
   return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,blockTime:status.block_time??null,confirmations:t.height-status.block_height+1,tip:t};
  }
  const observe=raw=>stableChainRead(()=>observeOnce(raw),tip,{retryState:readRetryState});
- async function send({raw,state,revalidate,authorizeRetry},retry){
+ async function send({raw,state,revalidate,authorizeRetry,beforeSubmit},retry){
   requireHostedTransactionNetwork();assertRecordNetwork(state,{legacyRegtest:true});
   if(submitting.has(state))throw Error('Submission already in progress');
   if(!retry&&state.attempted)throw Error('Submission already attempted; reconcile before any retry');
@@ -69,6 +69,7 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch,r
    if(retry&&await authorizeRetry({txid,raw})!==true)throw Error('Same-transaction retry not authorized');
    if(typeof revalidate!=='function')throw Error('Fresh exact-transaction verification required');
    await revalidate();await tip();
+   if(beforeSubmit!==undefined){if(typeof beforeSubmit!=='function')throw Error('Invalid final submission guard');if(beforeSubmit()!==true)throw Error('Final submission authorization required');}
    if(bindings.get(state)!==binding)throw Error('Submission binding changed');
    state.attempted=true;state.attempts=(state.attempts||0)+1;state.phase='SUBMISSION IN PROGRESS';state.state='SUBMISSION UNKNOWN';delete state.error;
    try{
