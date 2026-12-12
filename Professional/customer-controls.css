@@ -205,3 +205,13 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 .customer-task-flow button.beneficiary-expiry-update:not(:disabled):hover{background:#14532d;border-color:#14532d}
 .customer-task-flow button.beneficiary-expiry-update:focus-visible{outline:3px solid #375b6e;outline-offset:3px;box-shadow:none}
 .beneficiary-expiry-notice time{white-space:normal}
+
+/* Beneficiary KISS Phase 3 only: shared navigation metrics and value-first receipt. */
+.beneficiary-retail .beneficiary-task-navigation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.beneficiary-retail .beneficiary-task-navigation>.beneficiary-navigation-control{box-sizing:border-box;width:100%;height:calc(var(--customer-control-font)*3 + 2px);min-height:48px;margin:0;padding:calc(var(--customer-control-font)*.75) var(--customer-control-font);font-size:var(--customer-control-font);line-height:1.5;border-radius:calc(var(--customer-control-font)*.25)}
+.beneficiary-retail .beneficiary-review-net{font-size:1.2em;background:#eef5fa}.beneficiary-retail .beneficiary-review-net td{font-weight:800}
+.beneficiary-retail .beneficiary-selected-releases{margin:0;padding-left:20px}.beneficiary-retail .beneficiary-selected-releases li{margin:0 0 8px}
+.beneficiary-retail .beneficiary-payout-address{overflow-wrap:anywhere}.beneficiary-retail .beneficiary-payout-address small{display:block;line-height:1.5}
+.beneficiary-retail .beneficiary-authorization-notice{font-weight:650}.beneficiary-retail #beneficiary-consent-statement{padding:14px;border-left:4px solid #375b6e;background:#eef5fa}
+.beneficiary-retail #beneficiary-payment-summary{border:0;padding:0}.beneficiary-retail .beneficiary-payment-hero strong{display:block}.beneficiary-retail .beneficiary-payment-hero p{margin:8px 0}
+@media(max-width:600px){.beneficiary-retail .beneficiary-task-navigation{grid-template-columns:minmax(0,1fr)}.beneficiary-retail .beneficiary-task-navigation>.beneficiary-navigation-control{grid-column:1;grid-row:auto}}
