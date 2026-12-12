@@ -46,7 +46,7 @@ test('single gift intake displays accurate public status and requires explicit h
   assert.match(await s.f.locator('#coordinator-plan-status').innerText(),/check its address on Jade/);assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.acknowledge();assert(await s.f.locator('#construct-unsigned').isVisible());assert.equal(await s.f.locator('#construct-unsigned').isDisabled(),false);
   assert.match(await s.f.locator('#gift-address-evidence').textContent(),/procedural acknowledgement/);
-  await s.f.locator('#construct-unsigned').click();await s.f.locator('#coordinator-plan-status').filter({hasText:'Waiting for payment'}).waitFor();
+  await s.f.locator('#construct-unsigned').click();await s.f.locator('#customer-funding-status').filter({hasText:'Waiting for payment'}).waitFor();
   assert(await s.f.locator('#handoff-jade').isDisabled());
   await s.withdraw();assert(await s.f.locator('#construct-unsigned').isDisabled());assert(await s.f.locator('#copy-test-funding-address').isDisabled());
  }finally{await s.finish();}

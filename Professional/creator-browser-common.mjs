@@ -53,3 +53,20 @@ export function walletSecurityNotice(){
 }
 
 export function reportPrivateQrExposure(){let alert=document.getElementById('private-qr-exposure');if(!alert){alert=document.createElement('aside');alert.id='private-qr-exposure';alert.className='wallet-security-notice';alert.setAttribute('role','alert');document.getElementById('customer-tasks').prepend(alert);}alert.textContent=engine().privateQrWarning;}
+
+// The signing click alone creates this finite, exact-transaction grant. Checking
+// it cannot mint, renew or reset authority, and a signed file alone is insufficient.
+export function creatorSendConsentValid(grant,{request,registration,provider,revision,raw,now=Date.now()},E){
+ return !!grant&&grant.format==='creator-exact-sign-and-send-v1'&&grant.used===false&&
+  Number.isSafeInteger(grant.expiresAt)&&now<grant.expiresAt&&grant.revision===revision&&
+  grant.digest===request.requestDigest&&grant.network===request.network&&grant.genesis===request.genesis&&
+  grant.provider===provider&&grant.requestSnapshot===E.canonical(request)&&
+  grant.walletSnapshot===E.canonical(registration)&&grant.raw===raw;
+}
+// Historical presentation is never fresh spending authority. Explicit contrary
+// evidence takes precedence over a prior success; transport failures alone do not.
+export function creatorCompletionPresentation(observation){
+ if(!observation||(observation.state==='NOT OBSERVED'&&observation.missingCount>0)||observation.conflict||observation.confirmationChanged||observation.issue?.material)return null;
+ if(observation.currentAvailable&&['CONFIRMED','MEMPOOL OBSERVED'].includes(observation.state))return observation.state;
+ return ['CONFIRMED','MEMPOOL OBSERVED'].includes(observation.lastVerified?.state)?observation.lastVerified.state:null;
+}
