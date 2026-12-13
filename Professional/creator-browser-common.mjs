@@ -66,7 +66,7 @@ export function creatorSendConsentValid(grant,{request,registration,provider,rev
 // Historical presentation is never fresh spending authority. Explicit contrary
 // evidence takes precedence over a prior success; transport failures alone do not.
 export function creatorCompletionPresentation(observation){
- if(!observation||(observation.state==='NOT OBSERVED'&&observation.missingCount>0)||observation.conflict||observation.confirmationChanged||observation.issue?.material)return null;
+ if(!observation||observation.conflict||observation.confirmationChanged||observation.issue?.material)return null;
  if(observation.currentAvailable&&['CONFIRMED','MEMPOOL OBSERVED'].includes(observation.state))return observation.state;
  return ['CONFIRMED','MEMPOOL OBSERVED'].includes(observation.lastVerified?.state)?observation.lastVerified.state:null;
 }

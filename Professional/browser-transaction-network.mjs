@@ -44,10 +44,17 @@ export function transactionNetwork({url,engine,applicationOrigin,fetcher=fetch,r
    if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
    return {state:'NOT OBSERVED',txid:expected.txid,tip:t};
   }
-  if(chainRaw!==raw||engine.decodeTransaction(chainRaw).txid!==expected.txid)throw Error('Observed transaction bytes differ');
+  // Decode first: malformed service data is unavailable evidence, not a verified
+  // byte substitution. Preserve exact-byte rejection for a decodable transaction.
+  const decoded=engine.decodeTransaction(chainRaw);
+  if(chainRaw!==raw||decoded.txid!==expected.txid)throw Object.assign(Error('Observed transaction bytes differ'),{code:'OBSERVED_TRANSACTION_MISMATCH'});
   if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
   if(status.confirmed===false)return {state:'MEMPOOL OBSERVED',txid:expected.txid,confirmations:0,tip:t};
-  const b=JSON.parse(await request('/block/'+status.block_hash+'/status'));validateBestChain(b,status);
+  const b=JSON.parse(await request('/block/'+status.block_hash+'/status'));
+  try{validateBestChain(b,status);}catch(error){
+   if(b?.in_best_chain===false&&(b.height===undefined||b.height===status.block_height))error.code='OBSERVED_CONFIRMATION_CONFLICT';
+   throw error;
+  }
   if(await request('/blocks/tip/hash')!==t.hash)throw Error('Chain changed; refresh');
   return {state:'CONFIRMED',txid:expected.txid,blockHash:status.block_hash,blockTime:status.block_time??null,confirmations:t.height-status.block_height+1,tip:t};
  }

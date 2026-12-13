@@ -9,3 +9,5 @@ for(const change of ['output','destination','wallet','raw','provider','revision'
 for(const state of ['MEMPOOL OBSERVED','CONFIRMED'])test('creator retains '+state+' historical presentation through temporary outage without fresh authority',()=>{const o={state,currentAvailable:false,lastVerified:{state,at:10}};assert.equal(creatorCompletionPresentation(o),state);assert.equal(o.currentAvailable,false);});
 for(const issue of [{conflict:true},{issue:{material:true}},{confirmationChanged:true}])test('creator contradictory evidence overrides historic completion '+JSON.stringify(issue),()=>{const o={state:'CONFIRMED',lastVerified:{state:'CONFIRMED'},...issue};assert.equal(creatorCompletionPresentation(o),null);});
 test('unknown creator submission never becomes completed based on acceptance alone',()=>assert.equal(creatorCompletionPresentation({state:'SUBMISSION UNKNOWN'}),null));
+
+test('Dec13 completion survives a missing lookup after verified mempool observation',()=>assert.equal(creatorCompletionPresentation({state:'NOT OBSERVED',missingCount:1,currentAvailable:false,lastVerified:{state:'MEMPOOL OBSERVED',at:10}}),'MEMPOOL OBSERVED'));

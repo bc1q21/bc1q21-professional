@@ -105,8 +105,8 @@ export function claimObservationTitle(o){
 async function inspectLinkedGiftOnce({token,network,engine,account=null,onPublicGift=()=>{},onSnapshot=()=>{}}){
  assertRecordNetwork(network,{legacyRegtest:true});const locator=engine.inspectGiftAccess(token),tip=validateTip(await network.tip());
  const raw=await network.request('/tx/'+locator.txid+'/hex'),gift=engine.inspectGiftAccess(token,raw),state=validateTransactionStatus(JSON.parse(await network.request('/tx/'+gift.txid+'/status')),tip);
- if(!state.confirmed)throw Error('Gift funding not confirmed');validateBestChain(JSON.parse(await network.request('/block/'+state.block_hash+'/status')),state);
- onPublicGift(gift.releases.map(r=>({...r,verificationUnavailable:true,unspent:false,mature:false,spendingState:'unknown'})));
+ const partial=gift.releases.map(r=>({...r,verificationUnavailable:true,unspent:false,mature:false,spendingState:'unknown',...(!state.confirmed?{fundingPending:true}:{})}));
+ if(!state.confirmed){onPublicGift(partial);if(account)throw Error('Gift funding not confirmed');return partial;}validateBestChain(JSON.parse(await network.request('/block/'+state.block_hash+'/status')),state);onPublicGift(partial);
  const spends=JSON.parse(await network.request('/tx/'+gift.txid+'/outspends'));const keys=account?engine.deriveRecoveryPublicKeys(account,1):null;
  const rows=gift.releases.map(r=>{const spent=validateOutspend(spends,r.vout),spend=spends[r.vout],key=keys?.recipient.find(k=>k.publicKeyHex===r.publicKeyHex);if(keys&&!key)throw Error('This gift belongs to another dedicated wallet');return {...r,...(key?{key}:{}),unspent:!spent,mature:r.locktime<tip.mediantime,confirmations:tip.height-state.block_height+1,fundingHeight:state.block_height,fundingTime:state.block_time??null,spendingTxid:spend.txid??null,spendingState:spent?'unknown':'unspent'};});
  if(account)return verifyBeneficiaryReleases({releases:rows,account,network,engine});
