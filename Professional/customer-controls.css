@@ -215,3 +215,10 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 .beneficiary-retail .beneficiary-authorization-notice{font-weight:650}.beneficiary-retail #beneficiary-consent-statement{padding:14px;border-left:4px solid #375b6e;background:#eef5fa}
 .beneficiary-retail #beneficiary-payment-summary{border:0;padding:0}.beneficiary-retail .beneficiary-payment-hero strong{display:block}.beneficiary-retail .beneficiary-payment-hero p{margin:8px 0}
 @media(max-width:600px){.beneficiary-retail .beneficiary-task-navigation{grid-template-columns:minmax(0,1fr)}.beneficiary-retail .beneficiary-task-navigation>.beneficiary-navigation-control{grid-column:1;grid-row:auto}}
+
+/* December13 creator completion actions; unrelated stages unchanged. */
+.creator-handoff-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px}.creator-handoff-actions>*{box-sizing:border-box;width:100%;min-height:50px;margin:0;text-align:center;display:flex;align-items:center;justify-content:center}.creator-handoff-actions>#print-summary{grid-column:1/-1}
+@media(max-width:600px){.creator-handoff-actions{grid-template-columns:1fr}}
+@media print{#customer-gift-print .gift-card-masthead>.brand-logo{height:var(--gift-logo-height,72px);max-height:120px;max-width:38%;width:auto;object-fit:contain;flex-shrink:1}.gift-card-masthead:has(>.brand-logo){align-items:center;justify-content:flex-start}.gift-card-masthead:has(>.brand-logo)>.print-practice-identity{flex:1}}
+
+.creator-handoff-actions>:is(button,a){margin:0}.creator-handoff-actions>a:focus-visible{outline:3px solid #375b6e;outline-offset:3px}
