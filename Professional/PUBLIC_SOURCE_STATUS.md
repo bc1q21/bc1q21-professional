@@ -1,5 +1,21 @@
 # Public source status and security boundaries
 
+## Current authority — December 14, 2026
+
+Use the [production/acceptance record](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md)
+for the current Mainnet baseline and the [index](docs/INDEX.md) for historical scope.
+The current application is password-protected Mainnet, not Regtest-only. Owner-reported
+live creator/beneficiary acceptance supplements the earlier Regtest evidence. Public
+launch is a separate pending stage. No universal hardware or recovery guarantee follows.
+
+Current creator/beneficiary consent covers the exact signing request and subsequent
+submission, with separate internal signing/broadcast grants bound to that transaction,
+wallet, network/provider context and 15-minute expiry. Fresh verification and exact
+signature checks remain mandatory. Same-claim renewal is explicit; cancellation and
+obsolete responses cannot extend authority. Uncertain broadcast outcomes require
+reconciliation, not automatic retry. Terminal recovery retains its separate SIGN and
+APPROVE actions; do not infer identical UI or consent architecture across tools.
+
 ## Source and acceptance scope
 
 The independent repository began with 611 approved source files at root commit
@@ -16,9 +32,10 @@ signing authorization renewal was exercised without repeating the signature.
 Private wallet exports, raw hardware captures and signed transaction artifacts
 are not required public evidence and must not be added to this repository.
 
-Acceptance is limited to the tested Regtest workflow. It does not certify all
-wallets, network conditions or schedules, and is not mainnet qualification.
-Do not use real Bitcoin with this Regtest-only application.
+The November 16 evidence was limited to that tested Regtest workflow and did not
+itself establish Mainnet qualification. Later Mainnet acceptance is recorded separately
+in the current authority above. Neither record certifies all wallets, network conditions
+or schedules. Public software fixtures must never receive real funds.
 
 ## Customer architecture and entry points
 
@@ -80,17 +97,14 @@ website deployment approval. Historical checklist warnings describe their record
 stage; use later verified findings to determine whether a particular issue was
 resolved, rather than treating every historical warning as a current defect.
 
-ChatGPT and Codex may retain authorized development and code-editing capabilities.
-**Dale alone must approve every live website deployment.** Before deployment is
-enabled, this separation must be technically enforced and verified end to end,
-including the deployable revision/artifact and deployment credentials. Development
-commits, pushes, merges or tests must not independently activate a release.
-A manually triggered workflow or a statement in documentation is insufficient.
-
-These deployment controls are requirements, not controls implemented or verified
-by this document. Keep deployment disabled until their enforcement is demonstrated
-and explicitly approved. Repository protections and approval capabilities must be
-verified for the applicable account plan and visibility; do not assume that merely
-configuring a rule makes it enforceable. Hosting must serve static files only and
-must not expose local Bitcoin RPC or adapters publicly. Mainnet qualification and
-any real-Bitcoin use require separate approval.
+Development access, source review, merge and deployment remain separate decisions.
+The existing production environment requires owner approval of the exact release;
+merging to main triggers a workflow but does not itself grant deployment approval.
+The approved deployer uses an explicit 48-source/55-copy policy, exact Git source and
+runtime inventory checks, anonymous password challenges and authenticated health checks.
+It retains a root-controlled previous release and transaction record for rollback.
+See [current operational authority](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
+Classic branch-protection details are not accessible through the current integration;
+do not infer their absence or enforceability from that limitation. No deployment gate
+is changed by this document. Static hosting must not expose Bitcoin RPC, emergency
+seed-handling tools or legacy operator adapters publicly.

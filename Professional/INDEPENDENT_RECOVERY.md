@@ -1,7 +1,13 @@
 # Independent gift recovery
 
-This release remains **Regtest-only**. Mainnet source logic is exercised only in
-isolated synthetic tests; this is not permission to use real Bitcoin.
+## Current scope — December 14, 2026
+
+The approved source profile is **Mainnet**; Regtest needs a separately isolated,
+correctly bound test copy. See [current baseline and qualification](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
+The PR #44 standalone integration repair is accepted and deployed, with synthetic
+HTTP/browser qualification. Fresh live-provider/CORS availability and physical Jade
+operation through this repaired launcher were not requalified. This is not a universal
+historical-wallet or complete live Mainnet recovery qualification.
 
 ## What to retain
 
@@ -12,9 +18,9 @@ sufficient for browser operation without Node/npm, GitHub or bc1q21 at recovery 
 Retain the pinned package lockfile and dependency source/tarballs or an independently
 obtained verified package cache if offline rebuilding is required. Runtime bundles
 are not a substitute for keeping the corresponding source/licensing material.
-Do not rely on a future download remaining available. A future qualified Mainnet
-release must be retained before creating real gifts; today's Regtest source is not
-an automatically enabled Mainnet recovery application.
+Do not rely on a future download remaining available. Retain the exact verified
+Mainnet release appropriate to the gift; an old Regtest envelope or software copy must
+not be relabelled as Mainnet authority.
 
 Required secret: the dedicated gift wallet's same 12 words, with no additional BIP39
 passphrase under the supported setup. In the normal workflow keep words on trusted offline signing hardware. Never enter
@@ -37,33 +43,40 @@ service. If that port is occupied, stop and resolve the conflict; the launcher w
 not stop another process. A different `--port` may require separately approved local
 adapter CORS permission; the default matches the established preview origin.
 
-The launcher verifies and serves only twelve individually listed runtime assets from
+The launcher verifies and serves only sixteen individually listed runtime assets from
 memory, not repository files or directories generally. It rejects POST, foreign origins
 and unknown paths. No seeds, accounts, signatures or transaction data are uploaded to
 it. Browser state is memory-only. Ctrl+C closes the local static viewer. The browser
-contacts only the independently selected Bitcoin service for chain queries/explicit
-submission; it does not need the original creator, bc1q21 website, coordinator or database.
+uses the selected independent Bitcoin service for public chain queries and authorized
+submission; configured pricing/historical-valuation services are additional network
+dependencies. Address queries and network metadata have privacy implications. It does
+not need the original creator, bc1q21 website, coordinator or database.
 Do not install a system service or change production settings to use this tool.
 
 1. Restore Wallet B on trusted air-gapped Jade Plus/qualified compatible hardware.
    Import only its public account QR or saved public-account frames into the viewer.
-2. Enter the independently selected correct-network Bitcoin service URL. Verify its
-   network/genesis. Current Regtest URL is the existing local adapter; Mainnet service
-   compatibility/CORS remains a future qualification gate. No automatic provider switch.
+2. Use the independently selected correct-network Bitcoin service URL and verify its
+   network/genesis. Mainnet approved provider settings and local-origin CORS must work
+   in the retained browser environment; hosted provider qualification does not prove
+   localhost CORS. The local Regtest adapter is only for an isolated Regtest profile.
+   No automatic provider switch or security-policy bypass is permitted.
 3. Find gifts. Confirmed locator history is paginated completely or fails explicitly.
    Pending locator transactions are counted but excluded until confirmation; the viewer
    says so. A result is not a claim of complete mempool or arbitrary-wallet discovery.
 4. Select mature, unspent releases from one gift. Multiple matured releases of that
    gift may be accumulated. Review exact payout, destination, fee and locktime. If
    uneconomical, wait for lower fees/more releases; no separate wallet pre-funding.
-5. Explicitly authorize the exact PSBT, scan it into Jade, compare the transaction
-   on the device and approve only a correct request. Capture the signed response.
-   The viewer verifies exact bytes/signatures and fresh eligibility. Expired signing
-   authorization can be explicitly renewed for the same retained response, without
-   rescanning/signing again. Authorization remains five minutes, cameras user-controlled.
-6. Save the verified signed claim privately. Explicitly choose submission only after
-   review. Unknown submission means observe/reconcile, never automatically resend.
-   Refresh confirmation and inventory. No browser action can mine or advance Mainnet time.
+5. Review the exact claim. The current informed action authorizes offline signing
+   and subsequent automatic submission of that same transaction, with separate internal
+   grants and a 15-minute expiry. Scan the PSBT into Jade, compare the full transaction
+   and approve only a correct request. Capture its signed response. Exact bytes,
+   signatures and fresh eligibility remain mandatory; camera use is user-controlled.
+   Expired retained-response authorization requires explicit same-claim consent and
+   complete fresh verification; renewal does not broaden the selected transaction.
+6. Retain available public recovery records privately. Submission is governed by the
+   exact consent above; an uncertain outcome means observe/reconcile, never automatically
+   resend. Refresh confirmation and inventory. No browser action can mine or advance
+   Mainnet time. Emergency terminal recovery uses separate SIGN and APPROVE actions.
 
 ## Published protocol
 
@@ -109,8 +122,17 @@ variants they do not understand; no unbounded compatibility promise is made.
 External service JSON is untrusted and validated for consistency. Genesis/raw TXID/
 script verification does not independently establish proof of work or honest MTP/UTXO
 reports. A malicious service can lie or censor; Bitcoin consensus still enforces CLTV
-and signatures. M6 must qualify live API/CORS/availability/rate limits and the selected
-provider's actual endpoint behavior. No bc1q21 proxy or additional secrets are introduced.
+and signatures. Earlier hosted live endpoint/CORS observations and owner-operated
+Mainnet lifecycle evidence are distinct from PR #44 synthetic standalone tests. They
+are not guarantees of local-origin CORS, future availability/rate limits or full history
+coverage. No bc1q21 proxy or additional secrets are introduced.
+
+The local worker response has no independent HTTP CSP header (pre-existing limitation).
+HTML CSP worker-creation/connection restrictions and wrong-network worker rejection were
+tested; full worker networking containment was not established. Keep this observation
+available for separate security review rather than weakening browser policy. The optional
+verification diagnostic page is outside the explicit launcher allowlist and unavailable;
+it is not a required recovery resource.
 
 Synthetic standalone replay demonstrates discovery, maturity gating, claim construction,
 software-fixture signature verification, mocked submission/confirmation and spent-output

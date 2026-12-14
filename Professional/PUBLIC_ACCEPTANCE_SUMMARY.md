@@ -1,5 +1,12 @@
 # Acceptance evidence and public software fixtures
 
+> **Historical record — retained without rewriting its original claims.** The body
+> below describes its original preparation/qualification stage, not current production
+> status or current instructions. See [current authority](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
+> Historical pending gates do not independently reopen accepted work, and later owner
+> acceptance does not make the historical evidence broader than it was.
+
+
 The owner confirmed completion of isolated Windows Regtest creator and beneficiary
 redemption acceptance using physical Blockstream Jade Plus air-gapped QR signing
 in November 2026. Original wallet exports, captured PSBTs, transaction records,

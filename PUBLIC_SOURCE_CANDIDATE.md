@@ -1,5 +1,12 @@
 # Proposed public-source candidate — NOT APPROVED FOR PUBLICATION
 
+> **Historical record — retained without rewriting its original claims.** The body
+> below describes its original preparation/qualification stage, not current production
+> status or current instructions. See [current authority](Professional/docs/INDEX.md).
+> Historical pending gates do not independently reopen accepted work, and later owner
+> acceptance does not make the historical evidence broader than it was.
+
+
 This local file set omits private transfer packages, raw owner evidence and internal
 review records. It preserves reusable application code and the accepted runtime
 files. The repository history has NOT been sanitized by producing this directory.
