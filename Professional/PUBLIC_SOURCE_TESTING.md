@@ -1,10 +1,43 @@
 # Public-source test profiles
 
-The accepted application remains Regtest-only. These commands do not operate Bitcoin
-Core, contact a Bitcoin service, access hardware, or rebuild accepted browser assets.
-A passing software profile is not a new physical-wallet or mainnet qualification.
+## Current profile warning — December 14, 2026
 
-## Setup and default command
+Production source selects Mainnet. The manifest includes both historical Regtest
+component expectations and newer Mainnet browser qualification. The runner does not
+automatically isolate or switch network profiles. Its default command is an inventory
+runner, **not a promise that the entire mixed manifest passes unchanged on Mainnet**.
+Do not weaken assertions, edit the production profile or report optional failures as passes.
+
+The retained qualification approach runs network-specific component cases in a separate
+disposable source copy with the appropriate profile and matching integrity metadata;
+Mainnet browser tests use the actual committed Mainnet runtime with intercepted services.
+No application configuration is changed by this documentation. Exact candidate/profile,
+source hashes, commands and failures belong in each qualification receipt. Do not apply
+profile substitutions to the deployed checkout or use synthetic fixtures with real funds.
+
+PR #44 retained 24 distinct passing cases: seven Python launcher cases, eleven existing
+recovery/component cases in an isolated Regtest copy and six actual-launcher Mainnet
+browser cases. The browser evidence combines five passes and a focused passing follow-up
+for asynchronous CSP-event timing; it is not one uninterrupted all-green run. Preliminary
+locator/readiness and Mainnet/Regtest setup failures remain in private evidence.
+No new tests were run during this documentation update.
+
+After setup below, targeted PR #44 commands for the unchanged Mainnet checkout are:
+
+```sh
+python -B -m unittest discover -s Professional -p test_standalone_recovery.py
+node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/standalone-recovery.browser.test.mjs
+```
+
+The browser test starts the actual loopback launcher; external services are intercepted
+and no real wallet, camera, signing or Bitcoin operation is performed. A passing synthetic
+profile is not fresh live-provider/CORS or physical-wallet qualification. The existing
+Regtest cases must be run separately in their isolated profile; do not append them to
+that Mainnet command. New dependency installation and the full default runner were not
+requalified in Stage 2C. The remaining runner mechanics and optional-profile descriptions
+below retain their original scope; historical acceptance statements refer to their stage.
+
+## Setup and manifest runner (profile isolation required)
 
 Run from the repository root with Node 24.22.1 or compatible Node 24 (built-in SQLite
 is required), Python 3.11+, and the committed dependency lockfile:
@@ -116,4 +149,6 @@ test words are disposable and must never receive money. No private words are acc
 by tests. See independent-recovery/README.md. The optional Core runner needs an existing
 trusted bitcoind and creates a new isolated Regtest instance; it is not run by default
 and must never be pointed at an existing node/datadir. No actual Core acceptance was
-executed in the current environment.
+executed as part of that original public-source preparation or this documentation update.
+The accepted November 29 owner-operated actual-Core qualification is separate evidence;
+see the [current qualification record](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).

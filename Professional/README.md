@@ -1,25 +1,31 @@
 # bc1q21 Professional
 
-## Current application status
+## Current application status — December 14, 2026
 
-The accepted application is a browser-local, non-custodial **Regtest-only beta**.
-Gift planning, transaction preparation, verification and signing coordination run
-on the customer's device. Jade Plus signs offline through animated QR; recovery
-words and private keys must never be entered into the Professional browser.
+The accepted browser-local, non-custodial application now operates on **Mainnet**
+under the existing owner-controlled, password-protected production deployment.
+Regtest remains an isolated development/qualification environment. See the
+[current production and acceptance record](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md)
+and [documentation index](docs/INDEX.md); public launch remains pending.
 
-- Start the creator wizard at [creator.html](creator.html).
-- Start beneficiary discovery and claiming at
-  [recipient-gift-specific-prototype.html](recipient-gift-specific-prototype.html).
-- See [public source status and security boundaries](PUBLIC_SOURCE_STATUS.md) for
-  acceptance scope, recovery, licensing and deployment requirements.
-- See [public-source testing](PUBLIC_SOURCE_TESTING.md) for the default test suite.
-- The [lifecycle directory](lifecycle/README.md) also retains legacy engineering
-  infrastructure. It is not the production customer architecture.
+- Start the creator wizard at [creator.html](creator.html). The disclaimer must load
+  and be affirmatively accepted before continuing.
+- Start gift discovery/redemption at [recipient-gift-specific-prototype.html](recipient-gift-specific-prototype.html).
+- Jade Plus signs offline through animated QR. Import only the public gift account;
+  never enter recovery words or private keys into the browser.
+- Review the exact transaction before authorizing signing and subsequent automatic
+  submission. The reviewed combined consent is transaction-specific and expires after
+  15 minutes. Renewal requires explicit same-transaction consent and fresh verification;
+  stale or uncertain states do not authorize blind resubmission.
+- [Security/privacy boundaries](PUBLIC_SOURCE_STATUS.md),
+  [test configuration](PUBLIC_SOURCE_TESTING.md),
+  [browser recovery](INDEPENDENT_RECOVERY.md) and
+  [emergency terminal recovery](independent-recovery/README.md) are current references.
+- The [lifecycle guide](lifecycle/README.md) separates reusable engines from legacy
+  operator infrastructure; the latter is not the customer deployment architecture.
 
-The recorded November 16, 2026 acceptance covered physical Jade Plus QR signing
-and a creator-to-beneficiary redemption on isolated Windows Bitcoin Core Regtest.
-It does not establish mainnet qualification or authorize real-Bitcoin payments.
-The disclaimer PDF must load and be affirmatively accepted before continuing.
+November 16 physical Regtest acceptance and later owner-reported Mainnet customer
+acceptance are distinct evidence. They do not certify all devices or network conditions.
 
 ## Historical development notes
 

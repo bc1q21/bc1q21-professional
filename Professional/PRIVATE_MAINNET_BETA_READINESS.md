@@ -1,5 +1,20 @@
 # Owner-operated private Mainnet beta — activation candidate
 
+> **Historical record — retained without rewriting its original claims.** The body
+> below describes its original preparation/qualification stage, not current production
+> status or current instructions. See [current authority](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
+> Historical pending gates do not independently reopen accepted work, and later owner
+> acceptance does not make the historical evidence broader than it was.
+
+The activation and Regtest rollback recipes below are baseline-specific history.
+Do not execute them as today's runbook. Mainnet is already activated under owner-approved
+protected deployment; the current rollback target is the exact prior approved Mainnet
+release recorded by the deployer. Current normal browser consent has a 15-minute window,
+not the historical five-minute/separate-click description below. Historical kit profile
+statements are not descriptions of the current terminal tool. Beta terminology is retained
+pending a separately authorized branding stage.
+
+
 The owner has confirmed sole tester access to the existing password-protected
 Professional site. Reuse that protection; no additional access-control system is
 required absent evidence of a deficiency. This is owner-reported access/password
