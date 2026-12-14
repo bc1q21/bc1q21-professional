@@ -222,3 +222,9 @@ main>.section-bar>strong:not(:first-child){font-size:var(--customer-control-font
 @media print{#customer-gift-print .gift-card-masthead>.brand-logo{height:var(--gift-logo-height,72px);max-height:120px;max-width:38%;width:auto;object-fit:contain;flex-shrink:1}.gift-card-masthead:has(>.brand-logo){align-items:center;justify-content:flex-start}.gift-card-masthead:has(>.brand-logo)>.print-practice-identity{flex:1}}
 
 .creator-handoff-actions>:is(button,a){margin:0}.creator-handoff-actions>a:focus-visible{outline:3px solid #375b6e;outline-offset:3px}
+
+/* B7 beneficiary completion only; creator and other task metrics unchanged. */
+.beneficiary-retail [data-task="confirmation"].beneficiary-completion-established>h2{font-size:clamp(1.75rem,8vw,3.1rem);line-height:1.15;text-align:center;margin-bottom:16px}
+.beneficiary-retail [data-task="confirmation"].beneficiary-completion-established>h2+p{text-align:center}
+.beneficiary-retail #beneficiary-settlement-note{font-size:.95em;margin:16px 0;color:#526775}
+.beneficiary-retail #beneficiary-settlement-note.wallet-security-notice{color:#684400}
