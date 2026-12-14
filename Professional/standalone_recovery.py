@@ -13,6 +13,8 @@ FILES = (
     'browser-integration/beneficiary-discovery.worker.js', 'browser-transaction-network.mjs',
     'bitcoin-fees.mjs', 'network-profiles.mjs', 'creator-independent-service.mjs',
     'camera-ownership.mjs', 'assets/original/bc1q21-logo.png', 'bitcoin-service-evidence.mjs',
+    'bitcoin-price.mjs', 'customer-background.mjs', 'creator-browser-common.mjs',
+    'customer-controls.css',
 )
 
 def load_files(root=ROOT):
@@ -46,7 +48,8 @@ class RecoveryHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404); return
         suffix = pathlib.PurePosixPath(name).suffix
         mime = {'.html':'text/html; charset=utf-8', '.js':'application/javascript',
-                '.mjs':'application/javascript', '.png':'image/png'}[suffix]
+                '.mjs':'application/javascript', '.png':'image/png',
+                '.css':'text/css; charset=utf-8'}[suffix]
         self.send_response(200)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
@@ -68,7 +71,7 @@ def main():
     with http.server.ThreadingHTTPServer(('127.0.0.1', args.port), RecoveryHandler) as server:
         server.recovery_files = data
         print('Standalone recovery: http://127.0.0.1:' + str(args.port) + '/')
-        print('REGTEST-ONLY build. Recovery words stay on hardware. Ctrl+C stops the local viewer.')
+        print('Network follows the verified runtime profile. Recovery words stay on hardware. Ctrl+C stops the local viewer.')
         server.serve_forever()
 
 if __name__ == '__main__':
