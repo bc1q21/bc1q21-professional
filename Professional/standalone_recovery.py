@@ -56,6 +56,9 @@ class RecoveryHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
+        if name == '/browser-integration/beneficiary-discovery.worker.js':
+            self.send_header('Content-Security-Policy',
+                "default-src 'none'; script-src 'none'; connect-src 'none'; worker-src 'none'")
         self.end_headers(); self.wfile.write(data)
     def do_POST(self):
         self.send_error(405, 'Static recovery server accepts no customer data')

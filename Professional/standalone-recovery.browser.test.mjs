@@ -18,3 +18,28 @@ test('standalone wrong-chain evidence fails closed after importing only a public
 test('standalone synthetic private-material rejection leaves no authority or network request',{timeout:60000},async()=>{const s=await session();try{await s.page.goto(origin);await s.page.locator('#beneficiary-public-file-options>summary').click();const raw=privateCases().find(x=>x[0]==='crypto-seed')[1],before=s.s.requests.length;await s.page.locator('#beneficiary-account-file').setInputFiles({name:'synthetic-invalid.txt',mimeType:'text/plain',buffer:Buffer.from(raw)});await s.page.locator('#beneficiary-status').filter({hasText:/private|recovery|seed/i}).waitFor();await noAuthority(s);assert.equal(await s.page.locator('#beneficiary-account-file').inputValue(),'');assert.equal(s.s.requests.length,before);assert(!s.messages.some(m=>m.includes(raw)));}finally{await s.close();}});
 
 test('standalone approved worker rejects wrong network and unauthorized worker is blocked by CSP',{timeout:60000},async()=>{const s=await session();try{await s.page.goto(origin);await s.page.locator('#customer-tasks').waitFor();const result=await s.page.evaluate(()=>new Promise((resolve,reject)=>{const worker=new Worker('./browser-integration/beneficiary-discovery.worker.js');worker.onmessage=e=>{worker.terminate();resolve(e.data);};worker.onerror=e=>{worker.terminate();reject(Error(e.message));};worker.postMessage({network:'synthetic-invalid',genesis:'00'.repeat(32)});}));assert.match(result.error,/network|genesis/i);await s.page.evaluate(()=>new Promise(resolve=>{try{const worker=new Worker('data:application/javascript,postMessage(1)');worker.onerror=()=>{worker.terminate();resolve();};worker.onmessage=()=>{worker.terminate();resolve();};}catch{resolve();}}));await s.page.waitForFunction(()=>true);for(let i=0;i<50&&!s.violations.some(x=>x.directive==='worker-src');i++)await new Promise(r=>setTimeout(r,10));assert(s.violations.some(x=>x.directive==='worker-src'&&x.disposition==='enforce'));await noAuthority(s);}finally{await s.close();}});
+
+test('standalone worker HTTP CSP blocks off-policy communications while the page policy remains independent',{timeout:60000},async()=>{
+ const s=await session();let intercepted=0;
+ try{
+  const probe='https://unintended.invalid/standalone-worker-csp-public-probe';
+  await s.context.route(probe,r=>{intercepted++;return r.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},body:'synthetic public probe'});});
+  await s.page.goto(origin);await s.page.locator('#customer-tasks').waitFor();
+  const expected="default-src 'none'; script-src 'none'; connect-src 'none'; worker-src 'none'";
+  const response=await s.page.request.get(origin+'/browser-integration/beneficiary-discovery.worker.js');
+  assert.equal(response.headers()['content-security-policy'],expected);
+  assert.equal((await s.page.request.get(origin+'/')).headers()['content-security-policy'],undefined);
+  assert.equal(await s.page.evaluate(async url=>{try{await fetch(url);return false;}catch{return true;}},probe),true);
+  // Controlled runtime capability probe, not an application injection exploit.
+  const pending=s.page.waitForEvent('worker');
+  await s.page.evaluate(()=>{window.__cspQualificationWorker=new Worker('./browser-integration/beneficiary-discovery.worker.js');});
+  const worker=await pending;
+  const outcome=await worker.evaluate(async url=>{
+   const violations=[];self.addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));
+   let rejected=false;try{await fetch(url,{credentials:'omit',redirect:'error'});}catch{rejected=true;}
+   await new Promise(r=>setTimeout(r,25));return{rejected,violations};
+  },probe);
+  assert.equal(outcome.rejected,true);assert(outcome.violations.includes('connect-src'));assert.equal(intercepted,0);
+  await s.page.evaluate(()=>window.__cspQualificationWorker.terminate());await noAuthority(s);
+ }finally{await s.close();}
+});

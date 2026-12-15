@@ -22,6 +22,7 @@ class DeploymentRegressions(unittest.TestCase):
   self.release=self.releases/('git-'+self.commit);self.new=self.release/'site/Professional'
   policy={'schema':2,'repository':'bc1q21/bc1q21-professional','max_bytes':1048576,'entries':[{'path':'Professional/creator.html','destinations':['site/Professional/creator.html'],'git_mode':'100644','role':'runtime'}]}
   (self.config/'professional-static-allowlist.json').write_text(json.dumps(policy));self.health_calls=[]
+  (self.config/'access-mode.json').write_text('{"schema":1,"mode":"protected"}');(self.config/'access-mode.json').chmod(0o600)
  def tearDown(self):
   for base,dirs,files in os.walk(self.root):os.chmod(base,0o700)
   self.tmp.cleanup()
@@ -36,7 +37,7 @@ class DeploymentRegressions(unittest.TestCase):
   if args[0]=='rev-parse':return self.commit.encode()+b'\n'
   if args[0]=='cat-file':return self.objects[args[2]]
   self.fail('Unexpected Git operation')
- def health(self,path,expected):
+ def health(self,path,expected,mode):
   self.health_calls.append(path)
   self.assertEqual((self.root/'current').resolve(),path)
   if path==self.new:self.assertEqual((path/'creator.html').read_bytes(),self.payload)
@@ -55,8 +56,8 @@ class DeploymentRegressions(unittest.TestCase):
    os.umask(old_umask)
    # CLI process exit closes its lock. Tests model separate invocations here.
    for fd in fds:os.close(fd)
- def fail_first_candidate(self,path,expected):
-  self.health(path,expected)
+ def fail_first_candidate(self,path,expected,mode):
+  self.health(path,expected,mode)
   if path==self.new:raise RuntimeError('synthetic temporary HTTP failure')
  def prepare_failed_release(self):
   with self.assertRaisesRegex(RuntimeError,'synthetic temporary HTTP failure'):self.run_deploy(health=self.fail_first_candidate)
@@ -106,4 +107,83 @@ class DeploymentRegressions(unittest.TestCase):
   self.release.symlink_to(self.old)
   with self.assertRaises(AssertionError):self.run_deploy()
   self.assertEqual((self.root/'current').resolve(),self.old)
+
+class AccessModeTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory();self.config=pathlib.Path(self.tmp.name)
+  self.policy=self.config/'access-mode.json';self.write_mode('public')
+  self.payload=b'approved synthetic HTML';self.expected={'site/Professional/index.html':{'bytes':len(self.payload),'sha256':d.sha(self.payload)}}
+  self.headers={'Content-Type':'text/html','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN'}
+  self.requests=[]
+ def tearDown(self):self.tmp.cleanup()
+ def write_mode(self,mode):
+  self.policy.write_text(json.dumps({'schema':1,'mode':mode}));self.policy.chmod(0o600)
+ def trusted(self,p,directory=False):
+  p=pathlib.Path(p)
+  if p.is_symlink():raise RuntimeError('unsafe path')
+  return p
+ def run_health(self,responses,mode='public'):
+  test=self
+  class Response:
+   def __init__(self,status,headers,body):self.status=status;self.headers=headers;self.body=body
+   def __enter__(self):return self
+   def __exit__(self,*args):pass
+   def read(self,limit):return self.body[:limit]
+  class Opener:
+   def open(self,req,timeout):
+    test.requests.append(req);item=responses.pop(0)
+    if isinstance(item,Exception):raise item
+    return Response(*item)
+  with patch.object(d,'CONFIG',self.config),patch.object(d,'trusted',self.trusted),patch.object(d.urllib.request,'build_opener',return_value=Opener()):d.health(None,self.expected,mode)
+ def test_public_exact_asset_without_credentials(self):
+  self.run_health([(200,self.headers,self.payload)])
+  self.assertFalse((self.config/'health.json').exists());self.assertFalse(self.requests[0].has_header('Authorization'))
+ def test_protected_requires_challenge_and_authenticated_asset(self):
+  self.write_mode('protected');p=self.config/'health.json';p.write_text('{"username":"synthetic","password":"not-a-real-secret"}');p.chmod(0o600)
+  self.run_health([(401,{'WWW-Authenticate':'Basic realm="synthetic"'},b''),(200,self.headers,self.payload)],'protected')
+  self.assertFalse(self.requests[0].has_header('Authorization'));self.assertTrue(self.requests[1].has_header('Authorization'))
+ def test_public_rejects_bad_status_bytes_and_headers(self):
+  cases=[(401,self.headers,self.payload),(302,self.headers,self.payload),(200,self.headers,b'incorrect'),(200,self.headers,self.payload+b'x')]
+  for key,value in [('Content-Type','text/plain'),('X-Content-Type-Options',''),('X-Frame-Options',''),('WWW-Authenticate','Basic')]:cases.append((200,{**self.headers,key:value},self.payload))
+  for response in cases:
+   with self.subTest(response=response),self.assertRaises(RuntimeError):self.run_health([response])
+ def test_network_timeout_is_failure(self):
+  with self.assertRaises(TimeoutError):self.run_health([TimeoutError('synthetic network timeout')])
+ def test_protected_rejects_missing_challenge(self):
+  self.write_mode('protected');p=self.config/'health.json';p.write_text('{"username":"synthetic","password":"synthetic"}');p.chmod(0o600)
+  with self.assertRaises(RuntimeError):self.run_health([(200,self.headers,self.payload)],'protected')
+ def test_policy_invalid_missing_permissions_duplicates(self):
+  values=['{}','{"schema":true,"mode":"public"}','{"schema":1,"mode":"automatic"}','{"schema":1,"mode":"public","extra":1}','{"schema":1,"mode":"public","mode":"protected"}','not json']
+  with patch.object(d,'CONFIG',self.config),patch.object(d,'trusted',self.trusted):
+   for value in values:
+    self.policy.write_text(value)
+    with self.subTest(value=value),self.assertRaises((RuntimeError,ValueError)):d.access_mode()
+   self.write_mode('public');self.policy.chmod(0o644)
+   with self.assertRaises(RuntimeError):d.access_mode()
+   self.policy.unlink()
+   with self.assertRaises(FileNotFoundError):d.access_mode()
+ def test_mode_mismatch_fails_before_requests(self):
+  with self.assertRaises(RuntimeError):self.run_health([],'protected')
+  self.assertEqual(self.requests,[])
+ def test_mode_drift_after_response_is_rejected(self):
+  with patch.object(d,'access_mode',side_effect=['public','public','protected']),self.assertRaisesRegex(RuntimeError,'mode changed'):self.run_health([(200,self.headers,self.payload)])
+ def test_existing_operation_deadline_is_enforced(self):
+  with patch.object(d.time,'monotonic',side_effect=[0,121]),self.assertRaisesRegex(RuntimeError,'health deadline'):self.run_health([])
+  self.assertEqual(self.requests,[])
+ def test_unsafe_policy_symlink_is_rejected(self):
+  other=self.config/'other';other.write_text(self.policy.read_text());self.policy.unlink();self.policy.symlink_to(other)
+  with patch.object(d,'CONFIG',self.config),patch.object(d,'trusted',self.trusted),self.assertRaisesRegex(RuntimeError,'unsafe path'):d.access_mode()
+ def test_redirect_handler_refuses_redirect(self):
+  self.assertIsNone(d.NoRedirect().redirect_request(None,None,302,'redirect',{},'https://example.invalid'))
+
+class PublicDeploymentRegressions(DeploymentRegressions):
+ def setUp(self):
+  super().setUp();(self.config/'access-mode.json').write_text('{"schema":1,"mode":"public"}')
+ def health(self,path,expected,mode):
+  self.assertEqual(mode,'public');super().health(path,expected,mode)
+ def test_interrupted_access_transition_blocks_activation(self):
+  (self.state/'access-transition.json').write_text('{}')
+  with self.assertRaisesRegex(RuntimeError,'interrupted access transition'):self.run_deploy()
+  self.assertEqual((self.root/'current').resolve(),self.old);self.assertEqual(self.health_calls,[])
+
 if __name__=='__main__':unittest.main(verbosity=2)

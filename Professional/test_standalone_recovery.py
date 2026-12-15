@@ -109,6 +109,8 @@ class StandaloneIntegrationTests(unittest.TestCase):
                     with urllib.request.urlopen(base + path) as response:
                         self.assertEqual(response.status, 200); self.assertEqual(response.read(), expected)
                         self.assertEqual(response.headers['Cache-Control'], 'no-store'); self.assertEqual(response.headers['Referrer-Policy'], 'no-referrer'); self.assertEqual(response.headers['X-Content-Type-Options'], 'nosniff')
+                        expected_csp = "default-src 'none'; script-src 'none'; connect-src 'none'; worker-src 'none'" if path == '/browser-integration/beneficiary-discovery.worker.js' else None
+                        self.assertEqual(response.headers.get('Content-Security-Policy'), expected_csp)
                         if path.endswith('.css'): self.assertEqual(response.headers['Content-Type'], 'text/css; charset=utf-8')
                 for path in ['/../README.md', '/%2e%2e/README.md', '/%252e%252e/.git/config', '/test-support/frozen-source.json', '/independent-recovery/offline-wallet.mjs', '/browser-integration/package-lock.json', '/.env', '/wallet.dat', '/browser-integration/professional-verification-diagnostic.html', '/customer-controls.css?x=1']:
                     with self.assertRaises(urllib.error.HTTPError) as caught: urllib.request.urlopen(base + path)

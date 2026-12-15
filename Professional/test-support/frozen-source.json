@@ -79,7 +79,7 @@
   "Professional/retail-mirror/planner.css": "1ac43000dfa615ad062cdcb86c160cde8330aab8f1ba36b864e6c9052c741718",
   "Professional/service-destination.mjs": "e7bbd61cb138b62a7ae61fd58e202841befc51de26065ad9be3c844cb88170c1",
   "Professional/shared-service-policy.mjs": "98730b1532ef70dec46d6867de9a23d602dc008fdf3fdabcfd6d168263dfeed2",
-  "Professional/standalone_recovery.py": "0d1a7af138d1008eabb580f8d7f05df9b6293c673fdf1bf03bffdaa6464427fc",
+  "Professional/standalone_recovery.py": "139643295af5e5c7ee18782a89000f0751f8a8a632e86b116ce25f59742f68e9",
   "Professional/unsigned-funded-distribution-psbt.mjs": "92502435d3e9044301e7165707abefc180afc7516b7be0a32a0a14766df9a86a",
   "Professional/verify-gift-cltv-outputs.mjs": "6a48b697097a3e94f21e6e602fd6cadf4358570466460e60a30b39ca3cb949bf",
   "Professional/verify-signed-funded-distribution.mjs": "02fa086e89983ee7e3de1c96f2464d9dc2bc4ad1b4feb8dbd6e3254490074392",
