@@ -105,11 +105,27 @@ def verify_main(commit):
   comparison=public_api('compare/'+commit+'...'+head)
   need(comparison['status']=='ahead' and comparison['behind_by']==0 and comparison['merge_base_commit']['sha']==commit,'target is not on public main')
 
-def health(docroot,expected):
- # Root-only dedicated read credential, not owner's personal password.
- conf=trusted(CONFIG/'health.json');need(not conf.stat().st_mode&0o077,'private health credential required')
- c=json.loads(conf.read_text());need(set(c)=={'username','password'} and all(isinstance(v,str) and v and '\n' not in v and '\r' not in v for v in c.values()) and ':' not in c['username'],'invalid health configuration')
- token='Basic '+base64.b64encode((c['username']+':'+c['password']).encode()).decode();opener=urllib.request.build_opener(NoRedirect());deadline=time.monotonic()+120
+def access_mode():
+ conf=trusted(CONFIG/'access-mode.json')
+ need(stat.S_IMODE(conf.stat().st_mode)==0o600 and conf.stat().st_size<=256,'private access policy required')
+ def pairs(items):
+  result={}
+  for key,value in items:
+   need(key not in result,'duplicate access policy key');result[key]=value
+  return result
+ c=json.loads(conf.read_text(),object_pairs_hook=pairs)
+ need(isinstance(c,dict) and set(c)=={'schema','mode'} and type(c['schema']) is int and c['schema']==1 and c['mode'] in ('protected','public'),'invalid access policy')
+ return c['mode']
+
+def health(docroot,expected,mode):
+ need(mode in ('protected','public') and access_mode()==mode,'access mode changed')
+ token=None
+ if mode=='protected':
+  # Root-only dedicated read credential, never read or sent in public mode.
+  conf=trusted(CONFIG/'health.json');need(not conf.stat().st_mode&0o077,'private health credential required')
+  c=json.loads(conf.read_text());need(set(c)=={'username','password'} and all(isinstance(v,str) and v and '\n' not in v and '\r' not in v for v in c.values()) and ':' not in c['username'],'invalid health configuration')
+  token='Basic '+base64.b64encode((c['username']+':'+c['password']).encode()).decode()
+ opener=urllib.request.build_opener(NoRedirect());deadline=time.monotonic()+120
  def get(path,auth,limit):
   need(time.monotonic()<deadline,'health deadline')
   try:
@@ -119,13 +135,17 @@ def health(docroot,expected):
  for path,e in expected.items():
   if not path.startswith('site/Professional/'):continue
   route=path[len('site/Professional/'):]
-  status,headers,_=get(route,False,1);need(status==401 and 'basic' in headers.get('www-authenticate','').lower(),'password protection check failed')
-  status,headers,body=get(route,True,e['bytes']);need(status==200 and len(body)==e['bytes'] and sha(body)==e['sha256'],'deployed asset check failed')
+  need(access_mode()==mode,'access mode changed')
+  if mode=='protected':
+   status,headers,_=get(route,False,1);need(status==401 and 'basic' in headers.get('www-authenticate','').lower(),'password protection check failed')
+  status,headers,body=get(route,mode=='protected',e['bytes']);need(status==200 and len(body)==e['bytes'] and sha(body)==e['sha256'],'deployed asset check failed')
+  if mode=='public':need('www-authenticate' not in headers,'unexpected public authentication challenge')
   suffix=pathlib.Path(route).suffix;mime=headers.get('content-type','').split(';')[0].lower()
   types={'.html':{'text/html'},'.css':{'text/css'},'.js':{'application/javascript','text/javascript'},'.mjs':{'application/javascript','text/javascript'},'.png':{'image/png'},'.pdf':{'application/pdf'}}
   need(mime in types.get(suffix,{'text/plain','text/markdown','application/octet-stream'}),'asset MIME check failed')
   need(headers.get('x-content-type-options','').lower()=='nosniff','security header check failed')
   if suffix in ('.html','.pdf'):need(headers.get('x-frame-options','').upper()=='SAMEORIGIN','frame policy check failed')
+ need(access_mode()==mode,'access mode changed')
 
 def main(commit):
  need(os.geteuid()==0 and re.fullmatch('[0-9a-f]{40}',commit),'root and exact commit required')
@@ -137,6 +157,8 @@ def main(commit):
  try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
  except BlockingIOError:raise RuntimeError('deployment already running')
  current=ROOT/'current';need(current.is_symlink(),'existing current symlink required');old=trusted(current.resolve(strict=True),True);need(old.is_relative_to(ROOT/'releases'),'current outside Professional releases')
+ need(not (STATE/'access-transition.json').exists(),'interrupted access transition requires owner recovery')
+ health_mode=access_mode()
  need(not (STATE/'pending.json').exists(),'previous interrupted deployment requires owner recovery; no activation')
  policy_path=trusted(CONFIG/'professional-static-allowlist.json');policy_bytes=policy_path.read_bytes();policy=json.loads(policy_bytes);destinations=validate_policy(policy)
  # Bare repo is a separate unprivileged public-source cache, never the docroot.
@@ -171,14 +193,14 @@ def main(commit):
   put(STATE/'pending.json',json.dumps({'previous':str(old),'candidate':str(release/'site/Professional'),'commit':commit}).encode());syncdir(STATE)
   switch_attempted=True # switch may replace the pointer before its fsync raises
   switch(release/'site/Professional')
-  health(release/'site/Professional',expected)
+  health(release/'site/Professional',expected,health_mode)
   (STATE/'pending.json').unlink();syncdir(STATE);print('Professional deployment verified: '+commit)
  except BaseException:
   if switch_attempted:
    try:
     switch(old)
     old_release=old.parent.parent
-    health(old,{'site/Professional/'+str(p.relative_to(old)):{'bytes':p.stat().st_size,'sha256':sha(p.read_bytes())} for p in old.rglob('*') if p.is_file()})
+    health(old,{'site/Professional/'+str(p.relative_to(old)):{'bytes':p.stat().st_size,'sha256':sha(p.read_bytes())} for p in old.rglob('*') if p.is_file()},health_mode)
     (STATE/'pending.json').unlink();syncdir(STATE)
     print('ERROR: previous Professional release restored and HTTP-verified',file=sys.stderr)
    except Exception:print('ALERT: restoration unverified; pending record retained for owner recovery',file=sys.stderr)
