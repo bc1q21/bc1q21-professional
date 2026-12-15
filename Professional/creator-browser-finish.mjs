@@ -23,7 +23,7 @@ let departed=false,completionNav=null,completionDialog=null,retryAllowed=()=>fal
 function completedGift(o){return !!o&&(['CONFIRMED','MEMPOOL OBSERVED'].includes(o.lastVerified?.state)||o.currentAvailable&&['CONFIRMED','MEMPOOL OBSERVED'].includes(o.state));}
 function paintCompletedGift(o){
  if(!completedGift(o))return false;
- if(!customerNetwork.regtest&&customerNetwork.enabled)flow.root.querySelector('.customer-network-notice').textContent='Private Bitcoin beta — real Bitcoin. Your gift record and network status are shown below.';
+ if(!customerNetwork.regtest&&customerNetwork.enabled)flow.root.querySelector('.customer-network-notice').textContent='Bitcoin Mainnet — real Bitcoin. Your gift record and network status are shown below.';
  const safe=creatorCompletionPresentation(o),material=!safe;
  const exactRecords=$('creator-exact-output-record');if(exactRecords&&exactRecords.parentElement!==technical)technical.append(exactRecords);$('creator-finish-review')?.setAttribute('hidden','');
  if(flow.current!=='handoff')flow.show('handoff');handoff.querySelector('h2').textContent=material?'Your gift needs attention':'Congratulations!';handoff.querySelector('h2+p').textContent=material?'Your gift record is retained, but current Bitcoin evidence requires attention. Do not assume the original funding remains valid.':'You have successfully created your Bitcoin gift.';
@@ -162,7 +162,7 @@ try{
  const access=document.createElement('section');access.className='gift-card-access';const accessTitle=document.createElement('h2');accessTitle.textContent='Access Your Bitcoin Gift';access.append(accessTitle);
  const qr=document.createElement('img');qr.id='gift-beneficiary-qr';qr.alt='QR code for the public beneficiary access URL';qr.dataset.publicUrl=recoveryURL;access.append(qr);
  const recovery=document.createElement('a');recovery.href=recoveryURL;recovery.textContent='Open your Bitcoin gift — scan the QR code, or select this link in the saved PDF.';recovery.className='gift-card-recovery-url';access.append(recovery);
- const instructions=document.createElement('p');instructions.textContent='Open the link to view this gift’s public schedule and status. To redeem, recover the dedicated wallet offline using its 12 words and connect only its public account. Never enter recovery words into the hosted website. Private beta access requires the website password.';access.append(instructions);paper.append(access);
+ const instructions=document.createElement('p');instructions.textContent='Open the link to view this gift’s public schedule and status. To redeem, recover the dedicated wallet offline using its 12 words and connect only its public account. Never enter recovery words into the hosted website.';access.append(instructions);paper.append(access);
  add('h2','Gift wallet recovery words — write by hand').className='gift-card-words-title';
  const words=document.createElement('ol');words.className='gift-card-words';words.setAttribute('aria-label','Twelve blank lines for handwritten recovery words');
  for(let i=1;i<=12;i++){const line=document.createElement('li');line.dataset.wordNumber=String(i);const number=document.createElement('span');number.textContent=i+'.';number.className='gift-word-number';const blank=document.createElement('span');blank.className='gift-word-blank';blank.setAttribute('aria-hidden','true');line.append(number,blank);words.append(line);}paper.append(words);
