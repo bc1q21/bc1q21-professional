@@ -1,0 +1,27 @@
+{
+  "review": {
+    "network": "mainnet",
+    "accountXpub": "xpub6CWn7FVm9LqggFpxKSUKQesGP7MMvwoD7fkJTebEoUwJSBRVWe7SL3jAhCReWxKUrpcmDuNCaVYwwcQea3yeJdKeDQkgGvFvPKNHL4JJhVW",
+    "masterFingerprintHex": "3ba68bfd",
+    "releases": [
+      {
+        "date": "2038-01-20",
+        "amountSats": 10000
+      }
+    ],
+    "locatorIndex": 1,
+    "serviceScriptHex": "0014603b2b78f752c0cec88221d2943621f77458a33b",
+    "miningFeeSats": 812
+  },
+  "evidence": {
+    "unsignedPsbtBase64": "cHNidP8BALACAAAAAfQzFldXyiK4vlmP+j4OUTqd3URA46IhKWskC5QuHozaAAAAAAD/////BBAnAAAAAAAAF6kUhQTy+0F0W+Ub0Krw9WpHZM7kISaH6AMAAAAAAAAWABRgOyt491LAzsiCIdKUNiH3dFijOyICAAAAAAAAFgAURdr+qlvq7KVPbSHzmeXBmTkFaxtaVgEAAAAAABYAFH2e9AUutQHwzqE+2SMJnTnArdLaAAAAAAABAR+ghgEAAAAAABYAFDwZV3FFhx1sYdz0q1m/PfJh08jzIgYCMMr0Yt4k1ZkHiAM/CmgRFWSLUzbQmhmd0Ijn6vX/fMAYO6aL/VQAAIAAAACAAAAAgAAAAAAAAAAAAAAAIgIC9jro9YUr0wxWlieY/kZqZ0EZCReFaRYt40Aq4WdoVE4YO6aL/VQAAIAAAACAAAAAgAAAAAADAAAAACICAmO0rePK+rQap0yPI6sD9WJ/bggHRJcIwg3mb9SPFSuVGDumi/1UAACAAAAAgAAAAIAAAAAAAQAAAAA=",
+    "previousTransactions": [
+      "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff00ffffffff01a0860100000000001600143c19577145871d6c61dcf4ab59bf3df261d3c8f300000000"
+    ]
+  },
+  "expected": {
+    "result": "MATCH",
+    "verifiedMiningFeeSats": 812,
+    "changeSats": 87642
+  }
+}
