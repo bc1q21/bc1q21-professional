@@ -71,7 +71,7 @@ export async function prepareBeneficiaryClaim({releases,account,network,engine,r
  if(!Number.isSafeInteger(rate)||rate<1||rate>1000)throw Error('Invalid reviewed fee rate');
  onFee({status:feeStatus,rate});
  const keys=engine.deriveRecoveryPublicKeys(account,1);
- return engine.prepareRecoveredClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,fundingHeight,fundingTime,spendingTxid,spendingState,verificationUnavailable,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination),rate});
+ return engine.prepareRecoveredClaim({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,creatorTxid:fresh[0].txid,creatorRawHex:fresh[0].rawTransactionHex,releases:fresh.map(({unspent,mature,confirmations,fundingHeight,fundingTime,spendingTxid,spendingState,verificationUnavailable,...r})=>r),destinationScriptHex:engine.keyScript(keys.destination),destinationAccount:account,rate});
 }
 
 // Retail wording, preserving technical availability separately from presentation.

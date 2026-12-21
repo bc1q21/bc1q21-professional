@@ -1,0 +1,3 @@
+# Candidate verifier dependency. Authenticate the release and platform wheel
+# before offline use; a version pin alone does not authenticate distribution.
+coincurve==21.0.0

@@ -1,3 +1,4 @@
+import {claimOutputOrigin} from '../wallet-output-origin.mjs';
 import {verifyAddressServiceRecord,validateHistoricalServiceRecord} from '../service-destination.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,activeBitcoinNetwork,assertNetworkIdentity,assertRecordNetwork,assertAccountPath} from '../network-profiles.mjs';
 import {CREATOR_SERVICE_POLICY} from '../creator-service-policy.mjs';
@@ -128,7 +129,7 @@ export function betaFundingQuote(plan,{rate=2,feeEstimate=null}={}){
   ...(base.estimatedLowPriorityMiningFeeSats===undefined?{}:{estimatedLowPriorityMiningFeeSats:boundedFee(Math.min(base.estimatedMiningFeeSats+discoveryMiningFeeSats,base.estimatedLowPriorityMiningFeeSats+31*feeEstimate.low_priority.sat_vb))}),
   estimatedTotalSats:sum([base.estimatedTotalSats,discoveryValueSats,discoveryMiningFeeSats])};
 }
-export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null,...context}){
+export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null,legacyOutputMetadata=false,...context}){
  assertRecordNetwork(context,{legacyRegtest:true});
  ratePolicy(rate);plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet);
  const gifts=giftScripts(plan,wallet);
@@ -156,7 +157,7 @@ export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,disco
  const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:GENESIS}:{}),plan,utxos,giftOutputs:gifts,
   changeOutput,discovery:locator,serviceFeeOutput:{valueSats:fees.serviceFeeSats,scriptPubKeyHex:keyScript(wallet.service)},networkFeeSats});
  verifyGiftCltvOutputs({intent,plan,recipientPublicKeys:wallet.recipient.map(k=>k.publicKeyHex)});
- const unsigned=buildUnsignedFundedDistributionPsbt(intent,wallet.creator);
+ const unsigned=buildUnsignedFundedDistributionPsbt(intent,wallet.creator,legacyOutputMetadata?{}:{changeKey:wallet.change});
  return {...(ACTIVE_NETWORK==='mainnet'?{network:ACTIVE_NETWORK,genesis:GENESIS}:{}),kind:'create',plan,wallet,intent,unsigned,rate,feeEstimate,...(locator?{discovery:locator}:{}),feeSats:networkFeeSats,
   fundingSats:total,principalSats:plan.totalSats,serviceFeeSats:fees.serviceFeeSats,changeSats:change,
   quote:fees,accumulationRequired};
@@ -202,7 +203,7 @@ export function verifyRecoveredFunding({creatorTxid,creatorRawHex,releases,...co
  }
  return {network:ACTIVE_NETWORK,genesis:GENESIS,releaseCount:releases.length,chainVerified:false};
 }
-export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,rate=2,...context}){
+export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destinationScriptHex,destinationAccount,rate=2,...context}){
  verifyRecoveredFunding({creatorTxid,creatorRawHex,releases,...context});
  ratePolicy(rate);
  assert.ok(/^(0014[0-9a-f]{40}|76a914[0-9a-f]{40}88ac)$/.test(destinationScriptHex),'Unsupported beneficiary destination');
@@ -213,9 +214,9 @@ export function prepareRecoveredClaim({creatorTxid,creatorRawHex,releases,destin
  for(const r of releases)psbt.addInput({hash:creatorTxid,index:r.vout,sequence:0xfffffffd,
   nonWitnessUtxo:Buffer.from(creatorRawHex,'hex'),redeemScript:Buffer.from(r.redeemScriptHex,'hex'),
   bip32Derivation:[{pubkey:Buffer.from(r.key.publicKeyHex,'hex'),masterFingerprint:Buffer.from(r.key.masterFingerprintHex,'hex'),path:r.key.path}]});
- psbt.addOutput({script:Buffer.from(destinationScriptHex,'hex'),value:payoutSats});
+ psbt.addOutput({script:Buffer.from(destinationScriptHex,'hex'),value:payoutSats,...(destinationAccount?{bip32Derivation:claimOutputOrigin(destinationAccount,releases,destinationScriptHex)}:{})});
  return {kind:'recovered-unsigned-claim',network:ACTIVE_NETWORK,genesis:GENESIS,unsignedPsbtBase64:psbt.toBase64(),principalSats,payoutSats,feeSats,rate,destinationScriptHex,
-  releases,creatorRawHex,creatorTxid,chainVerified:false,signingAuthorized:false,broadcastAuthorized:false};
+  releases,creatorRawHex,creatorTxid,...(destinationAccount?{destinationAccount:{...destinationAccount}}:{}),chainVerified:false,signingAuthorized:false,broadcastAuthorized:false};
 }
 export function finalizeRecoveredClaim(request,signedBase64){
  const rebuilt=prepareRecoveredClaim(request);
