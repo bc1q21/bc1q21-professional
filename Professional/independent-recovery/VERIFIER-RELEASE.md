@@ -4,7 +4,7 @@ The verifier is optional public-only review software. It is not a wallet, signer
 
 ## Build and review
 
-Use a trusted CPython 3.12 installation. Select the Windows x64 wheel first; the Linux x64 package is available for laboratory qualification. Obtain the exact wheel separately in a connected environment. Its version and SHA-256 are pinned in build-verifier-candidate.py and must match the published PyPI release files for coincurve 21.0.0. Review upstream provenance and license inside the wheel before redistribution. This is a checksum comparison, not a full independent Sigstore attestation validation. No private wallet data is included.
+Use trusted CPython 3.13 on Windows x64 (the owner already has this version). The Linux x64 laboratory package uses CPython 3.12. Obtain the exact wheel separately in a connected environment. Its version and SHA-256 are pinned in build-verifier-candidate.py and must match the published PyPI release files for coincurve 21.0.0. Review upstream provenance and license inside the wheel before redistribution. This is a checksum comparison, not a full independent Sigstore attestation validation. No private wallet data is included.
 
 Run from this directory, with the wheel already downloaded:
 
@@ -32,9 +32,9 @@ Stop on any failure. Do not substitute a hash supplied by the website. Check ver
 
 ## Platform acceptance (Windows x64)
 
-After successful archive authentication, extract to a fresh folder on the trusted offline Windows 11 device. Using a previously authenticated CPython 3.12 installation and PowerShell from the extracted folder:
+After successful archive authentication, extract to a fresh folder on the trusted offline Windows 11 device. Using a previously authenticated CPython 3.13 installation and PowerShell from the extracted folder:
 
-    py -3.12 -m venv .venv
+    py -3.13 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install --no-index --find-links wheels --require-hashes -r requirements.txt
     .\.venv\Scripts\python.exe -B verify-funding-self-test.py
 
