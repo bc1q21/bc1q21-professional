@@ -39,23 +39,4 @@ main p,.status{overflow-wrap:anywhere}
 <h3>Confirmation and delivery are different</h3><p>The application reports the observed Bitcoin transaction state. It cannot determine whether you privately delivered the words. Signing, sending, Bitcoin confirmation and private recipient handoff are distinct events.</p>
 <p class="status"><strong>Transaction status:</strong> <span id="finish-transaction-status">Not broadcast</span><br><strong>Public recovery record:</strong> Optional customer-held download<br><strong>Private delivery:</strong> Not observed by this application</p>
 <button class="print-button" id="print-summary" type="button">Print beneficiary gift card</button><div class="screen-navigation wizard-actions"><a class="button secondary" href="./jade-signing-workspace.html" aria-label="Back to Jade Plus">Back</a><a class="button secondary" href="./retail-mirror/index.html" aria-label="Review gift planning">Review plan</a></div></section><nav style="max-width:920px;margin:0 auto 22px;padding:16px;text-align:center;background:#e2edf6;border-radius:8px"><a href="./customer-walkthrough.html" style="color:#09518b;font-weight:700">← Customer walkthrough &amp; all five stages</a></nav></main>
-<template id="legacy-lab-scripts"><script>'use strict';document.getElementById('print-summary').addEventListener('click',()=>window.print());const professionalIdentity=(()=>{try{const profile=JSON.parse(sessionStorage.getItem('bc1q21-professional-profile-draft')||'null');return typeof profile?.business==='string'&&profile.business.trim().length>0&&profile.business.length<=100?profile.business.trim():null;}catch{return null}})();
-if(professionalIdentity){for(const element of document.querySelectorAll('.practice-identity')){element.textContent=professionalIdentity;element.hidden=false;}}
-try{const p=JSON.parse(sessionStorage.getItem('bc1q21-professional-approved-plan-preview')||'null');if(p?.format!=='bc1q21-professional-retail-plan-preview-v1'||p.status!=='UNFUNDED_PREVIEW_NOT_SIGNABLE'||!Array.isArray(p.releases)||p.releases.length<1||p.releases.length>60||!Number.isSafeInteger(p.totalSats)||p.signingAuthorized!==false||p.fundingAuthorized!==false||p.broadcastAuthorized!==false)throw Error('Approved gift plan unavailable');let total=0;const body=document.getElementById('releases');for(const [i,r] of p.releases.entries()){if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(r.date)||!Number.isSafeInteger(r.amountSats)||r.amountSats<=0)throw Error('Invalid release');total+=r.amountSats;const row=document.createElement('tr');for(const value of [i+1,r.date,r.amountSats.toLocaleString()]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}if(total!==p.totalSats)throw Error('Gift total mismatch');document.getElementById('summary').textContent=p.releases.length+' planned release(s) · '+total.toLocaleString()+' sats. No Bitcoin has been broadcast.';document.getElementById('gift-details').hidden=false;
-// Authoritative signed verification is loaded by creator-finish.browser.mjs.
-// Browser-only diagnostic flags must not establish a verified Finish receipt.
-
-}catch(e){document.getElementById('summary').textContent='Return to gift planning: '+e.message}</script><script>
-(function(){
- try{
- const p=JSON.parse(sessionStorage.getItem('bc1q21-professional-profile-draft')||'null');
- if(!p||typeof p.business!=='string'||!p.business.trim())return;
- const header=document.getElementById('professional-brand-header'),img=header?.querySelector('img'),heading=header?.querySelector('h1');
- if(!header||!heading)return;
- if(typeof p.logoData==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.logoData)){img.src=p.logoData;img.alt=p.business+' logo';}else img?.remove();
- const name=document.createElement('strong');name.textContent=p.business.trim().slice(0,100);name.style.fontSize='1.25rem';heading.before(name);
- const info=document.createElement('p');info.style.cssText='font-size:.82rem;line-height:1.5;margin:4px 0';info.textContent=['contact','address','email','phone'].map(k=>p[k]).filter(v=>typeof v==='string'&&v.trim()).join(' · ').slice(0,400);heading.after(info);
- const credit=document.createElement('footer');credit.textContent='Powered by bc1q21';credit.style.cssText='text-align:center;color:#64748b;font-size:.85rem;margin:20px';document.querySelector('main')?.append(credit);
- }catch(e){console.warn('Professional branding unavailable',e)}
-})();
-</script><script type="module" src="./creator-finish.browser.mjs"></script></template><script src="./browser-integration/creator-browser.bundle.js"></script><script type="module" src="./creator-browser-finish.mjs"></script></body></html>
+<script src="./browser-integration/creator-browser.bundle.js"></script><script type="module" src="./creator-browser-finish.mjs"></script></body></html>
