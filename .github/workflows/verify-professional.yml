@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 -B -m unittest discover -s infrastructure/deployment -p 'test_*.py' -v
           python3 -B infrastructure/deployment/check-professional-policy.py
+          python3 -B infrastructure/nginx/professional-csp.py --check
       - name: Install pinned synthetic verifier test dependency
         run: |
           python3.12 -m venv "$RUNNER_TEMP/professional-verifier"
@@ -40,6 +41,10 @@ jobs:
       - name: Qualify affected browser journeys with synthetic transactions
         if: github.event_name == 'pull_request'
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nginx
+          python3 -B infrastructure/nginx/phase7-hosted-fixture.py
           npm --prefix Professional/browser-integration exec -- playwright install --with-deps chromium
+          export BC1Q21_PHASE7_HOSTED_HEADERS=1
           export BC1Q21_TEST_CHROMIUM="$(cd Professional/browser-integration && node --input-type=module -e 'import {chromium} from "playwright"; console.log(chromium.executablePath())')"
-          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|live walkthrough and retired recipient route' Professional/mainnet-workflow.browser.test.mjs
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|live walkthrough and retired recipient route|hosted header preserves the professional identity form' Professional/mainnet-workflow.browser.test.mjs
