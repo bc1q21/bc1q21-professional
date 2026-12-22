@@ -4,6 +4,7 @@
 // separately checked by the signed-transaction validation pipeline.
 import { sha256 } from '@noble/hashes/sha256';
 import bitcoin from 'bitcoinjs-lib';
+import {ACTIVE_NETWORK} from '../network-profiles.mjs';
 const fail=m=>{throw Error('Professional signed return: '+m)};
 const canonical=b64=>{
  if(typeof b64!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)||b64.length%4)fail('Invalid PSBT base64');
@@ -57,6 +58,6 @@ export function verifyReturnedSignedProfessionalPsbt(approvedUnsignedBase64,retu
   if(!a.pubkey.equals(b.pubkey)||!a.masterFingerprint.equals(b.masterFingerprint)||
      a.path!==b.path)fail('Returned derivation differs');
  }
- return Object.freeze({network:'regtest',approvedPsbtSha256:digest,transactionMatches:true,
+ return Object.freeze({network:ACTIVE_NETWORK,approvedPsbtSha256:digest,transactionMatches:true,
   signingMaterialPresent:true,signatureCryptographicallyVerified:false,broadcast:false});
 }

@@ -18,6 +18,7 @@ class StandaloneRecoveryTests(unittest.TestCase):
         self.assertIn('/beneficiary-browser.mjs', files)
         self.assertNotIn('/.git/config', files)
         self.assertNotIn('/test-support/frozen-source.json', files)
+        self.assertNotIn('/' + launcher.INTEGRITY_FILE, files)
         self.assertNotIn('/creator-wallet-setup.mjs', files)
 
     def test_loopback_static_server_rejects_private_paths_posts_and_foreign_origins(self):
@@ -85,7 +86,7 @@ class StandaloneIntegrationTests(unittest.TestCase):
     def test_startup_rejects_tampered_new_resource(self):
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)
-            for name in [*launcher.FILES, 'test-support/frozen-source.json']:
+            for name in [*launcher.FILES, launcher.INTEGRITY_FILE]:
                 path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes((launcher.ROOT / name).read_bytes())
             (root / 'customer-controls.css').write_text('tampered')
             with self.assertRaisesRegex(ValueError, 'integrity mismatch'): load_files(root)
@@ -93,7 +94,7 @@ class StandaloneIntegrationTests(unittest.TestCase):
     def test_startup_rejects_symlink_for_new_resource(self):
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)
-            for name in [*launcher.FILES, 'test-support/frozen-source.json']:
+            for name in [*launcher.FILES, launcher.INTEGRITY_FILE]:
                 path = root / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes((launcher.ROOT / name).read_bytes())
             path = root / 'customer-controls.css'; path.unlink(); path.symlink_to(launcher.ROOT / 'customer-controls.css')
             with self.assertRaisesRegex(ValueError, 'regular file'): load_files(root)

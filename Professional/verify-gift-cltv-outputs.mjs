@@ -2,7 +2,7 @@ import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity} from './netwo
 import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 // bc1q21 Professional: independently derive a Bitcoin CLTV P2SH output from
 // an approved calendar release and the recipient's Jade PUBLIC child key.
-// No private key, no signing, no chain queries, no broadcast. Regtest only.
+// No private key, no signing, no chain queries, no broadcast.
 import bitcoin from 'bitcoinjs-lib';
 const fail=m=>{throw Error('Professional CLTV output: '+m)};
 export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
@@ -15,7 +15,7 @@ export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
     !Array.isArray(plan.releases)||!plan.releases.length||
     !Array.isArray(intent.gifts)||intent.gifts.length!==plan.releases.length||
     !Array.isArray(recipientPublicKeys)||recipientPublicKeys.length!==plan.releases.length)
-   fail('Approved regtest gift schedule and recipient public keys required');
+   fail('Approved gift schedule and recipient public keys required');
  if(intent.format.endsWith('-v2'))validateDiscoveryIntent(intent);
  else if(intent.discovery!==undefined)fail('Discovery requires version-two intent');
  const releases=[];
@@ -29,7 +29,7 @@ export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
    if(!Number.isFinite(midnight)||new Date(midnight).toISOString().slice(0,10)!==planned.date)
      fail('Invalid calendar date');
    const locktime=midnight/1000;
-   if(!Number.isSafeInteger(locktime)||locktime<500000000||gift.locktime!==locktime)
+   if(!Number.isSafeInteger(locktime)||locktime<500000000||locktime>0xffffffff||planned.date>'2105-12-31'||gift.locktime!==locktime)
      fail('Incorrect timestamp CLTV locktime');
    if(typeof key!=='string'||!/^(02|03)[0-9a-fA-F]{64}$/.test(key))
      fail('Compressed recipient public key required');
@@ -49,7 +49,7 @@ export function verifyGiftCltvOutputs({intent,plan,recipientPublicKeys}) {
  }
  return Object.freeze({
    format:'bc1q21-professional-cltv-output-consistency-v1',
-   network:'regtest',releases:Object.freeze(releases),
+   network:ACTIVE_NETWORK,releases:Object.freeze(releases),
    scriptsMatchSuppliedPublicKeysAndPlan:true,
    recipientKeyOriginAuthenticated:false,
    chainVerified:false,signingAuthorized:false,broadcastAuthorized:false

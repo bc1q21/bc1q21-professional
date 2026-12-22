@@ -8,3 +8,20 @@ tools/Jade-Public-Account-Capture.html -text
 tools/TEF-First-Funded-Jade-Review.html -text
 tools/TEF-Signed-Return-Capture.html -text
 tools/TEF-Gift-Creation-Review.html -text
+
+# Standalone recovery verifies these exact runtime bytes on every platform.
+recipient-gift-specific-prototype.html -text
+browser-integration/creator-browser.bundle.js -text
+beneficiary-browser.mjs -text
+beneficiary-browser-engine.mjs -text
+browser-integration/beneficiary-discovery.worker.js -text
+browser-transaction-network.mjs -text
+bitcoin-fees.mjs -text
+network-profiles.mjs -text
+creator-independent-service.mjs -text
+camera-ownership.mjs -text
+assets/original/bc1q21-logo.png -text
+bitcoin-service-evidence.mjs -text
+bitcoin-price.mjs -text
+customer-background.mjs -text
+creator-browser-common.mjs -text

@@ -7,6 +7,7 @@ import pathlib
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent
+INTEGRITY_FILE = 'test-support/standalone-recovery-integrity.json'
 FILES = (
     'recipient-gift-specific-prototype.html', 'browser-integration/creator-browser.bundle.js',
     'beneficiary-browser.mjs', 'beneficiary-browser-engine.mjs',
@@ -18,7 +19,9 @@ FILES = (
 )
 
 def load_files(root=ROOT):
-    guards = json.loads((root / 'test-support/frozen-source.json').read_text())
+    guards = json.loads((root / INTEGRITY_FILE).read_text(encoding='utf-8'))
+    if set(guards) != {'Professional/' + name for name in FILES}:
+        raise ValueError('Recovery integrity manifest does not match runtime allowlist')
     files = {}
     for name in FILES:
         path = root / name
