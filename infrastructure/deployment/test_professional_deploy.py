@@ -2,7 +2,7 @@
 Run: python3 -B -m unittest discover -s infrastructure/deployment -p 'test_*.py' -v
 No SSH, nginx, production paths, credentials or external network are used.
 """
-import contextlib,hashlib,importlib.machinery,importlib.util,io,json,os,pathlib,shutil,stat,tempfile,unittest
+import contextlib,time,hashlib,importlib.machinery,importlib.util,io,json,os,pathlib,shutil,stat,tempfile,unittest
 from unittest.mock import patch
 P=pathlib.Path(__file__).resolve().parent
 loader=importlib.machinery.SourceFileLoader('professional_static_deploy',str(P/'bc1q21-professional-deploy'))
@@ -16,13 +16,19 @@ class DeploymentRegressions(unittest.TestCase):
   (self.root/'current').symlink_to(self.old)
   self.payload=b'<html>synthetic approved release</html>';self.blob=gitid('blob',self.payload)
   leaf=b'100644 creator.html\0'+bytes.fromhex(self.blob);leafid=gitid('tree',leaf)
-  tree=b'40000 Professional\0'+bytes.fromhex(leafid);self.tree=gitid('tree',tree)
-  commit=('tree '+self.tree+'\nauthor Synthetic <test@example.invalid> 1 +0000\ncommitter Synthetic <test@example.invalid> 1 +0000\n\nSynthetic test only\n').encode();self.commit=gitid('commit',commit)
-  self.objects={self.blob:self.payload,leafid:leaf,self.tree:tree,self.commit:commit}
-  self.release=self.releases/('git-'+self.commit);self.new=self.release/'site/Professional'
   policy={'schema':2,'repository':'bc1q21/bc1q21-professional','max_bytes':1048576,'entries':[{'path':'Professional/creator.html','destinations':['site/Professional/creator.html'],'git_mode':'100644','role':'runtime'}]}
-  (self.config/'professional-static-allowlist.json').write_text(json.dumps(policy));self.health_calls=[]
+  self.policy_bytes=json.dumps(policy).encode();policyid=gitid('blob',self.policy_bytes)
+  ptree=b'100644 professional-static-allowlist.json\0'+bytes.fromhex(policyid);ptreeid=gitid('tree',ptree)
+  itree=b'40000 deployment\0'+bytes.fromhex(ptreeid);itreeid=gitid('tree',itree)
+  tree=b'40000 Professional\0'+bytes.fromhex(leafid)+b'40000 infrastructure\0'+bytes.fromhex(itreeid);self.tree=gitid('tree',tree)
+  commit=('tree '+self.tree+'\nauthor Synthetic <test@example.invalid> 1 +0000\ncommitter Synthetic <test@example.invalid> 1 +0000\n\nSynthetic test only\n').encode();self.commit=gitid('commit',commit)
+  self.objects={self.blob:self.payload,leafid:leaf,self.tree:tree,self.commit:commit,policyid:self.policy_bytes,ptreeid:ptree,itreeid:itree}
+  self.release=self.releases/('git-'+self.commit);self.new=self.release/'site/Professional'
+  (self.config/'professional-static-allowlist.json').write_bytes(self.policy_bytes);self.health_calls=[]
   (self.config/'access-mode.json').write_text('{"schema":1,"mode":"protected"}');(self.config/'access-mode.json').chmod(0o600)
+  self.approval=self.config/'release-approval.json'
+ def approve(self,commit=None,expires=None):
+  self.approval.write_text(json.dumps({'commit':commit or self.commit,'expires':expires if expires is not None else int(time.time())+3600}));self.approval.chmod(0o600)
  def tearDown(self):
   for base,dirs,files in os.walk(self.root):os.chmod(base,0o700)
   self.tmp.cleanup()
@@ -41,13 +47,14 @@ class DeploymentRegressions(unittest.TestCase):
   self.health_calls.append(path)
   self.assertEqual((self.root/'current').resolve(),path)
   if path==self.new:self.assertEqual((path/'creator.html').read_bytes(),self.payload)
- def run_deploy(self,health=None,syncdir=None,switch=None):
+ def run_deploy(self,health=None,syncdir=None,switch=None,approval=True,head=None,api=None):
+  if approval:self.approve()
   fds=[];flock=d.fcntl.flock
   def capture(fd,flags):fds.append(fd);return flock(fd,flags)
   old_umask=os.umask(0o027)
   try:
    with contextlib.ExitStack() as stack:
-    for name,value in [('ROOT',self.root),('STATE',self.state),('CONFIG',self.config),('trusted',self.fixture_trusted),('git',self.git),('public_api',lambda path:{'commit':{'sha':self.commit}}),('health',health or self.health)]:stack.enter_context(patch.object(d,name,value))
+    for name,value in [('ROOT',self.root),('STATE',self.state),('CONFIG',self.config),('trusted',self.fixture_trusted),('git',self.git),('public_api',api or (lambda path:{'commit':{'sha':head or self.commit}})),('health',health or self.health)]:stack.enter_context(patch.object(d,name,value))
     stack.enter_context(patch.object(d.os,'geteuid',return_value=0));stack.enter_context(patch.object(d.fcntl,'flock',side_effect=capture));stack.enter_context(contextlib.redirect_stdout(io.StringIO()));stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
     if syncdir:stack.enter_context(patch.object(d,'syncdir',side_effect=syncdir))
     if switch:stack.enter_context(patch.object(d,'switch',side_effect=switch))
@@ -62,6 +69,33 @@ class DeploymentRegressions(unittest.TestCase):
  def prepare_failed_release(self):
   with self.assertRaisesRegex(RuntimeError,'synthetic temporary HTTP failure'):self.run_deploy(health=self.fail_first_candidate)
   self.assertEqual((self.root/'current').resolve(),self.old);self.assertFalse((self.state/'pending.json').exists())
+ def test_missing_owner_approval_rejected(self):
+  with self.assertRaises((AssertionError,FileNotFoundError)):self.run_deploy(approval=False)
+  self.assertEqual((self.root/'current').resolve(),self.old);self.assertFalse(self.release.exists())
+ def test_wrong_owner_approval_rejected(self):
+  self.approve('a'*40)
+  with self.assertRaisesRegex(RuntimeError,'does not match'):self.run_deploy(approval=False)
+  self.assertEqual((self.root/'current').resolve(),self.old)
+ def test_expired_approval_rejected(self):
+  self.approve(expires=int(time.time())-1)
+  with self.assertRaisesRegex(RuntimeError,'expired'):self.run_deploy(approval=False)
+ def test_insecure_approval_mode_rejected(self):
+  self.approve();self.approval.chmod(0o644)
+  with self.assertRaisesRegex(RuntimeError,'permissions'):self.run_deploy(approval=False)
+ def test_approval_single_use(self):
+  self.run_deploy();self.assertFalse(self.approval.exists())
+  with self.assertRaises((AssertionError,FileNotFoundError)):self.run_deploy(approval=False)
+ def test_stale_main_rejected(self):
+  with self.assertRaisesRegex(RuntimeError,'current public main'):self.run_deploy(head='a'*40)
+  self.assertTrue(self.approval.exists());self.assertFalse(self.release.exists())
+ def test_main_advances_during_staging(self):
+  heads=iter([self.commit,'a'*40])
+  with self.assertRaisesRegex(RuntimeError,'current public main'):self.run_deploy(api=lambda path:{'commit':{'sha':next(heads)}})
+  self.assertEqual((self.root/'current').resolve(),self.old)
+ def test_server_policy_drift_rejected(self):
+  path=self.config/'professional-static-allowlist.json';path.write_bytes(self.policy_bytes+b'\n')
+  with self.assertRaisesRegex(RuntimeError,'differs from server policy'):self.run_deploy()
+  self.assertTrue(self.approval.exists());self.assertFalse(self.release.exists())
  def test_public_asset_is_0444_under_production_umask(self):
   self.run_deploy();self.assertEqual(stat.S_IMODE((self.new/'creator.html').stat().st_mode),0o444)
   for directory in [self.release,self.release/'site',self.new]:self.assertEqual(stat.S_IMODE(directory.stat().st_mode),0o555)

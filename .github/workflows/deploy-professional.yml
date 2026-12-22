@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify-professional.yml
   deploy:
+    needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -21,14 +25,38 @@ jobs:
       name: production
       url: https://professional.bc1q21.com
     steps:
-      # No checkout, dependency installation or repository scripts in this
-      # credential-bearing job. Environment review gates the entire job.
       - name: Deploy exact approved Professional commit
-        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # Retail's pinned v1.2.0
-        with:
-          host: ${{ secrets.PROFESSIONAL_DEPLOY_HOST }}
-          username: ${{ secrets.PROFESSIONAL_DEPLOY_USER }}
-          key: ${{ secrets.PROFESSIONAL_DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.PROFESSIONAL_DEPLOY_HOST_FINGERPRINT }}
-          command_timeout: 10m
-          script: deploy ${{ github.sha }}
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.PROFESSIONAL_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.PROFESSIONAL_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.PROFESSIONAL_DEPLOY_SSH_KEY }}
+          HOST_FINGERPRINT: ${{ secrets.PROFESSIONAL_DEPLOY_HOST_FINGERPRINT }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.:-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]]
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          unset DEPLOY_KEY
+          ssh-keyscan -T 10 "$DEPLOY_HOST" > "$work/scanned" 2>/dev/null
+          : > "$work/known_hosts"
+          while IFS= read -r line; do
+            [[ "$line" != \#* && -n "$line" ]] || continue
+            printf '%s\n' "$line" > "$work/candidate"
+            fp=$(ssh-keygen -E sha256 -lf "$work/candidate" | awk '{print $2}')
+            if [[ "$fp" == "$HOST_FINGERPRINT" ]]; then
+              printf '%s\n' "$line" >> "$work/known_hosts"
+            fi
+          done < "$work/scanned"
+          [[ -s "$work/known_hosts" ]]
+          timeout 10m ssh -F /dev/null -T -i "$work/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ClearAllForwardings=yes -o ConnectTimeout=15 \
+            -l "$DEPLOY_USER" "$DEPLOY_HOST" "deploy $RELEASE_SHA"
