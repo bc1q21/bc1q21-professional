@@ -9,10 +9,9 @@ hold the recovery words or signing keys.
 
 ## Current operating status
 
-As of December 14, 2026, the approved production application operates on **Bitcoin
-Mainnet**, behind existing password protection. Owner-operated creator and beneficiary
-acceptance is recorded; this is **not a public-launch announcement**. Public launch,
-branding and access changes remain separately controlled. See the authoritative
+The approved production application is publicly available on **Bitcoin Mainnet**.
+Owner-operated creator and beneficiary acceptance is recorded. Production changes
+require separate owner authorization. See the authoritative
 [production and acceptance record](Professional/docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
 
 - [Creator guide and entry points](Professional/README.md): create a plan, connect
