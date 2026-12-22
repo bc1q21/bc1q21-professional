@@ -1,7 +1,7 @@
 {
   "Professional/assets/original/bc1q21-logo.png": "d8c415a2c21da09fb2b68e747136a78c942693913886d2226afa444d49864e24",
-  "Professional/beneficiary-browser-engine.mjs": "ee1c1f56eebcff6dfe50b9cc480fbebc7568d7a1599cbfc03c398f20b59ff8d9",
-  "Professional/beneficiary-browser.mjs": "7d3e6ff8d9eae025a210cf3e37450be906e12b521b7071eb2b2699228a527b81",
+  "Professional/beneficiary-browser-engine.mjs": "a6f4b363c3818a6f9f115d00841c7595811c02031d5dca88ee7e6535f4e850c2",
+  "Professional/beneficiary-browser.mjs": "751ba363c22c10c9cd7c1c6e2c8c88afc108d4fcd89f1a21fbccd7b22dc2db8b",
   "Professional/bitcoin-fees.mjs": "9df29ec21cddce037a0cc6ec1d48a8b44c3b686fd1f591b3aba141c730ca36a0",
   "Professional/bitcoin-price.mjs": "df4e5ad11a86154da9e79a7289851938f978b119b2c88b28ba16e27cd4092d3c",
   "Professional/bitcoin-service-evidence.mjs": "840738897db9e264076c4df32d487d5ac23f55b115f77baca53ed96d67e39e6c",

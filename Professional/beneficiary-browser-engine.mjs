@@ -69,8 +69,9 @@ async function discoverBeneficiaryOnce({account,network,engine,match,onProgress=
  onCoverage({confirmedHistoryComplete:true,pendingTransactions,pendingHistoryComplete:false});return verified;
 }
 export const discoverBeneficiary=options=>stableChainRead(()=>discoverBeneficiaryOnce(options),()=>options.network.tip());
+export const MAX_JADE_CLAIM_RELEASES=8;
 export async function prepareBeneficiaryClaim({releases,account,network,engine,reviewedRate,onFee=()=>{}}){
- if(!releases.length)throw Error('Select a release');const fresh=await verifyBeneficiaryReleases({releases,account,network,engine});
+ if(!releases.length)throw Error('Select a release');if(releases.length>MAX_JADE_CLAIM_RELEASES)throw Error('Select no more than eight releases per Jade claim');const fresh=await verifyBeneficiaryReleases({releases,account,network,engine});
  if(fresh.some(r=>!r.unspent||!r.mature))throw Error('Selected releases are spent or immature');
  if(new Set(fresh.map(r=>r.txid)).size!==1)throw Error('Select releases from one gift transaction at a time');
  let rate=reviewedRate,feeStatus='reviewed-fixed';

@@ -18,3 +18,5 @@ test('active network and valid dates through 2105',()=>{
 test('rejects unsupported dates even before the uint32 boundary',()=>{
  for(const date of ['2106-01-01','2106-02-08'])assert.throws(()=>run(date),/Incorrect timestamp/);
 });
+import {MAX_JADE_CLAIM_RELEASES,prepareBeneficiaryClaim} from './beneficiary-browser-engine.mjs';
+test('Jade claim limit rejects nine releases before network or signing work',async()=>{assert.equal(MAX_JADE_CLAIM_RELEASES,8);await assert.rejects(prepareBeneficiaryClaim({releases:Array.from({length:9},()=>({})),network:{},engine:{}}),/no more than eight/);});

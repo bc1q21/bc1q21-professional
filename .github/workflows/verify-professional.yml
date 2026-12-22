@@ -49,4 +49,4 @@ jobs:
           npm --prefix Professional/browser-integration exec -- playwright install --with-deps chromium
           export BC1Q21_PHASE7_HOSTED_HEADERS=1
           export BC1Q21_TEST_CHROMIUM="$(cd Professional/browser-integration && node --input-type=module -e 'import {chromium} from "playwright"; console.log(chromium.executablePath())')"
-          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|live walkthrough and retired recipient route|hosted header preserves the professional identity form' Professional/mainnet-workflow.browser.test.mjs
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|synthetic Mainnet Jade claim limit|live walkthrough and retired recipient route|hosted header preserves the professional identity form' Professional/mainnet-workflow.browser.test.mjs
