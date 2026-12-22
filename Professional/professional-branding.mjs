@@ -2,7 +2,7 @@
 export function renderPlannerBrand(document,profile){
  const logo=document.getElementById('professional-wizard-brand-logo');
  const details=document.getElementById('professional-advisor-details');
- logo.src='../assets/original/bc1q21-logo.png';logo.alt='bc1q21 logo';logo.hidden=false;
+ logo.src='../assets/professional-logo.png';logo.alt='bc1q21 Professional logo';logo.hidden=false;
  details.replaceChildren();details.hidden=true;
  if(typeof profile?.business!=='string'||!profile.business.trim())return;
  const name=profile.business.trim().slice(0,100);

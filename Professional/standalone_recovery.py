@@ -13,7 +13,7 @@ FILES = (
     'beneficiary-browser.mjs', 'beneficiary-browser-engine.mjs',
     'browser-integration/beneficiary-discovery.worker.js', 'browser-transaction-network.mjs',
     'bitcoin-fees.mjs', 'network-profiles.mjs', 'creator-independent-service.mjs',
-    'camera-ownership.mjs', 'assets/original/bc1q21-logo.png', 'bitcoin-service-evidence.mjs',
+    'camera-ownership.mjs', 'assets/professional-logo.png', 'bitcoin-service-evidence.mjs',
     'bitcoin-price.mjs', 'customer-background.mjs', 'creator-browser-common.mjs',
     'customer-controls.css',
 )

@@ -64,7 +64,7 @@
   "Professional/network-profiles.mjs": "e951ac1565f5023b19dbf725bc9a45f2c185513f77addcade0a508f8e29da5ef",
   "Professional/planner-amounts.mjs": "2e182b4c3f5c67cbfee5c8afe8187e138d0966073f2f570ff61ba8836f773415",
   "Professional/prepare-funding-preview.mjs": "79ff428a547dc8d3e7ccade594d8b194bbc2ba806da4b83948489786214a215f",
-  "Professional/professional-branding.mjs": "d9b0065c65857770952e456355ca79a1dd6e5257a3f76cf551088758824cc4da",
+  "Professional/professional-branding.mjs": "14602b6892df235844e39939bc7c180cfccbbb337bf74cf7ed97cadc4b4c3378",
   "Professional/public-account-camera.mjs": "d90cc5fc47f10bfc34ed0d34c2fc4bb0b147ff6ad14f2660bf1fa61442d36db4",
   "Professional/public-date-planner.mjs": "978535da70215664bb9c32cf82aae1b3fead95e877d14fa55b4ee540851ddfb9",
   "Professional/public-service-output.mjs": "74608e29b13fb9b3d33ca24a00a99064332741d49d20b8a572ad0573e14428b6",
@@ -74,7 +74,7 @@
   "Professional/recipient-package-import.browser.mjs": "901829e64975937d8916305645e06cf612fa84904390adbc8ee220abd26eb8ef",
   "Professional/recovery-proof/public-discovery.mjs": "27902ad7577e03717d2a03825439a1cc0ecd38f46223b1ddbf9c054e06f8012a",
   "Professional/retail-calendar-cltv.mjs": "1a8a93cc8e443d6ff956388840a57c85b7579efe4d7050e1f2c773d6c4863637",
-  "Professional/retail-mirror/index.html": "b94c312d6f843cd58de26b02e60c48f887441b5177ebadccb04075a57d1632b8",
+  "Professional/retail-mirror/index.html": "4d27cf6269ec03171ebc4934904d37aacb0fac91e46027a28f5ffd15d0663869",
   "Professional/retail-mirror/planner.browser.mjs": "a3cc094febcce9acb5007b0c6c3f6b3796e01ba30f2878ed7facb3222c0d7e66",
   "Professional/retail-mirror/planner.css": "1ac43000dfa615ad062cdcb86c160cde8330aab8f1ba36b864e6c9052c741718",
   "Professional/service-destination.mjs": "e7bbd61cb138b62a7ae61fd58e202841befc51de26065ad9be3c844cb88170c1",
@@ -84,5 +84,6 @@
   "Professional/verify-gift-cltv-outputs.mjs": "6a48b697097a3e94f21e6e602fd6cadf4358570466460e60a30b39ca3cb949bf",
   "Professional/verify-signed-funded-distribution.mjs": "02fa086e89983ee7e3de1c96f2464d9dc2bc4ad1b4feb8dbd6e3254490074392",
   "Professional/saved-creator-verification.mjs": "d98e569eb06047daae7b095b15fa0755cbbbe10b7e3727e677efbb4ff9d884ce",
-  "Professional/qr-import-safety.mjs": "686acbccf96fb2fe42d698148cd62c69eace6cfebf7c119a76dbf34eee2899ae"
+  "Professional/qr-import-safety.mjs": "686acbccf96fb2fe42d698148cd62c69eace6cfebf7c119a76dbf34eee2899ae",
+  "Professional/assets/professional-logo.png": "5f2b89f4fa23da915ebe8685eb137cbbec70d700a009823940b300915122fabb"
 }

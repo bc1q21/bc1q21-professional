@@ -1,5 +1,5 @@
 {
-  "Professional/assets/original/bc1q21-logo.png": "d8c415a2c21da09fb2b68e747136a78c942693913886d2226afa444d49864e24",
+  "Professional/assets/professional-logo.png": "5f2b89f4fa23da915ebe8685eb137cbbec70d700a009823940b300915122fabb",
   "Professional/beneficiary-browser-engine.mjs": "a6f4b363c3818a6f9f115d00841c7595811c02031d5dca88ee7e6535f4e850c2",
   "Professional/beneficiary-browser.mjs": "751ba363c22c10c9cd7c1c6e2c8c88afc108d4fcd89f1a21fbccd7b22dc2db8b",
   "Professional/bitcoin-fees.mjs": "9df29ec21cddce037a0cc6ec1d48a8b44c3b686fd1f591b3aba141c730ca36a0",
@@ -14,5 +14,5 @@
   "Professional/customer-background.mjs": "8ea9dc54e14a5cda82d7ca02aa6e7ee38b073e5d4cf8e6a628eb0f8341c2fc1b",
   "Professional/customer-controls.css": "b4b0b7abbfaff764669b824e35442aecc94af154c1054757bff735b8fe74c324",
   "Professional/network-profiles.mjs": "e951ac1565f5023b19dbf725bc9a45f2c185513f77addcade0a508f8e29da5ef",
-  "Professional/recipient-gift-specific-prototype.html": "9341d462213b159d940d218c43252d46d963ec14e5b20477c6d2cae605da667d"
+  "Professional/recipient-gift-specific-prototype.html": "ecc37b173ce89a94ce6be8a535e05b97e67551ddfcd9d5d6b57dec04e9874abc"
 }

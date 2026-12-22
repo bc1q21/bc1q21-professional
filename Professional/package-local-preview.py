@@ -20,7 +20,7 @@ FILES = (
     'creator-browser-finish.mjs','browser-transaction-network.mjs','creator-workspace-route.mjs','browser-integration/creator-browser.bundle.js',
     'recipient-gift-specific-prototype.html','beneficiary-browser.mjs','beneficiary-browser-engine.mjs','browser-integration/beneficiary-discovery.worker.js', 'recipient-package-import.browser.mjs', 'recipient-jade-review.browser.mjs', 'LOCAL_PREVIEW.md', 'customer-controls.css', 'disclaimer-gate.mjs', 'disclaimer-policy.mjs', 'index.html', 'retail-mirror/index.html', 'retail-mirror/planner.css',
     'retail-mirror/planner.browser.mjs', 'assets/original/pico.min.css',
-    'assets/original/style.css', 'assets/original/bc1q21-logo.png',
+    'assets/original/style.css', 'assets/original/bc1q21-logo.png', 'assets/professional-logo.png',
     'professional-branding.mjs', 'planner-amounts.mjs', 'public-date-planner.mjs', 'retail-calendar-cltv.mjs',
     'funding-workspace.html', 'prepare-funding-preview.mjs', 'creator-plan-acceptance.browser.mjs', 'creator-jade-review.browser.mjs', 'creator-finish.browser.mjs',
     'jade-signing-workspace.html', 'finish-workspace.html', 'customer-walkthrough.html',
@@ -28,7 +28,7 @@ FILES = (
 )
 
 
-# Source-level legal additions; the accepted 44 runtime entries above stay unchanged.
+# Source-level legal additions; runtime entries are explicitly allowlisted above.
 LEGAL_FILES = ('LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'LICENSING.md',
                'ASSET_LICENSE.md', 'BRANDING_POLICY.md', 'RIGHTS_PROVENANCE.md')
 

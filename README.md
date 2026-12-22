@@ -53,7 +53,7 @@ from engineering history and baseline-specific qualification reports.
 | `infrastructure/deployment/` | Reviewed deployment policy, restricted entry point, deployer and tests |
 
 The complete source tree is not the hosted site. The approved static policy maps
-48 source files to 55 deployed copies; legacy coordinator routes and emergency
+49 source files to 56 deployed copies; legacy coordinator routes and emergency
 seed-handling tools are not hosted customer endpoints.
 
 ## Qualifications and rights
