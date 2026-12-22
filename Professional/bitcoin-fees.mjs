@@ -26,5 +26,5 @@ export function feeDecision(quote,{source,now=Date.now()}={}){
 }
 export function reviewedFeeContext(prepared){
  if(!Number.isSafeInteger(prepared?.rate)||prepared.rate<1||prepared.rate>1000)throw Error('Invalid reviewed fee rate');
- return {rate:prepared.rate,feeEstimate:prepared.feeEstimate??null};
+ return {rate:prepared.rate,feeEstimate:prepared.feeEstimate??null,...(prepared.legacyQuote===true?{legacyQuote:true}:{})};
 }

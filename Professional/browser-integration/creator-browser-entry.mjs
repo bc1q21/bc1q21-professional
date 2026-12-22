@@ -33,6 +33,6 @@ prepareBetaCreation,betaFundingQuote,validateRecovery,recoveryManifest,prepareRe
  address:key=>bitcoin.payments.p2wpkh({pubkey:Buffer.from(key.publicKeyHex,'hex'),network:activeBitcoinNetwork(bitcoin)}).address,
  drawAddress:(canvas,address)=>QRCode.toCanvas(canvas,address,{width:address.length>500?640:240,margin:2}),
  async unsignedQr(request){return this.psbtQr(request.unsigned.unsignedPsbtBase64);},
- async psbtQr(base64){const frames=makeCryptoPsbtFrames(Buffer.from(base64,'base64'),{fragmentLength:120,frameCount:128});return {frames,images:await Promise.all(frames.map(frame=>QRCode.toDataURL(frame,{width:360,margin:2,errorCorrectionLevel:'L'})))};},
+ async psbtQr(base64){const frames=makeCryptoPsbtFrames(Buffer.from(base64,'base64'),{fragmentLength:120,frameCount:128,completeLoop:true});return {frames,images:await Promise.all(frames.map(frame=>QRCode.toDataURL(frame,{width:360,margin:2,errorCorrectionLevel:'L'})))};},
  verifyReturn(request,payload){const signed=readJadeSignedPayload(Buffer.from(payload));const receipt=verifyLifecycleJadeReturn({request,independentRequestDigest:request.requestDigest,signedPsbtBase64:signed});const finalized=finalizeVerifiedCreatorRegtestTransaction(request.unsigned,signed);return {receipt,signedPsbtBase64:signed,rawTransactionHex:finalized.rawTransactionHex};},
 };

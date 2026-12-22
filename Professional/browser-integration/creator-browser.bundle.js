@@ -49904,7 +49904,7 @@ Call removeLoopDetectors before resuming.`);
     strict.ok(n <= 1e5, "Fee exceeds Retail claim safety ceiling");
     return n;
   }
-  function betaFundingQuote(plan, { rate = 2, feeEstimate = null } = {}) {
+  function legacyBetaFundingQuote(plan, { rate = 2, feeEstimate = null } = {}) {
     ratePolicy(rate);
     plan = validatePublicPlan(plan.releases, plan.totalSats);
     const base = distributionFeeQuote(plan, feeEstimate), discoveryValueSats = 546, discoveryMiningFeeSats = 31 * Math.max(rate, feeEstimate?.normal?.sat_vb ?? rate);
@@ -49918,14 +49918,44 @@ Call removeLoopDetectors before resuming.`);
       estimatedTotalSats: sum2([base.estimatedTotalSats, discoveryValueSats, discoveryMiningFeeSats])
     };
   }
-  function prepareCreation({ plan, wallet, utxos, rate = 2, feeEstimate = null, discovery = null, legacyOutputMetadata = false, ...context }) {
+  function betaFundingQuote(plan, { rate = 2, feeEstimate = null, inputCount = 1 } = {}) {
+    plan = validatePublicPlan(plan.releases, plan.totalSats);
+    ratePolicy(rate);
+    strict.ok(Number.isInteger(inputCount) && inputCount >= 1 && inputCount <= 20, "Unsupported input count");
+    const normal = feeEstimate?.normal?.sat_vb ?? rate, low = feeEstimate?.low_priority?.sat_vb ?? normal;
+    ratePolicy(normal);
+    ratePolicy(low);
+    strict.ok(low <= normal, "Inconsistent fee targets");
+    if (feeEstimate !== null) strict.equal(feeEstimate.success, true, "Invalid fee estimate snapshot");
+    const gifts = plan.releases.map((r) => ({
+      valueSats: r.amountSats,
+      scriptPubKeyHex: "a914" + "00".repeat(20) + "87",
+      redeemScriptHex: import_bitcoinjs_lib7.default.script.compile([import_bitcoinjs_lib7.default.script.number.encode(Date.parse(r.date + "T00:00:00Z") / 1e3), import_bitcoinjs_lib7.default.opcodes.OP_CHECKLOCKTIMEVERIFY, import_bitcoinjs_lib7.default.opcodes.OP_DROP, Buffer2.alloc(33), import_bitcoinjs_lib7.default.opcodes.OP_CHECKSIG]).toString("hex")
+    }));
+    const locator = { valueSats: 546, scriptPubKeyHex: "0014" + "00".repeat(20) };
+    const claimFee = Math.ceil(claimSize(gifts, "76a914" + "00".repeat(20) + "88ac") * normal);
+    strict.ok(plan.totalSats - claimFee >= 546, "Instalments too small at this fee rate; increase the gift amount or wait for lower fees");
+    const vsize = creatorSize(inputCount, gifts, true, locator), serviceFeeSats = previewFees(plan).serviceFeeSats;
+    const estimatedMiningFeeSats = boundedFee(vsize * normal), baseMiningFeeSats = creatorSize(inputCount, gifts, true) * normal;
+    return {
+      serviceFeeSats,
+      estimatedMiningFeeSats,
+      estimatedLowPriorityMiningFeeSats: vsize * low,
+      estimatedTotalSats: sum2([plan.totalSats, serviceFeeSats, locator.valueSats, estimatedMiningFeeSats]),
+      baseMiningFeeSats,
+      discoveryValueSats: locator.valueSats,
+      discoveryMiningFeeSats: estimatedMiningFeeSats - baseMiningFeeSats,
+      source: feeEstimate ? "CALLER_SUPPLIED_SIZE_BASED_RATE_SNAPSHOT" : "SIZE_BASED_FALLBACK_NO_LIVE_RATE"
+    };
+  }
+  function prepareCreation({ plan, wallet, utxos, rate = 2, feeEstimate = null, discovery = null, legacyOutputMetadata = false, legacyQuote = false, ...context }) {
     assertRecordNetwork(context, { legacyRegtest: true });
     ratePolicy(rate);
     plan = validatePublicPlan(plan.releases, plan.totalSats);
     wallet = publicWallet(wallet);
     const gifts = giftScripts(plan, wallet);
     const locator = discovery ? discoveryForPlan({ plan, wallet, publicAccount: discovery.publicAccount, index: discovery.index }) : null;
-    const fees = locator ? betaFundingQuote(plan, { rate, feeEstimate }) : distributionFeeQuote(plan, feeEstimate);
+    const fees = locator ? legacyQuote ? legacyBetaFundingQuote(plan, { rate, feeEstimate }) : betaFundingQuote(plan, { rate, feeEstimate, inputCount: utxos.length }) : distributionFeeQuote(plan, feeEstimate);
     strict.ok(utxos.length >= 1 && utxos.length <= 20, "Unsupported input count");
     const total = sum2(utxos.map((u) => u.valueSats));
     for (const u of utxos) strict.equal(u.scriptPubKeyHex, keyScript(wallet.creator), "Funding key ownership mismatch");
@@ -49974,7 +50004,8 @@ Call removeLoopDetectors before resuming.`);
       serviceFeeSats: fees.serviceFeeSats,
       changeSats: change,
       quote: fees,
-      accumulationRequired
+      accumulationRequired,
+      ...legacyQuote ? { legacyQuote: true } : {}
     };
   }
   function prepareBetaCreation(options) {
@@ -50606,7 +50637,7 @@ Call removeLoopDetectors before resuming.`);
     strict(inputs.every((i) => i.txid === expectedFundingTxid), "Unexpected funding transaction");
     strict(inputs.every((i) => i.scriptPubKeyHex === fundingScript));
     const fee = m.ledger.creatorFeeSats, service = m.ledger.serviceFeeSats;
-    strict.equal(service, betaFundingQuote(m.plan).serviceFeeSats, "Service fee differs from approved calculation");
+    strict.equal(service, 1e3 + 250 * (m.plan.releases.length - 1), "Service fee differs from approved calculation");
     const intent = snapshotFundedDistributionIntent({ network: ACTIVE_NETWORK, ...ACTIVE_NETWORK === "mainnet" ? { genesis: ACTIVE_GENESIS } : {}, plan: m.plan, utxos: inputs, giftOutputs: m.releases, serviceFeeOutput: { valueSats: service, scriptPubKeyHex: keyScript(m.wallet.service) }, discovery: m.discovery, changeOutput: m.ledger.changeSats ? { valueSats: m.ledger.changeSats, scriptPubKeyHex: keyScript(m.wallet.change) } : null, networkFeeSats: fee });
     const legacyOutputMetadata = psbt.data.outputs.every((o) => Object.keys(o).length === 0);
     const unsigned = buildUnsignedFundedDistributionPsbt(intent, m.wallet.creator, legacyOutputMetadata ? {} : { changeKey: m.wallet.change }), verified = finalizeVerifiedCreatorRegtestTransaction(unsigned, signed.signedPsbtBase64);
@@ -50628,10 +50659,13 @@ Call removeLoopDetectors before resuming.`);
     strict.equal(canonical(checked.wallet), canonical(registration.wallet), "Saved dedicated wallet differs");
     strict(Number.isSafeInteger(revision) && revision >= 0);
     const fee = checked.summary.miningFeeSats, n = plan.releases.length, normal = Math.floor(fee / (300 + 100 * n + 31));
-    const contexts = [{ rate: 2, feeEstimate: null }];
-    for (const rate of /* @__PURE__ */ new Set([normal, normal - 1])) if (rate >= 1 && rate <= 1e3) contexts.push({ rate: 1, feeEstimate: { success: true, normal: { sat_vb: rate }, low_priority: { sat_vb: rate } } });
+    const contexts = [{ rate: 2, feeEstimate: null, legacyQuote: true }];
+    for (const rate of /* @__PURE__ */ new Set([normal, normal - 1])) if (rate >= 1 && rate <= 1e3) contexts.push({ rate: 1, legacyQuote: true, feeEstimate: { success: true, normal: { sat_vb: rate }, low_priority: { sat_vb: rate } } });
     const fallback = (fee - 1e3) / 31;
-    if (Number.isSafeInteger(fallback) && fallback >= 1 && fallback <= 1e3) contexts.push({ rate: fallback, feeEstimate: null });
+    if (Number.isSafeInteger(fallback) && fallback >= 1 && fallback <= 1e3) contexts.push({ rate: fallback, feeEstimate: null, legacyQuote: true });
+    const size = creatorSize(checked.inputs.length, recovery.releases, true, recovery.discovery);
+    for (let rate = Math.max(1, Math.ceil((fee - 545) / size)); rate <= Math.min(1e3, Math.floor(fee / size)); rate++)
+      contexts.unshift({ rate, feeEstimate: { success: true, normal: { sat_vb: rate }, low_priority: { sat_vb: rate } } });
     for (const context of contexts) try {
       const creation = prepareBetaCreation({ network: ACTIVE_NETWORK, genesis: ACTIVE_GENESIS, plan, wallet: registration.wallet, utxos: checked.inputs, discovery: registration.discovery, legacyOutputMetadata: checked.legacyOutputMetadata, ...context });
       const exact2 = finalizeVerifiedCreatorRegtestTransaction(creation.unsigned, signed.signedPsbtBase64);
@@ -50949,7 +50983,7 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   var import_bc_ur4 = __toESM(require_dist(), 1);
-  function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32 } = {}) {
+  function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32, completeLoop = false } = {}) {
     if (!Buffer2.isBuffer(psbtBytes) || psbtBytes.length < 10 || psbtBytes.length > 1e5 || psbtBytes.subarray(0, 5).toString("hex") !== "70736274ff")
       throw new Error("Expected raw unsigned PSBT v0 bytes");
     if (!Number.isInteger(fragmentLength) || fragmentLength < 40 || fragmentLength > 200)
@@ -50960,7 +50994,8 @@ Call removeLoopDetectors before resuming.`);
     const head = n < 24 ? Buffer2.from([64 + n]) : n < 256 ? Buffer2.from([88, n]) : n < 65536 ? Buffer2.from([89, n >> 8, n & 255]) : Buffer2.from([90, n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]);
     const ur = new import_bc_ur4.UR(Buffer2.concat([head, psbtBytes]), "crypto-psbt");
     const encoder = new import_bc_ur4.UREncoder(ur, fragmentLength, 0);
-    const frames = Array.from({ length: frameCount }, () => encoder.nextPart());
+    const count = completeLoop ? Math.max(frameCount, encoder.fragmentsLength) : frameCount;
+    const frames = Array.from({ length: count }, () => encoder.nextPart());
     if (!frames.every((frame) => /^ur:crypto-psbt\//i.test(frame)))
       throw new Error("Encoder produced incorrect UR type");
     return Object.freeze(frames);
@@ -51199,7 +51234,7 @@ Call removeLoopDetectors before resuming.`);
       return this.psbtQr(request.unsigned.unsignedPsbtBase64);
     },
     async psbtQr(base64) {
-      const frames = makeCryptoPsbtFrames(Buffer2.from(base64, "base64"), { fragmentLength: 120, frameCount: 128 });
+      const frames = makeCryptoPsbtFrames(Buffer2.from(base64, "base64"), { fragmentLength: 120, frameCount: 128, completeLoop: true });
       return { frames, images: await Promise.all(frames.map((frame) => import_qrcode.default.toDataURL(frame, { width: 360, margin: 2, errorCorrectionLevel: "L" }))) };
     },
     verifyReturn(request, payload) {

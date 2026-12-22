@@ -48723,7 +48723,7 @@ Call removeLoopDetectors before resuming.`);
   init_buffer2();
   init_process2();
   var import_bc_ur = __toESM(require_dist2(), 1);
-  function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32 } = {}) {
+  function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32, completeLoop = false } = {}) {
     if (!Buffer2.isBuffer(psbtBytes) || psbtBytes.length < 10 || psbtBytes.length > 1e5 || psbtBytes.subarray(0, 5).toString("hex") !== "70736274ff")
       throw new Error("Expected raw unsigned PSBT v0 bytes");
     if (!Number.isInteger(fragmentLength) || fragmentLength < 40 || fragmentLength > 200)
@@ -48734,7 +48734,8 @@ Call removeLoopDetectors before resuming.`);
     const head = n < 24 ? Buffer2.from([64 + n]) : n < 256 ? Buffer2.from([88, n]) : n < 65536 ? Buffer2.from([89, n >> 8, n & 255]) : Buffer2.from([90, n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]);
     const ur = new import_bc_ur.UR(Buffer2.concat([head, psbtBytes]), "crypto-psbt");
     const encoder = new import_bc_ur.UREncoder(ur, fragmentLength, 0);
-    const frames = Array.from({ length: frameCount }, () => encoder.nextPart());
+    const count = completeLoop ? Math.max(frameCount, encoder.fragmentsLength) : frameCount;
+    const frames = Array.from({ length: count }, () => encoder.nextPart());
     if (!frames.every((frame) => /^ur:crypto-psbt\//i.test(frame)))
       throw new Error("Encoder produced incorrect UR type");
     return Object.freeze(frames);

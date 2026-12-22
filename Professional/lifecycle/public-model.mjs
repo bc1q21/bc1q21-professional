@@ -121,7 +121,7 @@ export function creatorSize(inputCount,gifts,withChange=true,discovery=null){
 }
 function boundedFee(n){sats(n);assert.ok(n<=100000,'Fee exceeds Retail claim safety ceiling');return n;}
 // New beta quote is explicit; legacy/historical quote semantics are unchanged.
-export function betaFundingQuote(plan,{rate=2,feeEstimate=null}={}){
+function legacyBetaFundingQuote(plan,{rate=2,feeEstimate=null}={}){
  ratePolicy(rate);plan=validatePublicPlan(plan.releases,plan.totalSats);
  const base=distributionFeeQuote(plan,feeEstimate),discoveryValueSats=546,discoveryMiningFeeSats=31*Math.max(rate,feeEstimate?.normal?.sat_vb??rate);
  return {...base,baseMiningFeeSats:base.estimatedMiningFeeSats,discoveryValueSats,discoveryMiningFeeSats,
@@ -129,12 +129,31 @@ export function betaFundingQuote(plan,{rate=2,feeEstimate=null}={}){
   ...(base.estimatedLowPriorityMiningFeeSats===undefined?{}:{estimatedLowPriorityMiningFeeSats:boundedFee(Math.min(base.estimatedMiningFeeSats+discoveryMiningFeeSats,base.estimatedLowPriorityMiningFeeSats+31*feeEstimate.low_priority.sat_vb))}),
   estimatedTotalSats:sum([base.estimatedTotalSats,discoveryValueSats,discoveryMiningFeeSats])};
 }
-export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null,legacyOutputMetadata=false,...context}){
+// New gifts: conservative signed-size estimate, including a possible change output.
+export function betaFundingQuote(plan,{rate=2,feeEstimate=null,inputCount=1}={}){
+ plan=validatePublicPlan(plan.releases,plan.totalSats);ratePolicy(rate);
+ assert.ok(Number.isInteger(inputCount)&&inputCount>=1&&inputCount<=20,'Unsupported input count');
+ const normal=feeEstimate?.normal?.sat_vb??rate,low=feeEstimate?.low_priority?.sat_vb??normal;
+ ratePolicy(normal);ratePolicy(low);assert.ok(low<=normal,'Inconsistent fee targets');
+ if(feeEstimate!==null)assert.equal(feeEstimate.success,true,'Invalid fee estimate snapshot');
+ const gifts=plan.releases.map(r=>({valueSats:r.amountSats,scriptPubKeyHex:'a914'+'00'.repeat(20)+'87',
+  redeemScriptHex:bitcoin.script.compile([bitcoin.script.number.encode(Date.parse(r.date+'T00:00:00Z')/1000),bitcoin.opcodes.OP_CHECKLOCKTIMEVERIFY,bitcoin.opcodes.OP_DROP,Buffer.alloc(33),bitcoin.opcodes.OP_CHECKSIG]).toString('hex')}));
+ const locator={valueSats:546,scriptPubKeyHex:'0014'+'00'.repeat(20)};
+ const claimFee=Math.ceil(claimSize(gifts,'76a914'+'00'.repeat(20)+'88ac')*normal);
+ assert.ok(plan.totalSats-claimFee>=546,'Instalments too small at this fee rate; increase the gift amount or wait for lower fees');
+ const vsize=creatorSize(inputCount,gifts,true,locator),serviceFeeSats=previewFees(plan).serviceFeeSats;
+ const estimatedMiningFeeSats=boundedFee(vsize*normal),baseMiningFeeSats=creatorSize(inputCount,gifts,true)*normal;
+ return {serviceFeeSats,estimatedMiningFeeSats,estimatedLowPriorityMiningFeeSats:vsize*low,
+  estimatedTotalSats:sum([plan.totalSats,serviceFeeSats,locator.valueSats,estimatedMiningFeeSats]),
+  baseMiningFeeSats,discoveryValueSats:locator.valueSats,discoveryMiningFeeSats:estimatedMiningFeeSats-baseMiningFeeSats,
+  source:feeEstimate?'CALLER_SUPPLIED_SIZE_BASED_RATE_SNAPSHOT':'SIZE_BASED_FALLBACK_NO_LIVE_RATE'};
+}
+export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,discovery=null,legacyOutputMetadata=false,legacyQuote=false,...context}){
  assertRecordNetwork(context,{legacyRegtest:true});
  ratePolicy(rate);plan=validatePublicPlan(plan.releases,plan.totalSats);wallet=publicWallet(wallet);
  const gifts=giftScripts(plan,wallet);
  const locator=discovery?discoveryForPlan({plan,wallet,publicAccount:discovery.publicAccount,index:discovery.index}):null;
- const fees=locator?betaFundingQuote(plan,{rate,feeEstimate}):distributionFeeQuote(plan,feeEstimate);
+ const fees=locator?(legacyQuote?legacyBetaFundingQuote(plan,{rate,feeEstimate}):betaFundingQuote(plan,{rate,feeEstimate,inputCount:utxos.length})):distributionFeeQuote(plan,feeEstimate);
  assert.ok(utxos.length>=1&&utxos.length<=20,'Unsupported input count');
  const total=sum(utxos.map(u=>u.valueSats));
  for(const u of utxos)assert.equal(u.scriptPubKeyHex,keyScript(wallet.creator),'Funding key ownership mismatch');
@@ -160,7 +179,7 @@ export function prepareCreation({plan,wallet,utxos,rate=2,feeEstimate=null,disco
  const unsigned=buildUnsignedFundedDistributionPsbt(intent,wallet.creator,legacyOutputMetadata?{}:{changeKey:wallet.change});
  return {...(ACTIVE_NETWORK==='mainnet'?{network:ACTIVE_NETWORK,genesis:GENESIS}:{}),kind:'create',plan,wallet,intent,unsigned,rate,feeEstimate,...(locator?{discovery:locator}:{}),feeSats:networkFeeSats,
   fundingSats:total,principalSats:plan.totalSats,serviceFeeSats:fees.serviceFeeSats,changeSats:change,
-  quote:fees,accumulationRequired};
+  quote:fees,accumulationRequired,...(legacyQuote?{legacyQuote:true}:{})};
 }
 export function prepareBetaCreation(options){
  assert.ok(options?.discovery,'Beta creation requires bounded beneficiary discovery');

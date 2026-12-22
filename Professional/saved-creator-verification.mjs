@@ -4,7 +4,7 @@ import bitcoin from 'bitcoinjs-lib';
 import {sha256} from '@noble/hashes/sha256';
 import {Buffer} from 'buffer';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS,assertNetworkIdentity} from './network-profiles.mjs';
-import {validateRecovery,canonical,keyScript,betaFundingQuote,prepareBetaCreation,digest} from './lifecycle/public-model.mjs';
+import {validateRecovery,canonical,keyScript,creatorSize,prepareBetaCreation,digest} from './lifecycle/public-model.mjs';
 import {requireGiftAddressAcknowledgement} from './creator-wallet-setup.mjs';
 import {assembleGiftWallet} from './creator-wallet-setup.mjs';
 import {snapshotFundedDistributionIntent} from './funded-distribution-intent.mjs';
@@ -24,7 +24,7 @@ export function verifySavedCreator({signed,recovery,expectedFundingAddress,expec
  const inputs=psbt.txInputs.map((input,i)=>{const u=psbt.data.inputs[i].witnessUtxo;assert(u,'Missing signed input metadata');return {txid:Buffer.from(input.hash).reverse().toString('hex'),vout:input.index,valueSats:u.value,scriptPubKeyHex:Buffer.from(u.script).toString('hex')};});
  assert(inputs.every(i=>i.txid===expectedFundingTxid),'Unexpected funding transaction');assert(inputs.every(i=>i.scriptPubKeyHex===fundingScript));
  const fee=m.ledger.creatorFeeSats,service=m.ledger.serviceFeeSats;
- assert.equal(service,betaFundingQuote(m.plan).serviceFeeSats,'Service fee differs from approved calculation');
+ assert.equal(service,1000+250*(m.plan.releases.length-1),'Service fee differs from approved calculation');
  const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:ACTIVE_GENESIS}:{}),plan:m.plan,utxos:inputs,giftOutputs:m.releases,serviceFeeOutput:{valueSats:service,scriptPubKeyHex:keyScript(m.wallet.service)},discovery:m.discovery,changeOutput:m.ledger.changeSats?{valueSats:m.ledger.changeSats,scriptPubKeyHex:keyScript(m.wallet.change)}:null,networkFeeSats:fee});
  const legacyOutputMetadata=psbt.data.outputs.every(o=>Object.keys(o).length===0);
  const unsigned=buildUnsignedFundedDistributionPsbt(intent,m.wallet.creator,legacyOutputMetadata?{}:{changeKey:m.wallet.change}),verified=finalizeVerifiedCreatorRegtestTransaction(unsigned,signed.signedPsbtBase64);
@@ -46,9 +46,13 @@ export function restoreSavedCreator({signed,recovery,registration,plan,revision}
  assert.equal(canonical(checked.wallet),canonical(registration.wallet),'Saved dedicated wallet differs');
  assert(Number.isSafeInteger(revision)&&revision>=0);
  const fee=checked.summary.miningFeeSats,n=plan.releases.length,normal=Math.floor(fee/(300+100*n+31));
- const contexts=[{rate:2,feeEstimate:null}];
- for(const rate of new Set([normal,normal-1]))if(rate>=1&&rate<=1000)contexts.push({rate:1,feeEstimate:{success:true,normal:{sat_vb:rate},low_priority:{sat_vb:rate}}});
- const fallback=(fee-1000)/31;if(Number.isSafeInteger(fallback)&&fallback>=1&&fallback<=1000)contexts.push({rate:fallback,feeEstimate:null});
+ const contexts=[{rate:2,feeEstimate:null,legacyQuote:true}];
+ for(const rate of new Set([normal,normal-1]))if(rate>=1&&rate<=1000)contexts.push({rate:1,legacyQuote:true,feeEstimate:{success:true,normal:{sat_vb:rate},low_priority:{sat_vb:rate}}});
+ const fallback=(fee-1000)/31;if(Number.isSafeInteger(fallback)&&fallback>=1&&fallback<=1000)contexts.push({rate:fallback,feeEstimate:null,legacyQuote:true});
+ // New size-based quotes may include a remainder below the dust limit.
+ const size=creatorSize(checked.inputs.length,recovery.releases,true,recovery.discovery);
+ for(let rate=Math.max(1,Math.ceil((fee-545)/size));rate<=Math.min(1000,Math.floor(fee/size));rate++)
+  contexts.unshift({rate,feeEstimate:{success:true,normal:{sat_vb:rate},low_priority:{sat_vb:rate}}});
  for(const context of contexts)try{
   const creation=prepareBetaCreation({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,plan,wallet:registration.wallet,utxos:checked.inputs,discovery:registration.discovery,legacyOutputMetadata:checked.legacyOutputMetadata,...context});
   const exact=finalizeVerifiedCreatorRegtestTransaction(creation.unsigned,signed.signedPsbtBase64);

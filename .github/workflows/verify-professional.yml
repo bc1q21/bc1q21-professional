@@ -36,4 +36,4 @@ jobs:
       - name: Test transaction verification
         run: |
           export PYTHON="$RUNNER_TEMP/professional-verifier/bin/python"
-          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/transaction-output-origins.test.mjs Professional/mainnet-workflow-qualification.test.mjs
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/transaction-output-origins.test.mjs Professional/mainnet-workflow-qualification.test.mjs Professional/fee-recovery-regressions.test.mjs Professional/saved-creator-verification.test.mjs Professional/customer-background.test.mjs Professional/crypto-psbt-frames.check.mjs
