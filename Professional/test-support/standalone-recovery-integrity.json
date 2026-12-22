@@ -1,0 +1,18 @@
+{
+  "Professional/assets/original/bc1q21-logo.png": "d8c415a2c21da09fb2b68e747136a78c942693913886d2226afa444d49864e24",
+  "Professional/beneficiary-browser-engine.mjs": "ee1c1f56eebcff6dfe50b9cc480fbebc7568d7a1599cbfc03c398f20b59ff8d9",
+  "Professional/beneficiary-browser.mjs": "7d3e6ff8d9eae025a210cf3e37450be906e12b521b7071eb2b2699228a527b81",
+  "Professional/bitcoin-fees.mjs": "9df29ec21cddce037a0cc6ec1d48a8b44c3b686fd1f591b3aba141c730ca36a0",
+  "Professional/bitcoin-price.mjs": "df4e5ad11a86154da9e79a7289851938f978b119b2c88b28ba16e27cd4092d3c",
+  "Professional/bitcoin-service-evidence.mjs": "840738897db9e264076c4df32d487d5ac23f55b115f77baca53ed96d67e39e6c",
+  "Professional/browser-integration/beneficiary-discovery.worker.js": "1bc783a5b871d2bee2692934f486e9c16cacf04331542eeaac9b8282e76af941",
+  "Professional/browser-integration/creator-browser.bundle.js": "90bf7f2f5baac9dd62b71171e45e4cd042cdde4fec2771c14568571eca03a42e",
+  "Professional/browser-transaction-network.mjs": "23b9dbd4f0a846852d4e102fef01435f857743f84a4f61b0e6af9de7e647134a",
+  "Professional/camera-ownership.mjs": "9d3b71166c48e34dc01191d0c12a7f29c3a3f98867398979b36ee3357434073c",
+  "Professional/creator-browser-common.mjs": "149ff093caed844f65a9a2cd03edd41e2c26c6c19ba0f48e41af82c27240b027",
+  "Professional/creator-independent-service.mjs": "692b1ea2f96fc9a14a346de68177303a4f5f14272e6ccc6bc4c9ae9a576ff91d",
+  "Professional/customer-background.mjs": "8ea9dc54e14a5cda82d7ca02aa6e7ee38b073e5d4cf8e6a628eb0f8341c2fc1b",
+  "Professional/customer-controls.css": "b4b0b7abbfaff764669b824e35442aecc94af154c1054757bff735b8fe74c324",
+  "Professional/network-profiles.mjs": "e951ac1565f5023b19dbf725bc9a45f2c185513f77addcade0a508f8e29da5ef",
+  "Professional/recipient-gift-specific-prototype.html": "9341d462213b159d940d218c43252d46d963ec14e5b20477c6d2cae605da667d"
+}

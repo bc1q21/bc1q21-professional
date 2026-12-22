@@ -49199,6 +49199,56 @@ Call removeLoopDetectors before resuming.`);
   init_process2();
   init_sha256();
   var import_bitcoinjs_lib3 = __toESM(require_src2(), 1);
+
+  // ../network-profiles.mjs
+  init_dirname();
+  init_buffer2();
+  init_process2();
+  var profile = (id, genesis, bitcoinNetwork, accountPaths) => Object.freeze({
+    id,
+    genesis,
+    bitcoinNetwork,
+    accountPaths: Object.freeze(accountPaths)
+  });
+  var NETWORK_PROFILES = Object.freeze({
+    regtest: profile("regtest", "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", "regtest", ["m/84'/0'/0'", "m/84'/1'/0'"]),
+    mainnet: profile("mainnet", "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f", "bitcoin", ["m/84'/0'/0'"])
+  });
+  var ACTIVE_NETWORK_PROFILE = NETWORK_PROFILES.mainnet;
+  var ACTIVE_NETWORK = ACTIVE_NETWORK_PROFILE.id;
+  var ACTIVE_GENESIS = ACTIVE_NETWORK_PROFILE.genesis;
+  function networkProfile(id) {
+    if (!Object.hasOwn(NETWORK_PROFILES, id)) throw Error("Unsupported Bitcoin network");
+    return NETWORK_PROFILES[id];
+  }
+  function known(profile2) {
+    if (!profile2 || networkProfile(profile2.id) !== profile2) throw Error("Untrusted Bitcoin network profile");
+    return profile2;
+  }
+  function assertNetworkIdentity(record, profile2 = ACTIVE_NETWORK_PROFILE, { requireGenesis = true } = {}) {
+    known(profile2);
+    if (!record || typeof record !== "object" || Array.isArray(record) || record.network !== profile2.id || (requireGenesis || profile2.id !== "regtest") && record.genesis !== profile2.genesis || record.genesis !== void 0 && record.genesis !== profile2.genesis) throw Error("Bitcoin network/genesis mismatch");
+    return profile2;
+  }
+  function assertRecordNetwork(record, { legacyRegtest = false } = {}) {
+    if (legacyRegtest && record && typeof record === "object" && !Array.isArray(record) && record.network === void 0 && record.genesis === void 0 && ACTIVE_NETWORK === "regtest") return ACTIVE_NETWORK_PROFILE;
+    return assertNetworkIdentity(record, ACTIVE_NETWORK_PROFILE, { requireGenesis: !(legacyRegtest && ACTIVE_NETWORK === "regtest") });
+  }
+  function assertAccountPath(path, profile2 = ACTIVE_NETWORK_PROFILE) {
+    known(profile2);
+    if (!profile2.accountPaths.includes(path)) throw Error("Account origin not supported by Bitcoin network profile");
+    return path;
+  }
+  function activeBitcoinNetwork(bitcoin11) {
+    return bitcoin11.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
+  }
+  var PRIVATE_MAINNET_BETA = Object.freeze({
+    enabled: true,
+    preferredService: "https://blockstream.info/api",
+    alternativeService: "https://mempool.space/api"
+  });
+
+  // verify-signed-psbt-return.mjs
   var fail5 = (m) => {
     throw Error("Professional signed return: " + m);
   };
@@ -49257,7 +49307,7 @@ Call removeLoopDetectors before resuming.`);
       if (!a.pubkey.equals(b.pubkey) || !a.masterFingerprint.equals(b.masterFingerprint) || a.path !== b.path) fail5("Returned derivation differs");
     }
     return Object.freeze({
-      network: "regtest",
+      network: ACTIVE_NETWORK,
       approvedPsbtSha256: digest3,
       transactionMatches: true,
       signingMaterialPresent: true,
@@ -49396,54 +49446,6 @@ Call removeLoopDetectors before resuming.`);
   init_dirname();
   init_buffer2();
   init_process2();
-
-  // ../network-profiles.mjs
-  init_dirname();
-  init_buffer2();
-  init_process2();
-  var profile = (id, genesis, bitcoinNetwork, accountPaths) => Object.freeze({
-    id,
-    genesis,
-    bitcoinNetwork,
-    accountPaths: Object.freeze(accountPaths)
-  });
-  var NETWORK_PROFILES = Object.freeze({
-    regtest: profile("regtest", "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206", "regtest", ["m/84'/0'/0'", "m/84'/1'/0'"]),
-    mainnet: profile("mainnet", "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f", "bitcoin", ["m/84'/0'/0'"])
-  });
-  var ACTIVE_NETWORK_PROFILE = NETWORK_PROFILES.mainnet;
-  var ACTIVE_NETWORK = ACTIVE_NETWORK_PROFILE.id;
-  var ACTIVE_GENESIS = ACTIVE_NETWORK_PROFILE.genesis;
-  function networkProfile(id) {
-    if (!Object.hasOwn(NETWORK_PROFILES, id)) throw Error("Unsupported Bitcoin network");
-    return NETWORK_PROFILES[id];
-  }
-  function known(profile2) {
-    if (!profile2 || networkProfile(profile2.id) !== profile2) throw Error("Untrusted Bitcoin network profile");
-    return profile2;
-  }
-  function assertNetworkIdentity(record, profile2 = ACTIVE_NETWORK_PROFILE, { requireGenesis = true } = {}) {
-    known(profile2);
-    if (!record || typeof record !== "object" || Array.isArray(record) || record.network !== profile2.id || (requireGenesis || profile2.id !== "regtest") && record.genesis !== profile2.genesis || record.genesis !== void 0 && record.genesis !== profile2.genesis) throw Error("Bitcoin network/genesis mismatch");
-    return profile2;
-  }
-  function assertRecordNetwork(record, { legacyRegtest = false } = {}) {
-    if (legacyRegtest && record && typeof record === "object" && !Array.isArray(record) && record.network === void 0 && record.genesis === void 0 && ACTIVE_NETWORK === "regtest") return ACTIVE_NETWORK_PROFILE;
-    return assertNetworkIdentity(record, ACTIVE_NETWORK_PROFILE, { requireGenesis: !(legacyRegtest && ACTIVE_NETWORK === "regtest") });
-  }
-  function assertAccountPath(path, profile2 = ACTIVE_NETWORK_PROFILE) {
-    known(profile2);
-    if (!profile2.accountPaths.includes(path)) throw Error("Account origin not supported by Bitcoin network profile");
-    return path;
-  }
-  function activeBitcoinNetwork(bitcoin11) {
-    return bitcoin11.networks[ACTIVE_NETWORK_PROFILE.bitcoinNetwork];
-  }
-  var PRIVATE_MAINNET_BETA = Object.freeze({
-    enabled: true,
-    preferredService: "https://blockstream.info/api",
-    alternativeService: "https://mempool.space/api"
-  });
 
   // ../independent-recovery-profile.mjs
   init_dirname();
@@ -49807,7 +49809,7 @@ Call removeLoopDetectors before resuming.`);
   function verifyGiftCltvOutputs({ intent, plan, recipientPublicKeys }) {
     assertNetworkIdentity(intent, void 0, { requireGenesis: false });
     if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== ACTIVE_NETWORK || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
-      fail12("Approved regtest gift schedule and recipient public keys required");
+      fail12("Approved gift schedule and recipient public keys required");
     if (intent.format.endsWith("-v2")) validateDiscoveryIntent(intent);
     else if (intent.discovery !== void 0) fail12("Discovery requires version-two intent");
     const releases = [];
@@ -49819,7 +49821,7 @@ Call removeLoopDetectors before resuming.`);
       if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== planned.date)
         fail12("Invalid calendar date");
       const locktime = midnight / 1e3;
-      if (!Number.isSafeInteger(locktime) || locktime < 5e8 || gift.locktime !== locktime)
+      if (!Number.isSafeInteger(locktime) || locktime < 5e8 || locktime > 4294967295 || planned.date > "2105-12-31" || gift.locktime !== locktime)
         fail12("Incorrect timestamp CLTV locktime");
       if (typeof key !== "string" || !/^(02|03)[0-9a-fA-F]{64}$/.test(key))
         fail12("Compressed recipient public key required");
@@ -49850,7 +49852,7 @@ Call removeLoopDetectors before resuming.`);
     }
     return Object.freeze({
       format: "bc1q21-professional-cltv-output-consistency-v1",
-      network: "regtest",
+      network: ACTIVE_NETWORK,
       releases: Object.freeze(releases),
       scriptsMatchSuppliedPublicKeysAndPlan: true,
       recipientKeyOriginAuthenticated: false,

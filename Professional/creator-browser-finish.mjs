@@ -149,6 +149,7 @@ try{
   if(typeof printProfile.logoData==='string'&&printProfile.logoData.length<400000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(printProfile.logoData)){const logo=document.createElement('img');logo.className='brand-logo';logo.src=printProfile.logoData;logo.alt=printProfile.business.trim().slice(0,100);masthead.prepend(logo);}else masthead.prepend(standardLogo);
  }else{masthead.append(standardLogo);const name=document.createElement('strong');name.textContent='bc1q21';masthead.append(name);}
  paper.append(masthead);
+ if(printProfile)add('p','Prepared by the named business. bc1q21 provides the software and has not verified this business.');
  const personalizedLogo=masthead.querySelector('.brand-logo'),identity=masthead.querySelector('.print-practice-identity');
  if(personalizedLogo&&identity){const sizeLogo=()=>{const height=Math.max(48,Math.min(120,identity.getBoundingClientRect().height||72));personalizedLogo.style.setProperty('--gift-logo-height',height+'px');};new ResizeObserver(sizeLogo).observe(identity);window.addEventListener('beforeprint',sizeLogo);personalizedLogo.addEventListener('load',sizeLogo);queueMicrotask(sizeLogo);}
 
@@ -162,7 +163,7 @@ try{
  const access=document.createElement('section');access.className='gift-card-access';const accessTitle=document.createElement('h2');accessTitle.textContent='Access Your Bitcoin Gift';access.append(accessTitle);
  const qr=document.createElement('img');qr.id='gift-beneficiary-qr';qr.alt='QR code for the public beneficiary access URL';qr.dataset.publicUrl=recoveryURL;access.append(qr);
  const recovery=document.createElement('a');recovery.href=recoveryURL;recovery.textContent='Open your Bitcoin gift — scan the QR code, or select this link in the saved PDF.';recovery.className='gift-card-recovery-url';access.append(recovery);
- const instructions=document.createElement('p');instructions.textContent='Open the link to view this gift’s public schedule and status. To redeem, recover the dedicated wallet offline using its 12 words and connect only its public account. Never enter recovery words into the hosted website.';access.append(instructions);paper.append(access);
+ const instructions=document.createElement('p');instructions.textContent='Anyone with the link can view this gift’s schedule, amounts and public transaction history. Share it privately. To redeem, recover the dedicated wallet offline using its 12 words and connect only its public account. Never enter recovery words into the hosted website.';access.append(instructions);paper.append(access);
  add('h2','Gift wallet recovery words — write by hand').className='gift-card-words-title';
  const words=document.createElement('ol');words.className='gift-card-words';words.setAttribute('aria-label','Twelve blank lines for handwritten recovery words');
  for(let i=1;i<=12;i++){const line=document.createElement('li');line.dataset.wordNumber=String(i);const number=document.createElement('span');number.textContent=i+'.';number.className='gift-word-number';const blank=document.createElement('span');blank.className='gift-word-blank';blank.setAttribute('aria-hidden','true');line.append(number,blank);words.append(line);}paper.append(words);

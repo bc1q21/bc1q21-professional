@@ -49596,7 +49596,7 @@ Call removeLoopDetectors before resuming.`);
   function verifyGiftCltvOutputs({ intent, plan, recipientPublicKeys }) {
     assertNetworkIdentity(intent, void 0, { requireGenesis: false });
     if (!["bc1q21-professional-funded-distribution-intent-v1", "bc1q21-professional-funded-distribution-intent-v2"].includes(intent?.format) || intent.network !== ACTIVE_NETWORK || intent.signed !== false || intent.broadcastAuthorized !== false || plan?.format !== "bc1q21-professional-retail-plan-preview-v1" || plan.status !== "UNFUNDED_PREVIEW_NOT_SIGNABLE" || !Array.isArray(plan.releases) || !plan.releases.length || !Array.isArray(intent.gifts) || intent.gifts.length !== plan.releases.length || !Array.isArray(recipientPublicKeys) || recipientPublicKeys.length !== plan.releases.length)
-      fail6("Approved regtest gift schedule and recipient public keys required");
+      fail6("Approved gift schedule and recipient public keys required");
     if (intent.format.endsWith("-v2")) validateDiscoveryIntent(intent);
     else if (intent.discovery !== void 0) fail6("Discovery requires version-two intent");
     const releases = [];
@@ -49608,7 +49608,7 @@ Call removeLoopDetectors before resuming.`);
       if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== planned.date)
         fail6("Invalid calendar date");
       const locktime = midnight / 1e3;
-      if (!Number.isSafeInteger(locktime) || locktime < 5e8 || gift.locktime !== locktime)
+      if (!Number.isSafeInteger(locktime) || locktime < 5e8 || locktime > 4294967295 || planned.date > "2105-12-31" || gift.locktime !== locktime)
         fail6("Incorrect timestamp CLTV locktime");
       if (typeof key !== "string" || !/^(02|03)[0-9a-fA-F]{64}$/.test(key))
         fail6("Compressed recipient public key required");
@@ -49639,7 +49639,7 @@ Call removeLoopDetectors before resuming.`);
     }
     return Object.freeze({
       format: "bc1q21-professional-cltv-output-consistency-v1",
-      network: "regtest",
+      network: ACTIVE_NETWORK,
       releases: Object.freeze(releases),
       scriptsMatchSuppliedPublicKeysAndPlan: true,
       recipientKeyOriginAuthenticated: false,

@@ -30,6 +30,8 @@ jobs:
           python3 -B -m unittest discover -s infrastructure/deployment -p 'test_*.py' -v
           python3 -B infrastructure/deployment/check-professional-policy.py
           python3 -B infrastructure/nginx/professional-csp.py --check
+          python3 -B -m unittest discover -s Professional -p test_standalone_recovery.py
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/phase8-diagnostics.test.mjs
       - name: Install pinned synthetic verifier test dependency
         run: |
           python3.12 -m venv "$RUNNER_TEMP/professional-verifier"
