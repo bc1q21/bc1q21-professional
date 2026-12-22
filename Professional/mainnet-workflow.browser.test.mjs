@@ -430,3 +430,19 @@ test('B7 confirmed historical inventory survives temporary outage and genuine re
 test('B7 complete six-row receipt and centered enlarged heading remain responsive',{timeout:60000},async()=>{const s=await bpk3Payment();try{const p=s.page;for(const width of [1280,375]){await p.setViewportSize({width,height:1000});const h=p.locator('[data-task=confirmation]>h2');assert.equal(await h.evaluate(e=>getComputedStyle(e).textAlign),'center');const size=await h.evaluate(e=>parseFloat(getComputedStyle(e).fontSize));assert(size>=(width<600?28:49)&&size<=50);assert(await h.evaluate(e=>e.getBoundingClientRect().height<1.5*parseFloat(getComputedStyle(e).lineHeight)),'Completion heading must remain on one line');assert.equal(await p.locator('#beneficiary-payment-summary tr').count(),6);assert.equal(await p.locator('#beneficiary-settlement-note').count(),1);assert.equal(await p.locator('#beneficiary-status .beneficiary-customer-message').innerText(),'');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const boxes=await Promise.all(['#beneficiary-view-remaining','#beneficiary-payment-finished'].map(id=>p.locator(id).boundingBox()));assert(boxes.every(b=>b&&b.height>=48&&Math.abs(b.height-boxes[0].height)<1));await bpk3Shot(s,'b7-pending-'+width,width);}}finally{await s.close();}});
 test('B7 already-confirmed first observation uses the same completion',{timeout:60000},async()=>{const s=await bpk3Payment({full:true,confirmedFirst:true});try{const p=s.page;assert.equal(await p.locator('[data-task=confirmation]>h2').textContent(),'Congratulations!');assert.equal((await p.evaluate(()=>__bpk3())).observation.state,'CONFIRMED');assert.equal(await p.locator('[data-payment-label]').textContent(),'TOTAL BITCOIN RECEIVED');assert(await p.locator('#beneficiary-settlement-note').isHidden());assert.equal(await p.locator('[data-receipt-field="Remaining gift balance"]').textContent(),'0.00000000 BTC');assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);}finally{await s.close();}});
 test('B7 late monitoring response after Done cannot restore the departed workflow',{timeout:60000},async()=>{const s=await bpk3Payment();let held;try{const p=s.page;await p.route(service+'/tx/'+s.final.txid+'/status',r=>{held=r;});await p.clock.runFor(16000);for(let i=0;i<200&&!held;i++)await new Promise(r=>setTimeout(r,10));assert(held);await p.route('https://bc1q21.com/',r=>r.fulfill({contentType:'text/html',body:'<h1>Owner-approved home destination</h1>'}));await p.locator('#beneficiary-payment-finished').click();await p.waitForURL('https://bc1q21.com/');try{await held.fulfill({body:JSON.stringify({confirmed:true,block_hash:'ef'.repeat(32),block_height:101})});}catch(e){assert.match(e.message,/closed|handled|cancel|aborted/i);}assert.equal(p.url(),'https://bc1q21.com/');assert.equal(await p.locator('#customer-tasks').count(),0);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);}finally{await s.close();}});
+
+test('live walkthrough and retired recipient route preserve safe navigation',{timeout:60000},async()=>{
+ const context=await browser.newContext();
+ try{
+  const page=await context.newPage(),external=[];
+  await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort();});
+  await page.goto(origin+'/customer-walkthrough.html');
+  assert.match(await page.locator('body').innerText(),/Live Bitcoin — real funds/);
+  assert.equal(await page.locator('.step').count(),5);
+  assert.equal(await page.locator('.step a').count(),5);
+  await page.goto(origin+'/jade-signing-workspace.html#recipient-claim-review');
+  await page.waitForURL('**/recipient-gift-specific-prototype.html');
+  assert.equal(await page.locator('a[href*="professional-verification-diagnostic"]').count(),0);
+  assert.equal(external.length,0);
+ }finally{await context.close();}
+});

@@ -40,7 +40,7 @@ test('actual HTTP boundary: accepted/replayed/rejected, same-origin and private 
   assert.equal((await post({...request,network:'testnet'})).status,400);
   assert.equal((await post({...request,extra:'x'.repeat(17000)})).status,413);
   for(const file of ['lifecycle/creator-plan-store.mjs','.regtest-private/active-environment.json','browser-integration/package.json'])assert.equal((await fetch(origin+'/'+file)).status,404);
-  const page=await (await fetch(origin+'/funding-workspace.html')).text();assert.match(page,/connect-src https: http:\/\/127\.0\.0\.1:\* http:\/\/localhost:\*/);assert.match(page,/<template id="legacy-lab-scripts">/);assert.match(page,/creator-browser-funding.mjs/);assert.match(page,/creator-memory.js/);assert.equal((await fetch(origin+'/creator-plan-acceptance.browser.mjs')).status,200);
+  const page=await (await fetch(origin+'/funding-workspace.html')).text();assert.match(page,/connect-src https:\/\/blockstream\.info\/api\/ https:\/\/mempool\.space\/api\/ https:\/\/api\.coinbase\.com\/v2\/exchange-rates http:\/\/127\.0\.0\.1:\* http:\/\/localhost:\*/);assert.doesNotMatch(page,/<template id="legacy-lab-scripts">/);assert.match(page,/creator-browser-funding.mjs/);assert.match(page,/creator-memory.js/);assert.equal((await fetch(origin+'/creator-plan-acceptance.browser.mjs')).status,200);
  }finally{await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}
 });
 test('browser handoff retains fail-closed safeguards and packaging resource',()=>{

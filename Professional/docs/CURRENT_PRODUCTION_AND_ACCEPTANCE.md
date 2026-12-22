@@ -1,9 +1,20 @@
 # Current production and acceptance authority
 
-Snapshot: December 14, 2026, after PR #44 direct production verification. Subsequent
-changes require explicit authorization; this record is not a live environment detector.
+Current snapshot: December 22, 2026, after PR #52 deployment. The application is public
+on Bitcoin Mainnet; the earlier password-protected beta is no longer the current access
+model. Subsequent changes require explicit authorization; this is not a live detector.
 
-## Approved baseline
+| Item | Last verified production identity |
+| --- | --- |
+| Main/production commit | `611359bc9b1ca289aa5c083412581a35e170d0ca` |
+| Protected deployment run | [51119998740](https://github.com/bc1q21/bc1q21-professional/actions/runs/51119998740) |
+
+Production deployment requires passing the GitHub checks, owner approval of the
+protected environment, and a separate, exact-release, one-use VPS authorization.
+The following historical acceptance records retain their original tested scope; they
+do not describe the current access model or current artifact hashes.
+
+## Historical PR #44 baseline (December 14, 2026)
 
 | Item | Approved identity |
 | --- | --- |
@@ -46,11 +57,11 @@ standalone Python viewer and its tests/registration/integrity pin, not the hoste
   accepted within their tested scope. Later targeted recovery-adapter verification
   supplements them; no new consensus lifecycle was repeated for the launcher repair.
 
-The application is still password-protected and not declared publicly launched.
+At the time of PR #44, the application was password-protected and not yet publicly launched.
 
 ## Architecture and security qualifications
 
-Current source selects Mainnet and enables the private Mainnet boundary. Browser/URL
+Current source selects Mainnet and enables the Mainnet transaction boundary. Browser/URL
 parameters or storage do not authorize a profile change. Owner-determined amounts remain
 subject to normal Bitcoin/fee/transaction validation, without artificial private-beta ceilings.
 Jade Plus and the dedicated single-signature account are the tested normal signing path;
@@ -81,32 +92,28 @@ HTTP403 access limitations. No external audit or risk-free operation is claimed.
 
 ## Deployment, rollback and operational authority
 
-The unchanged workflow triggers on main pushes or manual dispatch, uses a pinned SSH
+The production workflow triggers on main pushes or manual dispatch, uses a pinned SSH
 action, and gates its credential-bearing deployment job on the production environment.
 Accessible settings require owner review, prohibit administrator bypass and allow main
 only. Classic branch-protection visibility is limited; configuration is not a substitute
 for the accepted end-to-end deployment evidence.
 
 The approved deployer derives exact source artifacts through an explicit static policy,
-checks integrity/authenticated health and anonymous password challenges, records commit,
+checks integrity and public health, records commit,
 tree, policy, inventory and previous pointer, and retains the prior immutable release.
 Pending deployment state blocks another activation. Failure restoration uses the recorded
 previous release and verifies it; an unverified restoration requires owner intervention.
-For this release, PR #43 is the exact retained rollback target. Do not substitute the old
+For historical PR #44, PR #43 was the retained rollback target. Do not substitute the old
 Regtest rollback recipe from historical Mainnet preparation notes. Do not run rollback
 commands from a generic document: identify the current record/previous target, verify it,
 and obtain separate authorization. Rollback cannot revoke already loaded code or signed/
 broadcast transactions; uncertain outcomes still require independent reconciliation.
 
 Every eventual documentation-only main merge also triggers this existing workflow,
-even if hosted bytes are identical. Separate owner approval remains necessary. This
-candidate does not change workflows, server configuration, password protection or branding.
+even if hosted bytes are identical. Separate owner approval remains necessary. No documentation change alone authorizes deployment.
 
 ## Remaining stages and deferred items
 
-Stage 2C documentation is a local, uncommitted proposal. Repair-branch housekeeping is
-reserved for Stage 2D; preserve it now. Separate Retail housekeeping, public-facing branding,
-public-access changes and the first public release milestone await their own instructions.
 The owner-accepted C5-10 personal visual deferral and the standalone qualification/security
 limitations above remain recorded. The older unresolved verifier bundle/workspace is
 preserved, not investigated or silently resolved. The advertised Ubuntu upgrade remains
