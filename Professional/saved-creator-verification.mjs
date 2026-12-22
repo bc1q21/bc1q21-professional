@@ -26,12 +26,13 @@ export function verifySavedCreator({signed,recovery,expectedFundingAddress,expec
  const fee=m.ledger.creatorFeeSats,service=m.ledger.serviceFeeSats;
  assert.equal(service,betaFundingQuote(m.plan).serviceFeeSats,'Service fee differs from approved calculation');
  const intent=snapshotFundedDistributionIntent({network:ACTIVE_NETWORK,...(ACTIVE_NETWORK==='mainnet'?{genesis:ACTIVE_GENESIS}:{}),plan:m.plan,utxos:inputs,giftOutputs:m.releases,serviceFeeOutput:{valueSats:service,scriptPubKeyHex:keyScript(m.wallet.service)},discovery:m.discovery,changeOutput:m.ledger.changeSats?{valueSats:m.ledger.changeSats,scriptPubKeyHex:keyScript(m.wallet.change)}:null,networkFeeSats:fee});
- const unsigned=buildUnsignedFundedDistributionPsbt(intent,m.wallet.creator),verified=finalizeVerifiedCreatorRegtestTransaction(unsigned,signed.signedPsbtBase64);
+ const legacyOutputMetadata=psbt.data.outputs.every(o=>Object.keys(o).length===0);
+ const unsigned=buildUnsignedFundedDistributionPsbt(intent,m.wallet.creator,legacyOutputMetadata?{}:{changeKey:m.wallet.change}),verified=finalizeVerifiedCreatorRegtestTransaction(unsigned,signed.signedPsbtBase64);
  assert.equal(verified.rawTransactionHex,signed.rawTransactionHex,'Finalized signed bytes differ');assert.equal(verified.txid,signed.txid);
  const tx=bitcoin.Transaction.fromHex(signed.rawTransactionHex),funding=inputs.reduce((n,i)=>n+i.valueSats,0),outputs=tx.outs.reduce((n,o)=>n+o.value,0);
  assert.equal(funding,m.ledger.fundingSats);assert.equal(funding-outputs,fee);
  const summary={result:'PASS',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,txid:tx.getId(),wtxid:Buffer.from(tx.getHash(true)).reverse().toString('hex'),rawSha256:Buffer.from(sha256(Buffer.from(signed.rawTransactionHex,'hex'))).toString('hex'),fundingSats:funding,principalSats:m.plan.totalSats,serviceFeeSats:service,discoverySats:m.discovery.valueSats,miningFeeSats:fee,changeSats:m.ledger.changeSats,vsize:tx.virtualSize(),releases:m.plan.releases,signatureCryptographicallyVerified:true,transactionIntentBound:true,broadcast:false,currentInputsChecked:false};
- return {summary,inputs,wallet:m.wallet,raw:signed.rawTransactionHex};
+ return {summary,inputs,wallet:m.wallet,raw:signed.rawTransactionHex,legacyOutputMetadata};
 }
 
 // Restore only byte-identical already-signed data into a new, authority-free review.
@@ -49,7 +50,7 @@ export function restoreSavedCreator({signed,recovery,registration,plan,revision}
  for(const rate of new Set([normal,normal-1]))if(rate>=1&&rate<=1000)contexts.push({rate:1,feeEstimate:{success:true,normal:{sat_vb:rate},low_priority:{sat_vb:rate}}});
  const fallback=(fee-1000)/31;if(Number.isSafeInteger(fallback)&&fallback>=1&&fallback<=1000)contexts.push({rate:fallback,feeEstimate:null});
  for(const context of contexts)try{
-  const creation=prepareBetaCreation({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,plan,wallet:registration.wallet,utxos:checked.inputs,discovery:registration.discovery,...context});
+  const creation=prepareBetaCreation({network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,plan,wallet:registration.wallet,utxos:checked.inputs,discovery:registration.discovery,legacyOutputMetadata:checked.legacyOutputMetadata,...context});
   const exact=finalizeVerifiedCreatorRegtestTransaction(creation.unsigned,signed.signedPsbtBase64);
   if(exact.rawTransactionHex!==signed.rawTransactionHex||creation.feeSats!==fee)continue;
   const body={format:'professional-offline-signing-request-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,revision,...creation},request={...body,requestDigest:digest(body)};

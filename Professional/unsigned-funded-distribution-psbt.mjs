@@ -1,4 +1,5 @@
 import {ACTIVE_NETWORK,activeBitcoinNetwork,assertNetworkIdentity,assertAccountPath} from './network-profiles.mjs';
+import {creatorOutputOrigins} from './wallet-output-origin.mjs';
 import {validateDiscoveryIntent} from './independent-recovery-profile.mjs';
 // bc1q21 Professional — construct a disposable regtest creator PSBT from a
 // validated funded distribution intent and Jade-derived PUBLIC signer data.
@@ -14,7 +15,7 @@ const isHex = (s, n) => typeof s === 'string' &&
 const validScript = s => typeof s === 'string' && s.length >= 4 &&
   s.length <= 20000 && s.length % 2 === 0 && /^[0-9a-f]+$/i.test(s);
 
-export function buildUnsignedFundedDistributionPsbt(intent, signer) {
+export function buildUnsignedFundedDistributionPsbt(intent, signer, {changeKey}={}) {
   assertNetworkIdentity(intent,undefined,{requireGenesis:false});
   if (!['bc1q21-professional-funded-distribution-intent-v1','bc1q21-professional-funded-distribution-intent-v2'].includes(intent?.format) ||
       intent.network !== ACTIVE_NETWORK || intent.signed !== false ||
@@ -57,17 +58,18 @@ export function buildUnsignedFundedDistributionPsbt(intent, signer) {
       }]
     });
   }
+  const origins=changeKey?creatorOutputOrigins(intent,signer,changeKey):{};
   const outputs = [
     ...intent.gifts.map(g => ({scriptPubKeyHex:g.scriptPubKeyHex,valueSats:g.valueSats})),
     ...(intent.serviceFee ? [intent.serviceFee] : []),
-    ...(intent.discovery ? [intent.discovery] : []),
-    ...(intent.change ? [intent.change] : [])
+    ...(intent.discovery ? [{...intent.discovery,bip32Derivation:origins.discovery}] : []),
+    ...(intent.change ? [{...intent.change,bip32Derivation:origins.change}] : [])
   ];
   for (const output of outputs) {
     if (!validScript(output.scriptPubKeyHex) ||
         !Number.isSafeInteger(output.valueSats) || output.valueSats <= 0)
       fail('Invalid transaction output');
-    psbt.addOutput({script: bytes(output.scriptPubKeyHex), value: output.valueSats});
+    psbt.addOutput({script: bytes(output.scriptPubKeyHex), value: output.valueSats,...(output.bip32Derivation?{bip32Derivation:output.bip32Derivation}:{})});
   }
   const totalIn = intent.inputs.reduce((n, i) => n + i.valueSats, 0);
   const totalOut = outputs.reduce((n, o) => n + o.valueSats, 0);

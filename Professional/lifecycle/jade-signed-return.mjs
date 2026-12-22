@@ -13,7 +13,12 @@ export function verifyJadeRequest(request,independentRequestDigest){
  assert.ok(Number.isSafeInteger(body.revision)&&body.revision>=0);
  const {format,network,genesis,revision,...payload}=body;
  let expected;
- if(body.kind==='create')expected=prepareCreation({network,genesis,plan:body.plan,wallet:body.wallet,utxos:body.intent.inputs,rate:body.rate,feeEstimate:body.feeEstimate,discovery:body.discovery??null});
+ if(body.kind==='create'){
+  const options={network,genesis,plan:body.plan,wallet:body.wallet,utxos:body.intent.inputs,rate:body.rate,feeEstimate:body.feeEstimate,discovery:body.discovery??null};
+  expected=prepareCreation(options);
+  // Exact historic request reconstruction only; no new signing request uses this option.
+  if(expected.unsigned.unsignedPsbtBase64!==body.unsigned.unsignedPsbtBase64)expected=prepareCreation({...options,legacyOutputMetadata:true});
+ }
  else {assert.equal(body.kind,'claim','Creator or claim request required');expected=prepareClaim({network,genesis,manifest:body.manifest,releaseNumbers:body.releaseNumbers,destinationScriptHex:body.destinationScriptHex,rate:body.rate});}
  const {network:expectedNetwork,genesis:expectedGenesis,...expectedPayload}=expected;
  assert.equal(canonical(payload),canonical(expectedPayload),'Request does not match independently reconstructed financial intent');
