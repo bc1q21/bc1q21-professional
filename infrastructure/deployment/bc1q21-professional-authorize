@@ -1,0 +1,62 @@
+#!/usr/bin/python3 -I
+"""Root-only owner approval; install separately, never grant deploy-user sudo access."""
+import fcntl, json, os, pathlib, re, stat, sys, tempfile, time
+
+ROOT = pathlib.Path('/opt/bc1q21-professional')
+STATE = ROOT / '.deployment'
+CONFIG = pathlib.Path('/etc/bc1q21-professional-deploy')
+
+def trusted(p, directory=False):
+    for path in [*reversed(p.parents), p]:
+        st = path.lstat()
+        if st.st_uid != 0 or st.st_mode & 0o022 or stat.S_ISLNK(st.st_mode):
+            raise RuntimeError('unsafe approval path')
+        if set(os.listxattr(path, follow_symlinks=False)) & {'system.posix_acl_access','system.posix_acl_default'}:
+            raise RuntimeError('unexpected ACL')
+    if not (p.is_dir() if directory else p.is_file() and p.stat().st_nlink == 1):
+        raise RuntimeError('invalid path type')
+
+def authorize(commit):
+    if os.geteuid() != 0 or not re.fullmatch('[0-9a-f]{40}', commit):
+        raise RuntimeError('root and exact release commit required')
+    for p in (ROOT, STATE, CONFIG):
+        trusted(p, True)
+    lock = STATE / 'lock'
+    # Existing deployer creates this lock; never replace a lock inode.
+    trusted(lock)
+    with open(lock, 'rb') as f:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if any((STATE / x).exists() for x in ('pending.json','access-transition.json')):
+            raise RuntimeError('unfinished operation requires owner recovery')
+        target = CONFIG / 'release-approval.json'
+        if target.exists() or target.is_symlink():
+            trusted(target)
+            if stat.S_IMODE(target.stat().st_mode) != 0o600:
+                raise RuntimeError('invalid previous approval permissions')
+        fd, name = tempfile.mkstemp(prefix='.approval-', dir=CONFIG)
+        try:
+            with os.fdopen(fd, 'w') as out:
+                os.fchmod(out.fileno(), 0o600)
+                json.dump({'commit':commit,'expires':int(time.time())+3600},out)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(name, target)
+            dirfd = os.open(CONFIG, os.O_DIRECTORY | os.O_RDONLY)
+            try:
+                os.fsync(dirfd)
+            finally:
+                os.close(dirfd)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+    print('Professional release authorized for one deployment: '+commit)
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    try:
+        if len(sys.argv)!=2:
+            raise RuntimeError('one exact release commit required')
+        authorize(sys.argv[1])
+    except Exception:
+        print('ERROR: Professional owner authorization stopped',file=sys.stderr)
+        sys.exit(1)

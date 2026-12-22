@@ -1,0 +1,39 @@
+name: Verify Professional source
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Professional source and bundle verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.1'
+      - name: Install locked build dependencies
+        run: npm --prefix Professional/browser-integration ci --ignore-scripts
+      - name: Rebuild and compare every committed bundle
+        run: |
+          npm --prefix Professional/browser-integration run build
+          git diff --exit-code -- Professional/browser-integration/creator-browser.bundle.js Professional/browser-integration/beneficiary-discovery.worker.js Professional/browser-integration/professional-verifier.bundle.js
+      - name: Test deployment controls and file policy
+        run: |
+          python3 -B -m unittest discover -s infrastructure/deployment -p 'test_*.py' -v
+          python3 -B infrastructure/deployment/check-professional-policy.py
+      - name: Install pinned synthetic verifier test dependency
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/professional-verifier"
+          "$RUNNER_TEMP/professional-verifier/bin/python" -m pip install --only-binary=:all: --require-hashes -r infrastructure/deployment/ci-verifier-requirements.txt
+      - name: Test transaction verification
+        run: |
+          export PYTHON="$RUNNER_TEMP/professional-verifier/bin/python"
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/transaction-output-origins.test.mjs Professional/mainnet-workflow-qualification.test.mjs
