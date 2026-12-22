@@ -12,8 +12,8 @@ async function example(count=1,index=1,change=true){
  const f=await funded(),{E,account}=f;
  const plan=E.validatePublicPlan(Array.from({length:count},(_,i)=>({date:new Date(Date.UTC(2038,i,20)).toISOString().slice(0,10),amountSats:10000})),10000*count);
  const registration=E.assembleGiftWallet({account,plan});
- const quote=E.betaFundingQuote(plan),funding=new bitcoin.Transaction();
- funding.addInput(Buffer.alloc(32,17),0);const total=quote.estimatedTotalSats+(change?10000:0),inputCount=count===24?20:1;
+ const inputCount=count===24?20:1,quote=E.betaFundingQuote(plan,{inputCount}),funding=new bitcoin.Transaction();
+ funding.addInput(Buffer.alloc(32,17),0);const total=quote.estimatedTotalSats+(change?10000:0);
  for(let i=0;i<inputCount;i++)funding.addOutput(Buffer.from(E.keyScript(registration.wallet.creator),'hex'),Math.floor(total/inputCount)+(i===0?total%inputCount:0));
  const options={network:'mainnet',genesis:E.GENESIS,plan,wallet:registration.wallet,discovery:{publicAccount:account,index},utxos:funding.outs.map((o,vout)=>({txid:funding.getId(),vout,valueSats:o.value,scriptPubKeyHex:o.script.toString('hex')}))};
  const c=E.prepareBetaCreation(options);

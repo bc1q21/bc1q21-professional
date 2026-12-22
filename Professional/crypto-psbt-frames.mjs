@@ -3,7 +3,7 @@
 // Requires @ngraveio/bc-ur@1.1.13 in the test environment.
 import { UR, UREncoder } from '@ngraveio/bc-ur';
 
-export function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32 } = {}) {
+export function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCount = 32, completeLoop = false } = {}) {
   if (!Buffer.isBuffer(psbtBytes) || psbtBytes.length < 10 || psbtBytes.length > 100000 ||
       psbtBytes.subarray(0, 5).toString('hex') !== '70736274ff')
     throw new Error('Expected raw unsigned PSBT v0 bytes');
@@ -20,7 +20,8 @@ export function makeCryptoPsbtFrames(psbtBytes, { fragmentLength = 120, frameCou
     : Buffer.from([0x5a, (n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
   const ur = new UR(Buffer.concat([head, psbtBytes]), 'crypto-psbt');
   const encoder = new UREncoder(ur, fragmentLength, 0);
-  const frames = Array.from({ length: frameCount }, () => encoder.nextPart());
+  const count=completeLoop?Math.max(frameCount,encoder.fragmentsLength):frameCount;
+  const frames = Array.from({ length: count }, () => encoder.nextPart());
   if (!frames.every(frame => /^ur:crypto-psbt\//i.test(frame)))
     throw new Error('Encoder produced incorrect UR type');
   return Object.freeze(frames);
