@@ -37,3 +37,9 @@ jobs:
         run: |
           export PYTHON="$RUNNER_TEMP/professional-verifier/bin/python"
           node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/transaction-output-origins.test.mjs Professional/mainnet-workflow-qualification.test.mjs Professional/fee-recovery-regressions.test.mjs Professional/saved-creator-verification.test.mjs Professional/customer-background.test.mjs Professional/crypto-psbt-frames.check.mjs
+      - name: Qualify affected browser journeys with synthetic transactions
+        if: github.event_name == 'pull_request'
+        run: |
+          npm --prefix Professional/browser-integration exec -- playwright install --with-deps chromium
+          export BC1Q21_TEST_CHROMIUM="$(cd Professional/browser-integration && node --input-type=module -e 'import {chromium} from "playwright"; console.log(chromium.executablePath())')"
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|live walkthrough and retired recipient route' Professional/mainnet-workflow.browser.test.mjs
