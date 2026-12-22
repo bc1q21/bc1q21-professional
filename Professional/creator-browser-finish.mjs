@@ -141,7 +141,7 @@ try{
  // Printed words are handwritten only: never create a digital word input or store words.
  paper.dataset.releaseCount=String(p.releases.length);if(p.releases.length>12)paper.classList.add('gift-card-dense');
  const masthead=document.createElement('header');masthead.className='gift-card-masthead';
- const standardLogo=document.createElement('img');standardLogo.src='./assets/original/bc1q21-logo.png';standardLogo.alt='bc1q21';standardLogo.className='gift-card-bc1q21-logo';
+ const standardLogo=document.createElement('img');standardLogo.src='./assets/professional-logo.png';standardLogo.alt='bc1q21 Professional logo';standardLogo.className='gift-card-bc1q21-logo';
  // Read the existing RAM profile directly: print identity must not depend on
  // which screen/header happened to render first. Treat every field as text.
  let printProfile=null;try{const value=JSON.parse(creatorMemory.getItem('bc1q21-professional-profile-draft')||'null');if(typeof value?.business==='string'&&value.business.trim())printProfile=value;}catch{}

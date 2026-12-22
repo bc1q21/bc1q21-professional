@@ -473,3 +473,67 @@ test('synthetic Mainnet Jade claim limit preserves 24 releases and permits small
  await p.locator('#beneficiary-prepare').click();await p.locator('#beneficiary-authorize:not([disabled])').waitFor();assert.equal(await p.locator('.beneficiary-selected-releases li').count(),6);
  assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
  }finally{await s.close();}});
+
+test('Professional branding covers hosted screens and printable cards without changing white-label behaviour',{timeout:120000},async()=>{
+ const s=await session();
+ const expected='assets/professional-logo.png';
+ // The original logo is immutable; only its title rectangle may differ.
+ const {PNG}=await import('pngjs');
+ const original=PNG.sync.read(await readFile(resolve(root,'assets/original/bc1q21-logo.png')));
+ const professional=PNG.sync.read(await readFile(resolve(root,expected)));
+ assert.deepEqual([professional.width,professional.height],[375,211]);
+ assert.deepEqual([original.width,original.height],[375,211]);
+ let changed=0;
+ for(let y=0;y<211;y++)for(let x=0;x<375;x++){
+  const offset=(y*375+x)*4;
+  if(!original.data.subarray(offset,offset+4).equals(professional.data.subarray(offset,offset+4))){
+   assert(x<310&&y<45,'brand artwork outside the title must remain pixel-identical');changed++;
+  }
+ }
+ assert(changed>0,'new title must differ from historical artwork');
+ const evidence=process.env.BC1Q21_BRANDING_SCREENSHOTS;
+ const {mkdir}=await import('node:fs/promises');
+ if(evidence)await mkdir(evidence,{recursive:true});
+ const screenshot=async(page,name)=>{if(evidence)await page.screenshot({path:evidence+'/'+name+'.png',animations:'disabled'});};
+ const verify=async(img)=>{await img.waitFor({state:'attached'});assert((await img.getAttribute('src')).endsWith(expected));assert(await img.evaluate(async e=>{await e.decode();return e.naturalWidth===375&&e.naturalHeight===211;}));};
+ try{
+  await s.page.goto(origin+'/creator.html');
+  const f=s.page.frameLocator('#creator-screen');
+  await verify(f.locator('header img').first());
+  for(const width of [1280,375]){await s.page.setViewportSize({width,height:900});await screenshot(s.page,'creator-'+width);}
+  await f.locator('#continue').click();
+  await verify(f.locator('#professional-wizard-brand-logo'));
+  await s.page.setViewportSize({width:1280,height:900});await screenshot(s.page,'planner');
+  const funding=await intake(s);await verify(funding.locator('header img').first());await screenshot(s.page,'funding');
+  s.allowFunding();await funding.locator('#gift-address-ack').check();await funding.locator('#gift-address-continue').click();await funding.locator('#authorize-creator-signing').waitFor();await funding.locator('#authorize-creator-signing').click();await funding.locator('#creator-show-capture').waitFor();await verify(funding.locator('header img').first());await screenshot(s.page,'signing');
+  const finish=await signedForBroadcast(s);
+  const paper=finish.locator('#customer-gift-print');await paper.locator('#gift-beneficiary-qr[src^="data:image/png"]').waitFor({state:'attached'});await verify(finish.locator('header img').first());await verify(paper.locator('.gift-card-bc1q21-logo'));await screenshot(s.page,'completion');
+  assert.equal(await paper.locator('.gift-card-words li').count(),12);
+  if(evidence){
+   const css=(await readFile(resolve(root,'customer-controls.css'),'utf8'))+(await finish.locator('head>style').allTextContents()).join('\n');
+   const html=await paper.evaluate(e=>e.outerHTML);
+   const image=(await readFile(resolve(root,expected))).toString('base64');
+   const printPage=await s.context.newPage();
+   await printPage.route('**/*',r=>r.abort());
+   await printPage.setContent('<!doctype html><html><head><style>'+css+'</style></head><body>'+html.replace('./'+expected,'data:image/png;base64,'+image)+'</body></html>');
+   await printPage.emulateMedia({media:'print'});await printPage.locator('img').evaluateAll(es=>Promise.all(es.map(e=>e.decode())));
+   await printPage.pdf({path:evidence+'/gift-card.pdf',format:'A4',printBackground:true,preferCSSPageSize:true});await printPage.close();
+  }
+  // User-provided brand remains the only masthead logo when supplied.
+  const logo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+  await s.page.evaluate(logo=>bc1q21CreatorSession.values.set('bc1q21-professional-profile-draft',JSON.stringify({business:'Synthetic Practice',logoData:logo})),logo);
+  await s.page.locator('#creator-screen').evaluate(e=>e.src='./finish-workspace.html');
+  await finish.locator('#customer-gift-print .brand-logo').waitFor({state:'attached'});assert.equal(await finish.locator('#customer-gift-print .brand-logo').getAttribute('src'),logo);assert.equal(await finish.locator('#customer-gift-print .gift-card-bc1q21-logo').count(),0);
+  assert.equal(await finish.locator('main>header img').getAttribute('src'),logo);
+  await s.page.evaluate(()=>bc1q21CreatorSession.values.set('bc1q21-professional-profile-draft',JSON.stringify({business:'Synthetic Practice'})));
+  await s.page.locator('#creator-screen').evaluate(e=>e.src='./finish-workspace.html');
+  await finish.locator('#customer-gift-print .gift-card-bc1q21-logo').waitFor({state:'attached'});
+  await verify(finish.locator('#customer-gift-print .gift-card-bc1q21-logo'));
+  assert(await finish.locator('main>header img').isHidden());
+  assert.match(await finish.locator('#customer-gift-print .print-practice-identity').textContent(),/Synthetic Practice/);
+  await s.page.goto(origin+'/customer-walkthrough.html');await verify(s.page.locator('header img').first());await screenshot(s.page,'walkthrough');
+  await s.page.goto(origin+'/recipient-gift-specific-prototype.html');await verify(s.page.locator('header img').first());
+  for(const width of [1280,375]){await s.page.setViewportSize({width,height:900});await screenshot(s.page,'beneficiary-'+width);}
+  assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
+ }finally{await s.close();}
+});

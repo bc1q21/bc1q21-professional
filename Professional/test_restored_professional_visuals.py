@@ -25,12 +25,12 @@ class RestoredProfessionalVisualTests(unittest.TestCase):
         self.superseded_default_logos = []
         self.page.on('requestfailed', lambda request: self.superseded_default_logos.append(request.url)
                      if request.failure == 'net::ERR_ABORTED' and
-                     request.url == self.base + '/assets/original/bc1q21-logo.png' else None)
+                     request.url == self.base + '/assets/professional-logo.png' else None)
     tearDown = planner_tests.PublicPlannerBrowserTests.tearDown
 
     def identity(self, *, branded=True, logo=True):
         self.page.goto(self.base + '/index.html')
-        self.assertEqual(self.page.locator('header img').get_attribute('src'), './assets/original/bc1q21-logo.png')
+        self.assertEqual(self.page.locator('header img').get_attribute('src'), './assets/professional-logo.png')
         if branded:
             for key, value in {'business': 'Example Advisory Practice', 'contact': 'Example Advisor',
                                'address': '123 Example Street', 'email': 'advisor@example.invalid',

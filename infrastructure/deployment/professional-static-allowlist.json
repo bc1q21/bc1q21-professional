@@ -79,6 +79,14 @@
     },
     {
       "destinations": [
+        "site/Professional/assets/professional-logo.png"
+      ],
+      "git_mode": "100644",
+      "path": "Professional/assets/professional-logo.png",
+      "role": "runtime"
+    },
+    {
+      "destinations": [
         "site/Professional/beneficiary-browser-engine.mjs"
       ],
       "git_mode": "100644",

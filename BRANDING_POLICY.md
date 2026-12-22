@@ -4,9 +4,9 @@ The bc1q21 name, logos and other brand identifiers are reserved by their respect
 rights holder. Apache 2.0 does not grant trademark rights, except the limited uses
 recognized in its Section 6 and any rights independently available under law.
 
-The specific bc1q21 artwork in Professional/assets/original/bc1q21-logo.png and
-Professional/assets/wordmark.svg is excluded from the default software copyright
-license. To the extent controlled by the bc1q21 rights holder, permission is granted
+The specific bc1q21 artwork in Professional/assets/original/bc1q21-logo.png,
+Professional/assets/professional-logo.png and Professional/assets/wordmark.svg is
+excluded from the default software copyright license. To the extent controlled by the bc1q21 rights holder, permission is granted
 to copy, host and redistribute these artwork files unchanged with copies of this
 application and for accurate identification or attribution. This limited permission
 includes display at a practical size without changing the artwork file. Retain this
