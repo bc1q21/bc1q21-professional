@@ -1,4 +1,6 @@
-# M4 qualification and remaining gates
+# M4 qualification and remaining gates (historical)
+
+This records the pre-launch M4 test baseline, not the current production state. See [current production and acceptance](docs/CURRENT_PRODUCTION_AND_ACCEPTANCE.md).
 
 Mainnet remains disabled in network-profiles.mjs. The Mainnet service destination
 approval is owner-reported BlueWallet history verification, not hardware verification
