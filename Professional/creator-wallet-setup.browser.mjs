@@ -24,7 +24,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate,onBackgrou
  const addressEvidence=document.createElement('p');addressEvidence.id='gift-address-evidence';addressEvidence.textContent='The checkbox records your report of a Jade device check, a procedural acknowledgement. This website does not independently verify hardware ownership. Exact transaction signatures are verified separately before sending.';
  const technical=optionalControls('Technical details',[$('wallet-account-summary'),$('gift-origin'),$('gift-address-explanation'),addressEvidence]);technical.id='gift-address-technical';addressView.append(technical);
  $('customer-payment-amount').closest('div').classList.add('customer-payment-summary');$('customer-address-qr').parentElement.classList.add('customer-payment-qr-area');
- $('customer-address-qr').parentElement.querySelector('strong').textContent=(customerNetwork.regtest?'Regtest':'Bitcoin')+' payment QR — amount included';$('copy-test-funding-address').textContent='Copy receiving address';
+ $('customer-address-qr').parentElement.querySelector('strong').textContent=(customerNetwork.regtest?'Regtest':'Bitcoin')+' payment QR — amount included';$('copy-test-funding-address').textContent='Copy Address Only';
  const pay=flow.add('funding','Fund the dedicated gift wallet',(customerNetwork.regtest?'Send disposable Regtest Bitcoin only. ':'Send Bitcoin from your personal wallet. ')+'Anyone who keeps the 12 recovery words can spend the gift after its release dates, as well as any unlocked funds in the gift wallet. Send the amount shown to the dedicated gift address. Funding is checked about every 30 seconds; use Refresh funding now to check sooner. Your unsigned transaction opens for exact review when sufficient confirmed funding is verified. Nothing is signed or sent.',[
   $('customer-payment-amount').closest('div'),$('customer-address-qr').parentElement,$('customer-payment-address'),$('copy-test-funding-address').parentElement,$('customer-funding-status'),$('construct-unsigned'),$('unsigned-status')]);
  const controls=optionalControls('Bitcoin service and read-only checks',[serviceInput.previousElementSibling,serviceInput,$('creator-use-service'),$('service-configuration-status'),$('inspect-coordinator-funding')]);controls.open=true;
@@ -54,7 +54,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate,onBackgrou
   creatorSession.revision++;candidate=null;binding=null;addressContinue.disabled=true;flow.show('wallet');
   $('gift-address-ack').checked=false;$('gift-address-check').hidden=true;
   $('construct-unsigned').disabled=true;$('inspect-coordinator-funding').disabled=true;$('handoff-jade').disabled=true;$('unsigned-review').hidden=true;
-  $('customer-address-qr').hidden=true;$('copy-test-funding-address').disabled=true;
+  $('customer-address-qr').hidden=true;$('copy-test-funding-address').disabled=true;$('copy-funding-payment').disabled=true;
   $('customer-payment-address').textContent='Verify the dedicated gift receiving address before funding.';
   $('customer-funding-status').textContent='Gift account changed. Address acknowledgement and fresh funding checks are required.';$('unsigned-status').textContent='No current transaction. Connect the gift account and check its receiving address.';
   onInvalidate?.({hadWallet});
@@ -95,7 +95,7 @@ export function installCustomerWalletSetup({onRegistered,onInvalidate,onBackgrou
   if(!expected||!details)return;
   if(!$('gift-address-ack').checked){addressContinue.disabled=true;fundingEntered=false;onBackgroundPause?.();
    if(creatorSession.workflow.verified){for(const k of ['registration','signing','handoff','acknowledgement'])delete creatorSession.workflow[k];}else{clearPrepared();for(const k of ['registration','funding','handoff','submission'])delete creatorSession.workflow[k];}creatorSession.revision++;
-   $('construct-unsigned').disabled=true;$('inspect-coordinator-funding').disabled=true;$('handoff-jade').disabled=true;$('copy-test-funding-address').disabled=true;$('customer-address-qr').hidden=true;$('unsigned-review').hidden=true;
+   $('construct-unsigned').disabled=true;$('inspect-coordinator-funding').disabled=true;$('handoff-jade').disabled=true;$('copy-test-funding-address').disabled=true;$('copy-funding-payment').disabled=true;$('customer-address-qr').hidden=true;$('unsigned-review').hidden=true;
    $('customer-payment-address').textContent='Address check withdrawn. Do not fund.';
    $('gift-address-status').hidden=false;$('gift-address-status').textContent=creatorSession.workflow.verified?'Address check withdrawn. Exact signed bytes retained, but continuation is blocked until you acknowledge the address again. No signature can be undone by this checkbox.':'Address check withdrawn. Funding and transaction approvals cleared.';
    $('unsigned-status').textContent='Address check withdrawn. Check the receiving address again before funding verification.';$('customer-funding-status').textContent='Address check withdrawn. Previous funding observations are not current.';onInvalidate?.();return;
