@@ -19,7 +19,7 @@ const handoffWords=document.createElement('p');handoffWords.className='creator-r
 
 for(const old of document.querySelectorAll('main>section'))old.hidden=true;
 flow.show('send',{focus:false});
-let departed=false,completionNav=null,completionDialog=null,retryAllowed=()=>false;
+let departed=false,completionNav=null,completionDialog=null,retryAllowed=()=>false,refreshGiftCardPreview=()=>{};
 function completedGift(o){return !!o&&(['CONFIRMED','MEMPOOL OBSERVED'].includes(o.lastVerified?.state)||o.currentAvailable&&['CONFIRMED','MEMPOOL OBSERVED'].includes(o.state));}
 function paintCompletedGift(o){
  if(!completedGift(o))return false;
@@ -29,7 +29,7 @@ function paintCompletedGift(o){
  if(flow.current!=='handoff')flow.show('handoff');handoff.querySelector('h2').textContent=material?'Your gift needs attention':'Congratulations!';handoff.querySelector('h2+p').textContent=material?'Your gift record is retained, but current Bitcoin evidence requires attention. Do not assume the original funding remains valid.':'You have successfully created your Bitcoin gift.';
  const status=material?'Gift funding verification needs attention: '+(o.issue?.message||'Conflicting or changed blockchain evidence. Do not resend automatically.'):o.currentAvailable&&o.state==='CONFIRMED'?'Your Bitcoin gift has been confirmed by the Bitcoin network. No further action is required from you.':o.currentAvailable&&o.state==='MEMPOOL OBSERVED'?'Your gift has been sent and is pending final Bitcoin network confirmation. No further action is required from you.':'Your gift was previously observed on the Bitcoin network. Current verification is temporarily unavailable; final confirmation is not asserted. No automatic resend.';
  $('summary').textContent=status;handoff.querySelector('h2+p').after($('summary'));if(completionNav)completionNav.hidden=false;if($('gift-print-status'))$('gift-print-status').textContent=status;
- $('print-summary').disabled=material||!$('gift-beneficiary-qr')?.src.startsWith('data:image/png');
+ $('print-summary').disabled=material||!$('gift-beneficiary-qr')?.src.startsWith('data:image/png');refreshGiftCardPreview(safe,status);
  return true;
 }
 function unavailable(message,submissionAction=false,error=null){
@@ -43,7 +43,7 @@ function unavailable(message,submissionAction=false,error=null){
  }
  if(paintCompletedGift(observation)){$('finish-transaction-status').textContent=message+' · Provider '+(creatorSession.workflow?.funding?.url??'Unavailable')+(observation.lastVerified?.at?' · Last successful verification '+new Date(observation.lastVerified.at).toUTCString():'');return;}
 
- if(completionNav)completionNav.hidden=true;if($('print-summary'))$('print-summary').disabled=true;if(completionDialog?.open)completionDialog.close();
+ if(completionNav)completionNav.hidden=true;if($('print-summary'))$('print-summary').disabled=true;refreshGiftCardPreview(false,'');if(completionDialog?.open)completionDialog.close();
  const started=!!(state.attempted||state.observedExisting);if(state.observation){state.observation.currentAvailable=false;state.observation.inputsUnspent=false;}
  if($('gift-print-status'))$('gift-print-status').textContent='Current Bitcoin confirmation unavailable. Do not treat this summary as proof of funding.';
  flow.show(started?'confirmation':'send');
@@ -95,7 +95,7 @@ try{
   $('finish-transaction-status').textContent=result.state+(result.confirmations?' · '+result.confirmations+' '+(result.confirmations===1?'confirmation':'confirmations'):'');$('finish-transaction-status').textContent+=' · Provider '+provider+' · Verification observed '+new Date(w.submission.observation.observedAt).toUTCString();$('finish-broadcast-status').textContent=result.state;
   $('finish-notice').textContent=text+' Private beneficiary delivery is not independently observed.';
   $('handoff-stage').textContent=ready?'Private recipient delivery not yet established; it remains your responsibility.':'No current successful sending observation established.';
-  $('next-action').textContent=ready?'Download and safely save the gift card, then deliver the recovery words privately. Technical downloads are optional. Automatic checks continue only while this page is open.':'Checking this same transaction automatically; no automatic rebroadcast.';
+  $('next-action').textContent=ready?'Open and safely save or share the gift card, then deliver the recovery words privately. Technical downloads are optional. Automatic checks continue only while this page is open.':'Checking this same transaction automatically; no automatic rebroadcast.';
   if($('gift-print-status'))$('gift-print-status').textContent=text+' Observation checked '+new Date().toLocaleString('en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+' UTC.';
   if($('print-summary'))$('print-summary').disabled=!ready||!$('gift-beneficiary-qr')?.src.startsWith('data:image/png');
   if($('creator-retry-same'))$('creator-retry-same').hidden=!retryAllowed();
@@ -173,26 +173,76 @@ try{
  for(const label of ['Professional / advisor','Benefactor / gift giver','Joint benefactor / gift giver (if applicable)']){const line=document.createElement('p');line.textContent=label+' signature: ____________________    Date: ______________';signatures.append(line);}
  const signatureNote=document.createElement('p');signatureNote.textContent='Acknowledges participation in preparing the reviewed gift arrangement only. No custody, settlement guarantee or independently verified delivery is implied. Signatures are not required for Bitcoin recovery or redemption.';signatures.append(signatureNote);technical.append(signatures);
  for(const e of paper.querySelectorAll('[id]:not(#gift-print-status):not(#gift-beneficiary-qr)'))e.removeAttribute('id');document.body.append(paper);
- const print=$('print-summary');print.textContent='Download Your Gift Card (PDF)';print.disabled=true;
+ const print=$('print-summary');print.textContent='Open Your Gift Card (PDF)';print.disabled=true;
  const printStatus=document.createElement('p');printStatus.id='gift-card-preparation-status';printStatus.setAttribute('role','status');printStatus.textContent='Preparing your gift card…';
- const fallback=optionalControls('Trouble downloading?',[copyLink,beneficiary]);fallback.id='creator-gift-download-fallback';fallback.hidden=true;
- const fallbackHelp=document.createElement('p');fallbackHelp.textContent='Try downloading the PDF again. If it still fails, keep this beneficiary access link and your offline recovery words. The link does not include the personalized card.';fallback.querySelector('summary').after(fallbackHelp);
- print.onclick=()=>{
-  try{requireCompletion();if(!creatorCompletionPresentation(w.submission.observation))throw Error('Gift funding verification needs attention');}catch{printStatus.textContent='Gift card download unavailable until the verified gift summary is current.';return;}
+ const fallback=optionalControls('Trouble saving your PDF?',[copyLink,beneficiary]);fallback.id='creator-gift-download-fallback';fallback.hidden=true;
+ const fallbackHelp=document.createElement('p');fallbackHelp.textContent='Try opening and saving the PDF again. If it still fails, keep this beneficiary access link and your offline recovery words. The link does not include the personalized card.';fallback.querySelector('summary').after(fallbackHelp);
+ // The preview and the shared File come from the same locally rendered PDF
+ // pages. Build them before the second tap so native file sharing can be
+ // invoked synchronously within that tap's user activation (not after print,
+ // download, a new tab, a fetch or asynchronous document generation).
+ let preparedCard=null,sharePending=false;
+ const filename='bc1q21-beneficiary-gift-card.pdf',preview=document.createElement('div');
+ preview.id='creator-gift-card-preview';preview.hidden=true;preview.setAttribute('role','region');preview.setAttribute('aria-labelledby','creator-gift-card-preview-title');
+ const previewTitle=document.createElement('h3');previewTitle.id='creator-gift-card-preview-title';previewTitle.textContent='Your gift card preview';previewTitle.tabIndex=-1;
+ const previewHelp=document.createElement('p');previewHelp.textContent='Review the card below. Use the button to save or share the actual PDF file.';
+ const previewStatus=document.createElement('p');previewStatus.id='creator-gift-card-share-status';previewStatus.setAttribute('role','status');
+ const images=document.createElement('div');images.id='creator-gift-card-preview-pages';
+ const showFallback=()=>{fallback.hidden=false;};
+ const closePreview=(message,focus=false)=>{preparedCard=null;preview.hidden=true;images.replaceChildren();print.hidden=false;previewStatus.textContent='';if(message)printStatus.textContent=message;if(focus&&!print.disabled)print.focus();};
+ const close=taskButton('creator-gift-card-preview-close','Back to gift summary',()=>closePreview(null,true),{secondary:true});close.classList.remove('customer-back');
+ const canShareFile=file=>{try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch{return false;}};
+ const getCurrentCard=()=>{
+  requireCompletion();if(!creatorCompletionPresentation(w.submission.observation)||!preparedCard||preparedCard.status!==$('gift-print-status').textContent)throw Error('Gift card status changed');
+  return preparedCard;
+ };
+ const requestDownload=()=>{
+  let card;try{card=getCurrentCard();}catch{closePreview('Gift card details changed. Open the gift card again to review the current details.',true);return;}
   try{
-   const pdf=giftCardPDF(paper,recoveryURL);current();
-   const objectURL=URL.createObjectURL(pdf),a=document.createElement('a');a.href=objectURL;a.download='bc1q21-beneficiary-gift-card.pdf';
+   const objectURL=URL.createObjectURL(card.file),a=document.createElement('a');a.href=objectURL;a.download=filename;
    document.body.append(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(objectURL),120000);}
-   printStatus.textContent='Download requested. Open the saved PDF to check your gift card before selecting Done.';fallback.hidden=false;
+   previewStatus.textContent=printStatus.textContent='Download requested. Check the saved PDF before selecting Done.';showFallback();
+  }catch{previewStatus.textContent=printStatus.textContent='The PDF could not be downloaded. Try again or retain the beneficiary access link below.';showFallback();fallback.open=true;}
+ };
+ const downloadInstead=taskButton('creator-gift-card-download-instead','Download PDF instead',requestDownload,{secondary:true});downloadInstead.hidden=true;
+ const share=taskButton('creator-gift-card-share','Save or Share PDF',()=>{
+  if(sharePending)return;
+  let card;try{card=getCurrentCard();}catch{closePreview('Gift card details changed. Open the gift card again to review the current details.',true);return;}
+  if(!card.nativeShare){requestDownload();return;}
+  sharePending=true;share.disabled=true;previewStatus.textContent='Opening your device’s sharing screen…';
+  const report=message=>{if(!departed&&preparedCard===card){previewStatus.textContent=printStatus.textContent=message;showFallback();}};
+  const failed=error=>{if(error?.name==='AbortError'){report('Sharing was cancelled. You can try again.');return;}report('Native PDF sharing could not open. Try again or use Download PDF instead.');if(!departed&&preparedCard===card)downloadInstead.hidden=false;};
+  const release=()=>{sharePending=false;if(!departed&&preparedCard)share.disabled=false;};
+  try{
+   // Share the actual File, not a URL or website title. This is the native
+   // path physically qualified on iPhone/Brave using a synthetic gift card.
+   navigator.share({files:[card.file]}).then(()=>report('The browser reports sharing completed. Check the PDF in your chosen app or Files before selecting Done.'),failed).finally(release);
+  }catch(error){failed(error);release();}
+ });
+ const previewActions=document.createElement('div');previewActions.style.display='flex';previewActions.style.flexDirection='column';previewActions.style.gap='8px';for(const b of [share,downloadInstead,close]){b.style.width='100%';previewActions.append(b);}
+ // Keep file sharing above the full-page image(s), including on a phone.
+ preview.append(previewTitle,previewHelp,previewActions,previewStatus,images);
+ refreshGiftCardPreview=(safe,status)=>{if(preparedCard&&(!safe||preparedCard.status!==status))closePreview('Gift status changed. Open your gift card again to review the latest information.');};
+ window.addEventListener('pagehide',()=>closePreview(null));
+ print.onclick=()=>{
+  try{requireCompletion();if(!creatorCompletionPresentation(w.submission.observation))throw Error('Gift funding verification needs attention');}catch{printStatus.textContent='Gift card unavailable until the verified gift summary is current.';return;}
+  try{
+   const card=giftCardPDF(paper,recoveryURL);current();
+   const file=new File([card.pdf],filename,{type:'application/pdf'});
+   preparedCard={file,status:$('gift-print-status').textContent,nativeShare:canShareFile(file)};
+   share.textContent=preparedCard.nativeShare?'Save or Share PDF':'Download PDF';share.disabled=sharePending;downloadInstead.hidden=true;
+   images.replaceChildren(...card.previews.map((data,i)=>{const image=document.createElement('img');image.src=data;image.alt='Gift card preview, page '+(i+1)+' of '+card.previews.length;image.style.display='block';image.style.width='100%';image.style.height='auto';image.style.border='1px solid #c9d5da';image.style.margin='12px 0';return image;}));
+   previewStatus.textContent=preparedCard.nativeShare?'Use Save or Share PDF to send the actual file to your preferred app.':'Use Download PDF to save the actual file to your device.';
+   preview.hidden=false;print.hidden=true;previewTitle.focus();
   }catch{
-   try{current();}catch{printStatus.textContent='Gift card download unavailable until the verified gift summary is current.';return;}
-   printStatus.textContent='The PDF could not be prepared. Try again, or retain the beneficiary access link below.';fallback.hidden=false;fallback.open=true;
+   closePreview(null);try{current();}catch{printStatus.textContent='Gift card unavailable until the verified gift summary is current.';return;}
+   printStatus.textContent='The PDF could not be prepared. Try again, or retain the beneficiary access link below.';showFallback();fallback.open=true;
   }
  };
- const shareHeading=document.createElement('h3');shareHeading.textContent='Your gift card';const shareHelp=document.createElement('p');shareHelp.textContent='Download the PDF to save, print or share from your device. Keep the recovery words offline.';const shareActions=document.createElement('div');shareActions.className='creator-handoff-actions';beneficiary.classList.add('customer-nav-control','secondary');print.classList.add('task-primary');shareActions.append(print);
- handoff.append(shareHeading,shareHelp,shareActions,printStatus,fallback,$('recipient-handoff-preview'));
+ const shareHeading=document.createElement('h3');shareHeading.textContent='Your gift card';const shareHelp=document.createElement('p');shareHelp.textContent='Open your gift card to review it, then save or share the PDF from your device. Keep the recovery words offline.';const shareActions=document.createElement('div');shareActions.className='creator-handoff-actions';beneficiary.classList.add('customer-nav-control','secondary');print.classList.add('task-primary');shareActions.append(print);
+ handoff.append(shareHeading,shareHelp,shareActions,printStatus,preview,fallback,$('recipient-handoff-preview'));
  // Existing QR encoder; gift-only public script locator, never account exports or secrets.
- const qrCanvas=document.createElement('canvas');void Promise.resolve().then(()=>E.drawAddress(qrCanvas,recoveryURL)).then(async()=>{if(departed)return;qr.src=qrCanvas.toDataURL('image/png');await qr.decode();if(departed)return;print.disabled=!creatorCompletionPresentation(w.submission.observation);printStatus.textContent='Gift card ready to download. Write recovery words by hand only; never enter them here.';}).catch(()=>{printStatus.textContent='Gift card QR could not be prepared. Keep your beneficiary access link and offline recovery words.';fallback.hidden=false;fallback.open=true;});
+ const qrCanvas=document.createElement('canvas');void Promise.resolve().then(()=>E.drawAddress(qrCanvas,recoveryURL)).then(async()=>{if(departed)return;qr.src=qrCanvas.toDataURL('image/png');await qr.decode();if(departed)return;print.disabled=!creatorCompletionPresentation(w.submission.observation);printStatus.textContent='Gift card ready to open. Write recovery words by hand only; never enter them here.';}).catch(()=>{printStatus.textContent='Gift card QR could not be prepared. Keep your beneficiary access link and offline recovery words.';fallback.hidden=false;fallback.open=true;});
  const saveGiftLink=taskButton('creator-export-gift-link','Save public beneficiary gift link',()=>{current();download('beneficiary-gift-link.json',{format:'professional-public-gift-link-v1',network:ACTIVE_NETWORK,genesis:ACTIVE_GENESIS,url:recoveryURL,...(giftValuation?{valuation:giftValuation}:{})});},{secondary:true});
  const materials=optionalControls('Optional records',[saveGiftLink,$('creator-export-transaction'),$('creator-export-recovery')]);materials.classList.add('print-summary-details');const compatibility=document.createElement('p');compatibility.textContent='Recovery JSON uses historical internal format names, including regtest and unfunded-preview labels, for compatibility. These identify public wallet and plan structures, not the Bitcoin network or current funding status. The network/genesis fields and fresh chain verification are authoritative.';materials.append(compatibility);technical.append(materials);handoff.append(technical);
  // Completion acknowledges private backup/handoff responsibilities, never delivery.
@@ -204,7 +254,7 @@ try{
  const description=document.createElement('p');description.id='creator-completion-description';description.textContent='By choosing Confirm and finish, you acknowledge all of the following:';completionDialog.append(description);
  const responsibilities=document.createElement('ul');for(const text of [
   'I have securely recorded the dedicated gift wallet’s 12 recovery words.',
-  'I have downloaded and safely saved the gift card, and checked that the PDF opens correctly (or retained the beneficiary access link if the download failed).',
+  'I have safely saved or shared the gift card, and checked that the PDF opens correctly (or retained the beneficiary access link if saving failed).',
   'I understand that the beneficiary must receive the recovery words privately.',
   'I understand that anyone retaining the recovery words retains control of the gift, subject to its Bitcoin time locks.'
  ]){const li=document.createElement('li');li.textContent=text;responsibilities.append(li);}completionDialog.append(responsibilities);
@@ -214,7 +264,7 @@ try{
  const finish=taskButton('creator-completion-confirm','Confirm and finish',()=>{try{
   if(!completionDialog.open||departed)return;requireCompletion();
   // Stop callbacks before clearing authority; leave exact exported/chain data untouched.
-  departed=true;monitor?.stop('Creator session finished');completionDialog.close();
+  departed=true;monitor?.stop('Creator session finished');closePreview(null);completionDialog.close();
   creatorSession.planReviewNavigation.clear();creatorSession.values.clear();delete creatorSession.giftValuation;delete creatorSession.savedCreatorFiles;delete creatorSession.retainedGiftContext;creatorSession.workflow={};creatorSession.revision++;
   const message=document.createElement('p');message.textContent='Creator session finished. Private beneficiary delivery has not been independently verified.';
   const home=document.createElement('a');home.href='https://bc1q21.com/';home.target='_top';home.textContent='Return to bc1q21.com';document.body.replaceChildren(message,home);
@@ -261,7 +311,7 @@ function giftCardPDF(paper, accessURL, createCanvas=()=>document.createElement('
   if(!data.startsWith('data:image/jpeg;base64,'))throw Error('PDF image encoding unavailable');
   const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),c=>c.charCodeAt(0));
   if(bytes.length<100||bytes[0]!==255||bytes[1]!==216)throw Error('PDF page image is invalid');
-  pages.push({bytes,width:canvas.width,height:canvas.height,links});
+  pages.push({bytes,width:canvas.width,height:canvas.height,links,preview:data});
   canvas.width=1;canvas.height=1;
  }
  function font(size,bold=false){ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillStyle=ink;}
@@ -373,5 +423,5 @@ function giftCardPDF(paper, accessURL, createCanvas=()=>document.createElement('
  }
  const start=length;put('xref\n0 '+next+'\n0000000000 65535 f \n');for(let i=1;i<next;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
  put('trailer\n<< /Size '+next+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
- return new Blob(chunks,{type:'application/pdf'});
+ return {pdf:new Blob(chunks,{type:'application/pdf'}),previews:pages.map(page=>page.preview)};
 }

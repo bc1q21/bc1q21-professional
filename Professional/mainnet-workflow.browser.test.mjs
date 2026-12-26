@@ -92,25 +92,50 @@ test('reloading only the signed summary iframe preserves exact verified gift and
 test('Mainnet gift card exposes only public URL and fresh beneficiary session needs no creator state',{timeout:60000},async()=>{const s=await session();let t;try{const f=await signedForBroadcast(s);await f.locator('#gift-beneficiary-qr[src^="data:image/png"]').waitFor({state:'attached'});const info=await f.locator('#summary').evaluate(()=>({expires:creatorSession.workflow.signing.expiresAt,now:Date.now(),used:creatorSession.workflow.signing.used}));assert(info.used);assert(info.expires>info.now+880000&&info.expires<=info.now+900000);const card=f.locator('#customer-gift-print');assert.match(await card.textContent(),/Mainnet/);assert(!/regtest|simulated/i.test(await card.textContent()));assert.equal(await card.locator('.gift-card-words li').count(),12);assert.match(await card.locator('.gift-card-warning').textContent(),/Anyone with the 12 words can spend released Bitcoin/);assert.equal(await card.locator('input,textarea,[contenteditable]').count(),0);const src=await card.locator('#gift-beneficiary-qr').getAttribute('src'),{PNG}=await import('pngjs'),jsQR=(await import('jsqr')).default,png=PNG.sync.read(Buffer.from(src.split(',')[1],'base64')),decoded=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert(decoded.data.startsWith('https://professional.bc1q21.com/recipient-gift-specific-prototype.html#gift='));assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);t=await session();const publicGift=await f.locator('#summary').evaluate(()=>creatorSession.workflow.verified);t.s.raws.set(publicGift.receipt.txid,publicGift.rawTransactionHex);await t.page.goto(origin+new URL(decoded.data).pathname+new URL(decoded.data).hash);await t.page.locator('#beneficiary-releases .gift-overview').waitFor();assert.match(await t.page.locator('[data-task=releases]').innerText(),/including the giver if they kept a copy/);assert.equal(await t.page.evaluate(()=>typeof bc1q21CreatorSession),'undefined');assert.match(await t.page.locator('#beneficiary-account-status').textContent(),/No wallet connected/);assert(await t.page.locator('#beneficiary-submit').isDisabled());assert.equal(t.s.requests.filter(r=>r.method==='POST').length,0);}finally{await t?.close();await s.close();}});
 
 for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet gift card PDF download and verified QR at '+width,{timeout:120000},async()=>{
- const s=await session({count});try{
+ const s=await session({count});let tempDir;try{
   await s.page.setViewportSize({width,height:900});
   const f=await signedForBroadcast(s,{branding}),exact=await f.locator('#summary').evaluate(()=>creatorSession.workflow.verified);
-  const primary=f.locator('#print-summary'),fallback=f.locator('#creator-gift-download-fallback'),done=f.locator('#creator-done');
+  const primary=f.locator('#print-summary'),preview=f.locator('#creator-gift-card-preview'),share=f.locator('#creator-gift-card-share'),shareStatus=f.locator('#creator-gift-card-share-status'),fallback=f.locator('#creator-gift-download-fallback'),done=f.locator('#creator-done');
   assert(await primary.isDisabled());assert(await fallback.isHidden());assert(await done.isHidden());
   s.s.raws.set(exact.receipt.txid,exact.rawTransactionHex);await f.locator('#creator-inspect-status').click();
   await primary.waitFor();await f.locator('#print-summary:not([disabled])').waitFor();
   const card=f.locator('#customer-gift-print'),link=await card.locator('#gift-beneficiary-qr').getAttribute('data-public-url');
-  assert.equal(await primary.textContent(),'Download Your Gift Card (PDF)');assert(await done.isVisible());assert(await fallback.isHidden());
+  assert.equal(await primary.textContent(),'Open Your Gift Card (PDF)');assert(await done.isVisible());assert(await fallback.isHidden());
   assert(await f.locator('#creator-copy-beneficiary-link').isHidden());assert(await f.locator('#creator-beneficiary-link').isHidden());
   assert.equal(await card.locator('tbody tr').count(),count);assert.equal(await card.locator('.gift-card-words li').count(),12);
   if(branding){assert.match(await card.locator('.print-practice-identity').textContent(),/Synthetic Équipe/);assert((await card.locator('.brand-logo').getAttribute('src')).startsWith('data:image/png'));}
   const before=await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision}));
   await f.locator('#gift-card-preparation-status').filter({hasText:'Gift card ready'}).waitFor();
   await card.locator('header img').evaluate(async e=>{await e.decode();});
-  await primary.evaluate(()=>{window.print=()=>{throw Error('Native print must never be called');};});
-  const [download]=await Promise.all([s.page.waitForEvent('download'),primary.click()]);
-  assert.equal(download.suggestedFilename(),'bc1q21-beneficiary-gift-card.pdf');assert.equal(await download.failure(),null);
-  const file=await download.path(),bytes=await readFile(file),pdf=bytes.toString('latin1');assert(bytes.length>10000);assert(pdf.startsWith('%PDF-1.4'));assert(pdf.endsWith('%%EOF\n'));
+  await primary.evaluate((native)=>{
+   window.print=()=>{throw Error('Native print must never be called');};
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>native&&Object.keys(data).join(',')==='files'&&data.files.length===1&&data.files[0] instanceof File&&data.files[0].type==='application/pdf'});
+   Object.defineProperty(navigator,'share',{configurable:true,value:data=>{window.__giftShare={data,active:navigator.userActivation.isActive};if(window.__shareReject)return Promise.reject(new DOMException('Synthetic sharing result',window.__shareReject));return Promise.resolve();}});
+  },width===375);
+  await primary.click();assert(await preview.isVisible());assert(await primary.isHidden());
+  const previews=preview.locator('#creator-gift-card-preview-pages>img');assert(await previews.count()>0);assert(await previews.first().evaluate(e=>e.src.startsWith('data:image/jpeg;base64,')));
+  assert(await share.evaluate(e=>e.getBoundingClientRect().top<document.querySelector('#creator-gift-card-preview-pages>img').getBoundingClientRect().top),'Share controls must be above the gift card on phones');
+  let file;
+  if(width===375){
+   assert.equal(await share.textContent(),'Save or Share PDF');
+   await share.click();await shareStatus.filter({hasText:'browser reports sharing completed'}).waitFor();
+   const actual=await share.evaluate(async()=>{
+    const {data,active}=window.__giftShare,f=data.files[0];
+    const encoded=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});
+    return {keys:Object.keys(data),active,name:f.name,type:f.type,encoded};
+   });
+   assert.deepEqual(actual.keys,['files']);assert(actual.active);assert.equal(actual.name,'bc1q21-beneficiary-gift-card.pdf');assert.equal(actual.type,'application/pdf');
+   const {mkdtemp,writeFile}=await import('node:fs/promises'),{tmpdir}=await import('node:os');tempDir=await mkdtemp(resolve(tmpdir(),'bc1q21-shared-pdf-'));file=resolve(tempDir,actual.name);await writeFile(file,Buffer.from(actual.encoded.split(',')[1],'base64'));
+   // Cancellation must never be reported as success or trigger downloading.
+   await share.evaluate(()=>{window.__shareReject='AbortError';});await share.click();await shareStatus.filter({hasText:'Sharing was cancelled'}).waitFor();assert(await preview.isVisible());assert(await f.locator('#creator-gift-card-download-instead').isHidden());
+   await share.evaluate(()=>{window.__shareReject='NotAllowedError';});await share.click();await shareStatus.filter({hasText:'Native PDF sharing could not open'}).waitFor();assert(await f.locator('#creator-gift-card-download-instead').isVisible());assert(await preview.isVisible());
+  }else{
+   assert.equal(await share.textContent(),'Download PDF');
+   const [download]=await Promise.all([s.page.waitForEvent('download'),share.click()]);
+   assert.equal(download.suggestedFilename(),'bc1q21-beneficiary-gift-card.pdf');assert.equal(await download.failure(),null);file=await download.path();
+   assert.match(await shareStatus.textContent(),/Download requested/);
+  }
+  const bytes=await readFile(file),pdf=bytes.toString('latin1');assert(bytes.length>10000);assert(pdf.startsWith('%PDF-1.4'));assert(pdf.endsWith('%%EOF\n'));
   const {execFileSync}=await import('node:child_process'),{PNG}=await import('pngjs'),jsQR=(await import('jsqr')).default;
   const info=execFileSync('pdfinfo',[file],{encoding:'utf8'});assert.match(info,/Page size:\s+595\.28 x 841\.89 pts/);assert.match(info,/Pages:\s+[1-9]/);
   const urls=execFileSync('pdfinfo',['-url',file],{encoding:'utf8'});assert(urls.includes(link),'PDF reader must recognize an exact clickable access URL');
@@ -119,15 +144,17 @@ for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet 
   const [x0,y0,x1,y1]=annotation.coords,scale=3,x=Math.floor(x0*scale)-9,y=Math.floor((841.89-y1)*scale)-9,w=Math.ceil((x1-x0)*scale)+18,h=Math.ceil((y1-y0)*scale)+18;
   const rendered=execFileSync('pdftoppm',['-f',String(page),'-l',String(page),'-r','216','-x',String(x),'-y',String(y),'-W',String(w),'-H',String(h),'-png','-singlefile',file],{maxBuffer:8*1024*1024});
   const png=PNG.sync.read(rendered),decoded=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert.equal(decoded?.data,link,'QR in the rendered PDF must decode to the exact beneficiary link');
-  assert(await fallback.isVisible());assert(await f.locator('#creator-copy-beneficiary-link').isHidden());assert.match(await f.locator('#gift-card-preparation-status').textContent(),/Download requested/);
-  // Simulate a local encoder failure; the gift must remain intact and the backup
-  // link should be visible, without pretending a PDF was downloaded.
+  assert(await fallback.isVisible());assert(await f.locator('#creator-copy-beneficiary-link').isHidden());
+  assert.equal(await previews.count(),Number(info.match(/Pages:\s+(\d+)/)[1]));
+  await f.locator('#creator-gift-card-preview-close').click();assert(await preview.isHidden());assert(await primary.isVisible());
+  // Simulate a local encoder failure; the gift remains intact and the backup
+  // link is visible, without pretending a PDF was downloaded.
   await primary.evaluate(()=>{const original=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(type,...args){if(type==='image/jpeg')throw Error('Synthetic encoder failure');return original.call(this,type,...args);};});
   await primary.click();assert.match(await f.locator('#gift-card-preparation-status').textContent(),/could not be prepared/);assert(await f.locator('#creator-copy-beneficiary-link').isVisible());assert.equal(await f.locator('#creator-beneficiary-link').getAttribute('href'),link);
   await done.click();assert.match(await f.locator('#creator-completion-dialog').textContent(),/checked that the PDF opens correctly/);await f.locator('#creator-completion-cancel').click();
   assert.equal(await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision})),before);
   assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);assert.equal(await s.page.evaluate(()=>localStorage.length+sessionStorage.length),0);
- }finally{await s.close();}
+ }finally{if(tempDir)await (await import('node:fs/promises')).rm(tempDir,{recursive:true,force:true});await s.close();}
 });
 
 test('Mainnet confirmed creator completion needs explicit final consent, preserves cancellation and exits without POST',{timeout:60000},async()=>{const s=await session();let leaving;try{const f=await signedForBroadcast(s),exact=await f.locator('#summary').evaluate(()=>({txid:creatorSession.workflow.verified.receipt.txid,raw:creatorSession.workflow.verified.rawTransactionHex}));assert(await f.locator('#creator-done').isHidden());s.s.raws.set(exact.txid,exact.raw);await f.locator('#creator-inspect-status').click();await f.locator('#creator-done').waitFor();const before=await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision}));await f.locator('#creator-done').click();await customerScreen(f);await f.locator('#creator-completion-cancel').click();assert.equal(await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision})),before);await s.page.exposeFunction('__captureCompletion',value=>{leaving=value;});await s.page.evaluate(()=>window.addEventListener('beforeunload',()=>void window.__captureCompletion({values:bc1q21CreatorSession.values.size,workflow:bc1q21CreatorSession.workflow}),{once:true}));await s.page.route('https://bc1q21.com/',async route=>{await route.fulfill({contentType:'text/html',body:'<h1>Corporate homepage</h1>'});});await f.locator('#creator-done').click();await f.locator('#creator-completion-confirm').click();await s.page.waitForURL('https://bc1q21.com/');assert.deepEqual(leaving,{values:0,workflow:{}});assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);assert.equal(s.s.raws.get(exact.txid),exact.raw);}finally{await s.close();}});
@@ -492,11 +519,11 @@ for(const established of ['pending','confirmed'])for(const fault of ['tip-hash',
  }finally{await s.close();}
 });
 for(const fault of ['local-context','verified-byte-substitution','best-chain-conflict'])test('Dec13 explicit contradiction remains protective '+fault,{timeout:60000},async()=>{const s=await session();try{
- const f=await signedForBroadcast(s),exact=await f.locator('#summary').evaluate(()=>creatorSession.workflow.verified);s.s.raws.set(exact.receipt.txid,exact.rawTransactionHex);if(fault!=='local-context')await s.page.route(service+'/tx/'+exact.receipt.txid+'/status',r=>r.fulfill({body:JSON.stringify({confirmed:false})}));await f.locator('#creator-inspect-status').click();await f.locator('#print-summary:not([disabled])').waitFor();await s.page.waitForLoadState('networkidle');
+ const f=await signedForBroadcast(s),exact=await f.locator('#summary').evaluate(()=>creatorSession.workflow.verified);s.s.raws.set(exact.receipt.txid,exact.rawTransactionHex);if(fault!=='local-context')await s.page.route(service+'/tx/'+exact.receipt.txid+'/status',r=>r.fulfill({body:JSON.stringify({confirmed:false})}));await f.locator('#creator-inspect-status').click();await f.locator('#print-summary:not([disabled])').waitFor();await f.locator('#gift-card-preparation-status').filter({hasText:'Gift card ready'}).waitFor();await f.locator('#customer-gift-print header img').evaluate(async e=>{await e.decode();});await f.locator('#print-summary').click();assert(await f.locator('#creator-gift-card-preview').isVisible());await s.page.waitForLoadState('networkidle');
  if(fault==='local-context')await f.locator('#summary').evaluate(()=>creatorSession.workflow.funding.url='https://mempool.space/api');
  if(fault==='verified-byte-substitution')await s.page.route(service+'/tx/'+exact.receipt.txid+'/hex',r=>r.fulfill({body:[...s.s.raws.values()].find(v=>v!==exact.rawTransactionHex)}));
  if(fault==='best-chain-conflict'){await s.page.route(service+'/tx/'+exact.receipt.txid+'/status',r=>r.fulfill({body:JSON.stringify({confirmed:true,block_hash:'cd'.repeat(32),block_height:90})}));await s.page.route(service+'/block/'+'cd'.repeat(32)+'/status',r=>r.fulfill({body:JSON.stringify({in_best_chain:false,height:90})}));}
- await f.locator('#creator-check-again').evaluate(e=>e.click());await f.locator('[data-task=handoff]>h2').filter({hasText:'Your gift needs attention'}).waitFor();assert(await f.locator('#print-summary').isDisabled());assert.match(await f.locator('#summary').textContent(),/needs attention/);const o=await f.locator('#summary').evaluate(()=>creatorSession.workflow.submission.observation);assert.equal(o.currentAvailable,false);assert.equal(o.inputsUnspent,false);assert.equal(o.issue.material,true);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
+ await f.locator('#creator-check-again').evaluate(e=>e.click());await f.locator('[data-task=handoff]>h2').filter({hasText:'Your gift needs attention'}).waitFor();assert(await f.locator('#print-summary').isDisabled());assert(await f.locator('#creator-gift-card-preview').isHidden());assert(await f.locator('#creator-gift-card-share').isHidden());assert.match(await f.locator('#summary').textContent(),/needs attention/);const o=await f.locator('#summary').evaluate(()=>creatorSession.workflow.submission.observation);assert.equal(o.currentAvailable,false);assert.equal(o.inputsUnspent,false);assert.equal(o.issue.material,true);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
 }finally{await s.close();}});
 
 // B6-07/08: actual QR receiver and browser MediaStreams; synthetic images only.
