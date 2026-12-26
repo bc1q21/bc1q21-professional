@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-customer-loading><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-Dc6yZIiNhhgwY3os6ZRv0QbHCBW0HAT+OFgxHuodToU=' 'sha256-QUK+yFByzFhslx2600nCd70UbL6uj8GVH4oz0Y4cRqo=' 'sha256-RVEOOND20rIUI8CniozT9B9RKVzv+yGCQyf3T0Qvveo='; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-4J8IyZOR0wixU441bBF4JyFQLnwZqK/O2+89sot+5uA=' 'sha256-QUK+yFByzFhslx2600nCd70UbL6uj8GVH4oz0Y4cRqo=' 'sha256-RVEOOND20rIUI8CniozT9B9RKVzv+yGCQyf3T0Qvveo='; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>bc1q21 Professional — Your Practice</title><style>
 :root{font:16px system-ui,Segoe UI,sans-serif;color:#172c43;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}main{max-width:950px;margin:20px auto;padding:20px}.brand{background:white;display:flex;align-items:center;padding:12px;gap:20px}.brand img{height:95px}.brand h1{color:#09518b;margin:0}.bar{background:#09518b;color:white;padding:14px;border-radius:7px}section{background:white;border:1px solid #d9e2ed;border-radius:10px;padding:25px;margin-top:20px}label{display:block;margin:18px 0 6px;font-weight:650}input,select,textarea{font:inherit;width:100%;max-width:650px;padding:11px;border:1px solid #aebdcc;border-radius:7px}button{font:inherit;color:white;background:#09518b;padding:12px 20px;border:0;border-radius:7px;cursor:pointer;margin-top:20px}.warn{background:#fff1da;padding:13px;border-left:4px solid #bc7b17}#logoPreview{max-height:100px;max-width:200px;display:block;margin:12px 0}#logoPreview[hidden]{display:none!important}#status{color:#a31515;font-weight:800;font-size:1.05rem;line-height:1.45}input[aria-invalid="true"]{border:3px solid #b91c1c;background:#fff4f4}#status:empty{display:none}
 
@@ -31,7 +31,7 @@ main{max-width:960px;margin:8px auto;padding:12px 20px}
 <label for="address">Business address (optional)</label><textarea id="address" rows="3" maxlength="300" autocomplete="off"></textarea>
 <label for="email">Business email (optional)</label><input id="email" type="email" maxlength="150" autocomplete="off">
 <label for="phone">Business telephone (optional)</label><input id="phone" maxlength="60" autocomplete="off">
-<label for="logo">Business logo (optional; local preview)</label><p style="margin:5px 0 8px;font-size:.86rem;color:#355c70">PNG, JPEG, or WebP. Maximum file size: 250 KB (250,000 bytes). No fixed pixel dimensions; the logo is scaled to fit the header.</p><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><img id="logoPreview" alt="Selected business logo" hidden>
+<label for="logo">Business logo (optional; local preview)</label><p style="margin:5px 0 8px;font-size:.86rem;color:#355c70">PNG, JPEG, or WebP up to 20 MB. Larger images are resized on your device to fit the 250 KB logo limit. Your logo is never uploaded.</p><input id="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="logoStatus"><img id="logoPreview" alt="Selected business logo" hidden><p id="logoStatus" role="status" aria-live="polite" style="margin:8px 0;font-size:.94rem"></p><button id="removeLogo" type="button" hidden style="margin:0 0 12px">Remove logo</button>
 <details id="creator-resume-entry"><summary>Resume an existing gift</summary><p>Keep the same dedicated wallet and original release schedule. Do not send another payment merely to resume. Never enter recovery words here.</p><p><a id="creator-resume-open" href="./funding-workspace.html">Resume this open gift</a></p><p><a id="creator-resume-saved" href="./retail-mirror/index.html#resume">Use saved gift files or review the original plan</a></p></details><p id="status" role="alert" aria-live="assertive"></p><div class="wizard-actions identity-navigation"><button class="btn-primary" id="continue" type="button" aria-label="Continue to gift planning">Continue</button></div></section></main>
 <script>
 'use strict';
@@ -40,7 +40,47 @@ document.getElementById('creator-resume-open').hidden=!creatorMemory.getItem('bc
 document.getElementById('creator-resume-saved').hidden=!!(creatorSession.workflow.prepared||creatorSession.workflow.verified);
 const fields=['business','contact','address','email','phone'];
 const $=id=>document.getElementById(id);
-let logoData='';
+let logoData='',logoState='empty',logoSelection=0;
+const LOGO_LIMIT=250000,INPUT_LIMIT=20000000,PIXEL_LIMIT=48000000;
+const logoTypes=['image/png','image/jpeg','image/webp'];
+const logoDataPattern=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const byteLength=data=>{const b64=data.slice(data.indexOf(',')+1);return b64.length/4*3-(b64.endsWith('==')?2:b64.endsWith('=')?1:0);};
+function validLogoData(data){return typeof data==='string'&&data.length<400000&&logoDataPattern.test(data)&&byteLength(data)<=LOGO_LIMIT;}
+function setLogoState(state,message=''){
+  logoState=state;
+  $('logoStatus').textContent=message;
+  $('logoStatus').style.color=state==='invalid'?'#a31515':'#355c70';
+  $('logoStatus').style.fontWeight=state==='invalid'?'700':'400';
+  if(state==='invalid')$('logo').setAttribute('aria-invalid','true');else $('logo').removeAttribute('aria-invalid');
+  $('removeLogo').hidden=state==='empty';
+  $('continue').disabled=state==='pending';
+}
+function clearLogo(){
+  logoData='';$('logoPreview').hidden=true;$('logoPreview').removeAttribute('src');
+}
+function readLogo(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.onabort=reject;reader.readAsDataURL(file);});}
+function decodeLogo(data){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=data;});}
+function encodeLogo(image,type){
+  // Keep transparency for PNG/WebP; JPEG photos may be quality-compressed.
+  const canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+  if(!context)throw Error('Image processing is unavailable.');
+  const outputType=type==='image/jpeg'?'image/jpeg':'image/png';
+  let edge=Math.min(1024,Math.max(image.naturalWidth,image.naturalHeight));
+  for(let attempt=0;attempt<12;attempt++){
+    const scale=edge/Math.max(image.naturalWidth,image.naturalHeight);
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    for(const quality of (outputType==='image/jpeg'?[.85,.68,.5]:[1])){
+      const data=canvas.toDataURL(outputType,quality);
+      if(validLogoData(data)){canvas.width=canvas.height=0;return data;}
+    }
+    if(edge<=32)break;
+    edge=Math.max(32,Math.floor(edge*.75));
+  }
+  canvas.width=canvas.height=0;
+  throw Error('Unable to resize the selected image.');
+}
 function details(){return Object.fromEntries([...fields.map(id=>[id,$(id).value.trim()]),['logoData',logoData]]);}
 function saveDraft(){try{creatorMemory.setItem(PROFILE_KEY,JSON.stringify(details()));}catch(e){showError('Unable to save your information in this browser session.');}}
 function showError(message,field){$('status').textContent=message;if(field){$(field).setAttribute('aria-invalid','true');$(field).focus();$(field).scrollIntoView({block:'center',behavior:'smooth'});}else{$('status').scrollIntoView({block:'center',behavior:'smooth'});}}
@@ -49,19 +89,41 @@ try{
   const saved=JSON.parse(creatorMemory.getItem(PROFILE_KEY)||'null');
   if(saved&&typeof saved==='object'){
     for(const id of fields)if(typeof saved[id]==='string')$(id).value=saved[id];
-    if(typeof saved.logoData==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(saved.logoData)){logoData=saved.logoData;$('logoPreview').src=logoData;$('logoPreview').hidden=false;}
+    if(validLogoData(saved.logoData)){logoData=saved.logoData;$('logoPreview').src=logoData;$('logoPreview').hidden=false;setLogoState('ready','Logo ready.');}
   }
 }catch(e){/* Malformed old draft: user can re-enter details. */}
 for(const id of fields){$(id).addEventListener('input',()=>{clearError();saveDraft();});$(id).addEventListener('change',()=>{clearError();saveDraft();});}
+$('removeLogo').addEventListener('click',()=>{
+  ++logoSelection;$('logo').value='';clearLogo();setLogoState('empty');saveDraft();
+});
 $('logo').addEventListener('change',async e=>{
-  const f=e.target.files?.[0],img=$('logoPreview');logoData='';img.hidden=true;
-  if(!f){saveDraft();return;}
-  if(f.size>250000||!['image/png','image/jpeg','image/webp'].includes(f.type)){showError('Please choose a PNG, JPEG or WebP logo smaller than 250 KB.','logo');saveDraft();return;}
-  try{logoData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f);});img.src=logoData;img.hidden=false;clearError();saveDraft();}
-  catch(e){showError('Unable to read the selected logo. Please choose another image.','logo');}
+  const selection=++logoSelection,f=e.target.files?.[0],img=$('logoPreview');
+  clearLogo();
+  if(!f){setLogoState('empty');saveDraft();return;}
+  setLogoState('pending','Preparing your logo…');saveDraft();
+  if(!logoTypes.includes(f.type)||!f.size||f.size>INPUT_LIMIT){
+    setLogoState('invalid','Please choose a PNG, JPEG or WebP image no larger than 20 MB, or remove the logo.');return;
+  }
+  try{
+    const original=await readLogo(f);
+    if(selection!==logoSelection)return;
+    if(typeof original!=='string'||!logoDataPattern.test(original))throw Error('Unsupported image.');
+    const image=await decodeLogo(original);
+    if(selection!==logoSelection)return;
+    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>PIXEL_LIMIT)throw Error('Unsupported image dimensions.');
+    const resized=f.size>LOGO_LIMIT;
+    const data=resized?encodeLogo(image,f.type):original;
+    if(!validLogoData(data))throw Error('Invalid logo data.');
+    logoData=data;img.src=logoData;img.hidden=false;
+    setLogoState('ready',resized?'Logo resized and ready.':'Logo ready.');saveDraft();
+  }catch(error){
+    if(selection!==logoSelection)return;
+    clearLogo();setLogoState('invalid','Unable to prepare this image. Choose another PNG, JPEG or WebP, or remove the logo.');saveDraft();
+  }
 });
 $('continue').onclick=()=>{
   clearError();
+  if(logoState==='pending'||logoState==='invalid'){$('logo').focus();return;}
   const d=details();
   if(!d.business&&(d.contact||d.address||d.email||d.phone||d.logoData)){showError('Please enter a business name to use professional branding, or clear all fields to use bc1q21 branding.','business');return;}
   if(d.email&&!$('email').checkValidity()){showError('Please enter a valid email address (for example, name@example.com).','email');return;}
