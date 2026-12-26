@@ -6,7 +6,7 @@ import {reviewedFeeContext} from './bitcoin-fees.mjs';
 import {ACTIVE_NETWORK,ACTIVE_GENESIS} from './network-profiles.mjs';
 import {transactionNetwork,submissionDescription} from './browser-transaction-network.mjs';
 import {inspectIndependentFunding} from './creator-independent-service.mjs';
-import {engine,plan,guard,brand,rows,customerNetwork,bitcoinAmount,download,taskViews,taskButton,optionalControls,creatorOutputReference,creatorSendConsentValid,creatorCompletionPresentation,giftCardPDF} from './creator-browser-common.mjs';
+import {engine,plan,guard,brand,rows,customerNetwork,bitcoinAmount,download,taskViews,taskButton,optionalControls,creatorOutputReference,creatorSendConsentValid,creatorCompletionPresentation} from './creator-browser-common.mjs';
 brand();const $=id=>document.getElementById(id),E=engine();
 const flow=taskViews(document.querySelector('main>.bar')||document.querySelector('main>header'));
 const sendView=flow.add('send','Send the verified gift transaction','Review this signed transaction before giving separate permission to send it. Signing alone does not authorize sending. A current exact authorization is required; this recovery path requires explicit send approval.',[$('verified-transaction')]);
@@ -237,3 +237,141 @@ try{
 }catch(e){$('summary').textContent='SIGNED status unavailable: '+e.message;flow.root.append(taskButton('creator-return-plan','Return to gift planning',()=>location.assign('./retail-mirror/index.html'),{secondary:true}));}
 
 queueMicrotask(()=>document.documentElement.removeAttribute('data-customer-loading'));
+
+// Render the existing reviewed, secret-free gift card into a real PDF entirely
+// in the current document. Do not depend on iframe printing, third-party
+// services, fonts, or PDF libraries. Raster pages preserve arbitrary Unicode
+// and uploaded logos; the public access link is a native PDF URI annotation.
+function giftCardPDF(paper, accessURL, createCanvas=()=>document.createElement('canvas')){
+ const url=new URL(accessURL);
+ if(url.origin!=='https://professional.bc1q21.com'||url.pathname!=='/recipient-gift-specific-prototype.html'||url.search||!new URLSearchParams(url.hash.slice(1)).has('gift'))throw Error('Invalid gift card access link');
+ const W=595.28,H=841.89,M=28,B=H-28,S=3,ink='#172c43',accent='#375b6e';
+ const pages=[];let canvas,ctx,y,links;
+ const text=(node)=>node.textContent.trim();
+ function newPage(){
+  if(canvas)seal();
+  canvas=createCanvas();canvas.width=Math.round(W*S);canvas.height=Math.round(H*S);
+  ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Gift card drawing unavailable');
+  ctx.scale(canvas.width/W,canvas.height/H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.textBaseline='top';y=M;links=[];
+ }
+ function seal(){
+  // A modest page count bounds memory even for the longest permitted gift.
+  if(pages.length>=12)throw Error('Gift card is too long to download');
+  const data=canvas.toDataURL('image/jpeg',0.96);
+  if(!data.startsWith('data:image/jpeg;base64,'))throw Error('PDF image encoding unavailable');
+  const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),c=>c.charCodeAt(0));
+  if(bytes.length<100||bytes[0]!==255||bytes[1]!==216)throw Error('PDF page image is invalid');
+  pages.push({bytes,width:canvas.width,height:canvas.height,links});
+  canvas.width=1;canvas.height=1;
+ }
+ function font(size,bold=false){ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillStyle=ink;}
+ function wrap(value,width,size,bold=false){
+  font(size,bold);const lines=[];
+  for(const paragraph of String(value).split(/\r?\n/)){
+   let line='';for(const word of paragraph.trim().split(/\s+/u)){
+    if(!word)continue;const candidate=line?line+' '+word:word;
+    if(ctx.measureText(candidate).width<=width){line=candidate;continue;}
+    if(line){lines.push(line);line='';}
+    for(const ch of word){if(line&&ctx.measureText(line+ch).width>width){lines.push(line);line='';}line+=ch;}
+   }
+   if(line||!paragraph.trim())lines.push(line);
+  }
+  return lines.length?lines:[''];
+ }
+ function room(h){if(h>B-M)throw Error('Gift card content exceeds page');if(y+h>B)newPage();}
+ function block(value,{size=10,bold=false,space=6,x=M,width=W-2*M,colour=ink}={}){
+  const lines=wrap(value,width,size,bold),step=size*1.24;
+  for(const line of lines){room(step);font(size,bold);ctx.fillStyle=colour;ctx.fillText(line,x,y);y+=step;}y+=space;
+ }
+ function heading(value,size=13){room(size*2.8);block(value,{size,bold:true,space:4});}
+ function line(x1,y1,x2,y2){ctx.strokeStyle='#aab9c2';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+ function logoHeader(node){
+  const image=node.querySelector('img'),identity=node.querySelector('.print-practice-identity');
+  if(!image?.complete||!image.naturalWidth||!image.naturalHeight)throw Error('Gift card logo is not ready; please try again');
+  const scale=Math.min(140/image.naturalWidth,64/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
+  const fields=identity?[...identity.children].map(text):[text(node)];
+  const x=M+155,width=W-M-x;
+  const top=y,pageNumber=pages.length;ctx.drawImage(image,M,y,iw,ih);
+  for(const [i,value] of fields.entries())block(value,{x,width,size:i===0?13:10,bold:i===0,space:2});
+  // If an unusually long identity paginated, keep its full text rather than
+  // squeezing or truncating it. All logo data stays local.
+  if(pages.length===pageNumber)y=Math.max(y,top+ih);
+  y+=6;room(6);line(M,y,W-M,y);y+=6;
+ }
+ function table(node){
+  const header=[...node.tHead.rows[0].cells].map(text),rows=[...node.tBodies].flatMap(t=>[...t.rows].map(r=>[...r.cells].map(text)));
+  const widths=[.13,.27,.28,.32].map(n=>n*(W-2*M));
+  const drawRow=(values,head=false)=>{
+   const lines=values.map((value,i)=>wrap(value,widths[i]-10,9,head)),h=Math.max(...lines.map(a=>a.length))*11.5+5;
+   if(y+h>B){newPage();if(!head)drawRow(header,true);}
+   if(head){ctx.fillStyle='#e6eef2';ctx.fillRect(M,y,W-2*M,h);}
+   let x=M;for(let i=0;i<lines.length;i++){font(9,head);for(const [j,t] of lines[i].entries())ctx.fillText(t,x+4,y+3+j*11.5);x+=widths[i];}
+   line(M,y+h,W-M,y+h);y+=h;
+  };
+  room(42);drawRow(header,true);for(const row of rows)drawRow(row);y+=6;
+ }
+ function access(node){
+  const qr=node.querySelector('img'),anchor=node.querySelector('a'),instructions=node.querySelector('p');
+  if(!qr?.complete||!qr.naturalWidth||!qr.naturalHeight||qr.dataset.publicUrl!==url.href||anchor?.href!==url.href)throw Error('Gift card QR is not ready or does not match the access link');
+  const size=qr.naturalWidth>500?196:148,gap=16,tw=W-2*M-size-gap,title=text(node.querySelector('h2')),label=text(anchor),body=text(instructions);
+  const labelLines=wrap(label,tw,11,true),bodyLines=wrap(body,tw,10),textHeight=labelLines.length*13.64+7+bodyLines.length*12.4;
+  room(Math.max(size,textHeight)+32);
+  heading(title);const top=y;
+  // Extra quiet zone around the original QR; no smoothing when scaling.
+  ctx.fillStyle='#fff';ctx.fillRect(W-M-size-4,top-4,size+8,size+8);
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,W-M-size,top,size,size);ctx.imageSmoothingEnabled=true;
+  const start=y;block(label,{size:11,bold:true,width:tw,space:7,colour:accent});
+  links.push({x:M,y:start,w:tw,h:labelLines.length*13.64,url:url.href});
+  // Also make the QR itself a clickable link in PDF readers.
+  links.push({x:W-M-size,y:top,w:size,h:size,url:url.href});
+  block(body,{width:tw,space:3});y=Math.max(y,top+size)+10;
+ }
+ function recoveryWords(node){
+  const title=text(node.previousElementSibling);room(111);heading(title);
+  const count=node.children.length;if(count!==12)throw Error('Gift card recovery placeholders are incomplete');
+  const width=(W-2*M-20)/2;for(let i=0;i<count;i++){
+   const x=M+(i>=6?width+20:0),top=y+(i%6)*14;font(10);ctx.fillText(String(i+1)+'.',x,top);line(x+20,top+11,x+width-4,top+11);
+  }y+=88;
+ }
+ newPage();
+ for(const node of paper.children){
+  const tag=node.tagName;
+  if(tag==='HEADER')logoHeader(node);
+  else if(tag==='TABLE')table(node);
+  else if(node.classList.contains('gift-card-schedules'))for(const t of node.querySelectorAll('table'))table(t);
+  else if(node.classList.contains('gift-card-access'))access(node);
+  else if(node.classList.contains('gift-card-words-title'))continue; // rendered with its blank lines as one block
+  else if(node.classList.contains('gift-card-words'))recoveryWords(node);
+  else if(node.classList.contains('gift-card-signatures')){
+   room(96);for(const child of node.children){if(child.tagName==='H2')heading(text(child));else block(text(child),{size:9,space:6});}
+  }else if(tag==='H1')heading(text(node),20);
+  else if(tag==='H2')heading(text(node));
+  else if(tag==='P')block(text(node),{size:node.classList.contains('gift-card-principal')?12:10,bold:node.classList.contains('gift-card-principal')||node.classList.contains('gift-card-total')||node.id==='gift-print-status',space:5});
+  else throw Error('Unexpected gift card content');
+ }
+ seal();
+ if(!pages.length||!pages.some(p=>p.links.length))throw Error('Gift card PDF missing its beneficiary access link');
+ // PDF 1.4 with byte-accurate cross references and JPEG image streams. URI
+ // annotation strings are escaped; no JavaScript, forms or embedded secrets.
+ const enc=new TextEncoder(),chunks=[],offsets=[0];let length=0;
+ const put=value=>{const bytes=typeof value==='string'?enc.encode(value):value;chunks.push(bytes);length+=bytes.length;};
+ const obj=(id,body)=>{offsets[id]=length;put(id+' 0 obj\n');put(body);put('\nendobj\n');};
+ const stream=(id,dict,bytes)=>{offsets[id]=length;put(id+' 0 obj\n<< '+dict+' /Length '+bytes.length+' >>\nstream\n');put(bytes);put('\nendstream\nendobj\n');};
+ const literal=value=>'('+value.replace(/[\\()]/g,'\\$&')+')';
+ const ids=[];let next=3;for(const page of pages){const image=next++,content=next++,pageID=next++,annots=page.links.map(()=>next++);ids.push({image,content,pageID,annots});}
+ put('%PDF-1.4\n');put(new Uint8Array([37,226,227,207,211,10]));
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+ids.map(i=>i.pageID+' 0 R').join(' ')+'] >>');
+ for(const [i,page]of pages.entries()){
+  const {image,content,pageID,annots}=ids[i];
+  stream(image,'/Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',page.bytes);
+  stream(content,'',enc.encode('q\n'+W+' 0 0 '+H+' 0 0 cm\n/Im0 Do\nQ\n'));
+  obj(pageID,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 '+image+' 0 R >> >> /Contents '+content+' 0 R /Annots ['+annots.map(n=>n+' 0 R').join(' ')+'] >>');
+  for(const [j,r]of page.links.entries()){
+   const rect=[r.x,H-r.y-r.h,r.x+r.w,H-r.y].map(n=>n.toFixed(2)).join(' ');
+   obj(annots[j],'<< /Type /Annot /Subtype /Link /Rect ['+rect+'] /Border [0 0 0] /Contents (Open your Bitcoin gift) /A << /S /URI /URI '+literal(r.url)+' >> >>');
+  }
+ }
+ const start=length;put('xref\n0 '+next+'\n0000000000 65535 f \n');for(let i=1;i<next;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+ put('trailer\n<< /Size '+next+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+ return new Blob(chunks,{type:'application/pdf'});
+}
