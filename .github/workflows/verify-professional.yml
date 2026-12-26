@@ -44,10 +44,10 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq nginx
+          sudo apt-get install -y -qq nginx poppler-utils
           python3 -B infrastructure/nginx/phase7-hosted-fixture.py
           npm --prefix Professional/browser-integration exec -- playwright install --with-deps chromium
           export BC1Q21_PHASE7_HOSTED_HEADERS=1
           export BC1Q21_TEST_CHROMIUM="$(cd Professional/browser-integration && node --input-type=module -e 'import {chromium} from "playwright"; console.log(chromium.executablePath())')"
-          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='synthetic Mainnet funding payment copy|synthetic Mainnet customer flow requires fresh fees|synthetic Mainnet fee failure arriving|synthetic Mainnet rate limit withholds|synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|synthetic Mainnet Jade claim limit|live walkthrough and retired recipient route|hosted header preserves the professional identity form|Professional branding covers' Professional/mainnet-workflow.browser.test.mjs
+          node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test --test-name-pattern='Mainnet gift card PDF download and verified QR|Mainnet gift card exposes only public URL|Mainnet confirmed creator completion|Dec13 actual Mainnet-profile creator|Dec13 explicit contradiction remains protective|synthetic Mainnet funding payment copy|synthetic Mainnet customer flow requires fresh fees|synthetic Mainnet fee failure arriving|synthetic Mainnet rate limit withholds|synthetic Mainnet creator completes combined|synthetic Mainnet beneficiary discovers|synthetic Mainnet Jade claim limit|live walkthrough and retired recipient route|hosted header preserves the professional identity form|Professional branding covers' Professional/mainnet-workflow.browser.test.mjs
           node --experimental-loader=./Professional/recovery-proof/dependency-loader.mjs --test Professional/identity-logo.browser.test.mjs
