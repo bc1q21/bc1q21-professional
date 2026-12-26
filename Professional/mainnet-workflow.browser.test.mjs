@@ -107,7 +107,7 @@ for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet 
   const before=await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision}));
   await f.locator('#gift-card-preparation-status').filter({hasText:'Gift card ready'}).waitFor();
   await card.locator('header img').evaluate(async e=>{await e.decode();});
-  await primary.evaluate((native)=>{
+  await primary.evaluate((_element,native)=>{
    window.print=()=>{throw Error('Native print must never be called');};
    Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>native&&Object.keys(data).join(',')==='files'&&data.files.length===1&&data.files[0] instanceof File&&data.files[0].type==='application/pdf'});
    Object.defineProperty(navigator,'share',{configurable:true,value:data=>{window.__giftShare={data,active:navigator.userActivation.isActive};if(window.__shareReject)return Promise.reject(new DOMException('Synthetic sharing result',window.__shareReject));return Promise.resolve();}});
