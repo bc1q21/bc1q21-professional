@@ -185,12 +185,18 @@ try{
  const filename='bc1q21-beneficiary-gift-card.pdf',preview=document.createElement('div');
  preview.id='creator-gift-card-preview';preview.hidden=true;preview.setAttribute('role','region');preview.setAttribute('aria-labelledby','creator-gift-card-preview-title');
  const previewTitle=document.createElement('h3');previewTitle.id='creator-gift-card-preview-title';previewTitle.textContent='Your gift card preview';previewTitle.tabIndex=-1;
- const previewHelp=document.createElement('p');previewHelp.textContent='Review the card below. Download the PDF and verify that it opens. To email it, attach the saved PDF in your email app, or use native file sharing if supported.';
+ const previewHelp=document.createElement('p');previewHelp.textContent='Review the card below. Download the PDF and verify that it opens. To email it, attach the saved PDF in your email app.';
  const previewStatus=document.createElement('p');previewStatus.id='creator-gift-card-share-status';previewStatus.setAttribute('role','status');
  const images=document.createElement('div');images.id='creator-gift-card-preview-pages';
  const closePreview=(message,focus=false)=>{preparedCard=null;preview.hidden=true;images.replaceChildren();print.hidden=false;previewStatus.textContent='';if(message)printStatus.textContent=message;if(focus&&!print.disabled)print.focus();};
  const close=taskButton('creator-gift-card-preview-close','Back to gift summary',()=>closePreview(null,true),{secondary:true});close.classList.remove('customer-back');
- const canShareFile=file=>{try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});}catch{return false;}};
+ // Windows native sharing is unreliable for PDF mail attachments. Keep the
+ // local download path on Windows; retain capability-based sharing elsewhere.
+ // Platform hints are used locally only and do not affect gift or signing state.
+ const canShareFile=file=>{try{
+  if(/^win/i.test(navigator.userAgentData?.platform||'')||/^win/i.test(navigator.platform||'')||/\bWindows\b/i.test(navigator.userAgent||''))return false;
+  return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]});
+ }catch{return false;}};
  const getCurrentCard=()=>{
   requireCompletion();if(!creatorCompletionPresentation(w.submission.observation)||!preparedCard||preparedCard.status!==$('gift-print-status').textContent)throw Error('Gift card status changed');
   return preparedCard;
