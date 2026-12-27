@@ -18,6 +18,13 @@ table th:last-child,table td:last-child{text-align:right}
 #transaction-review-details,#beneficiary-review,#beneficiary-status{overflow-wrap:anywhere}
 @media(max-width:375px){#qr-panel{padding:20px 8px}#beneficiary-qr:not([hidden]){padding:20px}}
 
+/* Keep full destination addresses and amounts visible while using Jade Plus. */
+:is(#creator-signing-reference,#creator-capture-reference) .creator-output-reference table{display:table;min-width:0;width:100%;table-layout:fixed}
+:is(#creator-signing-reference,#creator-capture-reference) :is(th,td){overflow-wrap:anywhere;vertical-align:top;text-align:left;padding:6px 4px}
+:is(#creator-signing-reference,#creator-capture-reference) th:nth-child(1){width:9%}
+:is(#creator-signing-reference,#creator-capture-reference) th:nth-child(2){width:25%}
+:is(#creator-signing-reference,#creator-capture-reference) th:nth-child(3){width:26%}
+:is(#creator-signing-reference,#creator-capture-reference) th:nth-child(4){width:40%}
 /* Hidden presentation states must not be overridden by button/image display rules. */
 [hidden]{display:none!important}
 </style><link rel="stylesheet" href="./customer-controls.css" integrity="sha384-AjFEaDXVPAW3gsheYzsYhL51oK0xfoDjDZxIcIZLF7QyUlHW+SRgj+A529GIh7Nl"><script src="./creator-memory.js"></script></head><body><main><header id="professional-brand-header"><img src="./assets/professional-logo.png" alt="bc1q21 Professional logo"><div><h1>Gifting Wizard</h1><p class="practice-identity" hidden style="margin:8px 0 0;font-weight:650;color:#235c87"></p><p>Jade Plus signing</p></div></header><div class="bar"><strong>Step 4 of 5 · Sign</strong></div><p class="wizard-bar-journey">Details → Plan → Wallet and funding → Sign → Confirm and handoff</p>

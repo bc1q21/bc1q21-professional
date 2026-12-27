@@ -6,7 +6,7 @@ brand();const $=id=>document.getElementById(id),E=engine();let timer=null,camera
 const w=creatorSession.workflow;let check,privateExposureRevision=0,consentEpoch=0;
 const flow=taskViews(document.querySelector('main>.bar')||document.querySelector('main>header'));
 const review=flow.add('review','Review and sign your Bitcoin gift','Review the gift and fees. Sign and send Bitcoin gift authorizes Jade signing and automatic sending of this exact transaction after successful verification, for fifteen minutes.',[$('gift-summary'),$('schedule-panel'),$('transaction-review')]);
-const sign=flow.add('sign','Scan the transaction with Jade','Scan this QR on Jade and check its outputs and fee before approving on the device.',[$('qr-panel')]);
+const sign=flow.add('sign','Scan the transaction with Jade','Scan this QR on Jade Plus. Compare every destination, amount and mining fee with the transaction details below before approving on the device.',[$('qr-panel')]);
 const capture=flow.add('capture','Capture Jade’s signed response','Scan only Jade’s signed transaction QR. After verification, this exact gift will be sent automatically while your authorization remains valid.',[$('camera'),$('camera-canvas'),$('scan'),$('stop'),$('camera-help'),$('verification')]);
 flow.root.append($('status'));for(const id of ['status','camera-help','verification']){const visibility=()=>{$(id).hidden=!$(id).textContent.trim();};new MutationObserver(visibility).observe($(id),{childList:true,subtree:true,characterData:true});visibility();}for(const section of document.querySelectorAll('main>section'))section.hidden=true;
 const back=$('jade-back');back.textContent='Back';back.setAttribute('aria-label','Back to funding');review.append(back);
@@ -44,7 +44,11 @@ try{
  const offlineNote=document.createElement('p');offlineNote.textContent='For independent verification, use a separately authenticated offline verifier and your own public wallet and gift records. This export is transaction evidence from the website, not independent approval. Never export recovery words.';
  const exportEvidence=taskButton('creator-offline-evidence','Export public transaction evidence',()=>{try{context();const previousTransactions=[...new Set(request.intent.inputs.map(i=>{const u=previous.utxos.find(u=>u.txid===i.txid&&u.vout===i.vout);if(!u?.fundingTxHex||E.decodeTransaction(u.fundingTxHex).txid!==i.txid)throw Error('Previous transaction evidence unavailable');return u.fundingTxHex;}))];download('bc1q21-public-funding-evidence.json',{unsignedPsbtBase64:request.unsigned.unsignedPsbtBase64,previousTransactions});}catch(e){$('status').textContent=e.message;}},{secondary:true});
  review.append(optionalControls('Technical details — exact Jade outputs',[reference,offlineNote,exportEvidence]));
- const signingReference=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Expected Jade outputs and mining fee';signingReference.append(summary,reference.cloneNode(true));signingReference.querySelector('[id]')?.removeAttribute('id');sign.prepend(signingReference);
+ // Both references are read-only views of the exact reviewed request; opening
+ // or closing them must not grant, renew or consume signing authorization.
+ const outputDetails=(id,open)=>{const copy=reference.cloneNode(true);copy.id=id+'-outputs';const details=optionalControls('Transaction details — compare with Jade Plus',[copy]);details.id=id;details.open=open;return details;};
+ sign.append(outputDetails('creator-signing-reference',true));
+ capture.insertBefore(outputDetails('creator-capture-reference',false),$('camera'));
  function backToReview(){try{context();consentEpoch++;stopQr();stopCamera();active=null;handoff=null;delete w.signing;delete w.handoff;delete w.acknowledgement;delete w.creatorSendConsent;renewal=true;authorize.hidden=false;authorize.textContent='Review and renew SAME transaction signing';flow.show('review');$('status').textContent='Exact unsigned transaction and funding retained. Prior signing authorization revoked; review and explicitly authorize again.';}catch(e){$('status').textContent=e.message;}}
  sign.append(taskButton('creator-back-review','Back',backToReview,{secondary:true}));
  rows('jade-release-rows',request.intent.gifts);$('jade-release-schedule').hidden=true;$('transaction-review').hidden=false;
