@@ -120,9 +120,15 @@ for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet 
   const before=await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision}));
   await f.locator('#gift-card-preparation-status').filter({hasText:'Gift card ready'}).waitFor();
   await card.locator('header img').evaluate(async e=>{await e.decode();});
-  await primary.evaluate((_element,native)=>{
+  await primary.evaluate((_element,iphone)=>{
    window.print=()=>{throw Error('Native print must never be called');};
-   Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>native&&Object.keys(data).join(',')==='files'&&data.files.length===1&&data.files[0] instanceof File&&data.files[0].type==='application/pdf'});
+   // Simulate a Windows browser that claims it supports file sharing, and
+   // an iPhone that genuinely needs the existing native share path.
+   Object.defineProperty(navigator,'userAgentData',{configurable:true,value:iphone?undefined:{platform:'Windows'}});
+   Object.defineProperty(navigator,'platform',{configurable:true,value:iphone?'iPhone':'Win32'});
+   Object.defineProperty(navigator,'userAgent',{configurable:true,value:iphone?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)':'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'});
+   window.__giftShareCapabilityCalls=0;
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:data=>{window.__giftShareCapabilityCalls++;return Object.keys(data).join(',')==='files'&&data.files.length===1&&data.files[0] instanceof File&&data.files[0].type==='application/pdf';}});
    Object.defineProperty(navigator,'share',{configurable:true,value:data=>{window.__giftShare={data,active:navigator.userActivation.isActive};if(window.__shareReject)return Promise.reject(new DOMException('Synthetic sharing result',window.__shareReject));return Promise.resolve();}});
   },width===375);
   await primary.click();assert(await preview.isVisible());assert(await primary.isHidden());
@@ -134,7 +140,7 @@ for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet 
   const file=await download.path();assert.match(await shareStatus.textContent(),/Download requested/);
   let extraDownloads=0;s.page.on('download',()=>{extraDownloads++;});
   if(width===375){
-   assert.equal(await share.textContent(),'Share Gift Card');assert(await share.isVisible());
+   assert.equal(await share.textContent(),'Share Gift Card');assert(await share.isVisible());assert.equal(await share.evaluate(()=>window.__giftShareCapabilityCalls),1);
    await share.click();await shareStatus.filter({hasText:'browser reports sharing completed'}).waitFor();assert.match(await shareStatus.textContent(),/does not confirm email delivery/);
    const actual=await share.evaluate(async()=>{
     const {data,active}=window.__giftShare,f=data.files[0];
@@ -146,7 +152,11 @@ for(const [width,count,branding]of [[375,3,true],[1280,24,false]])test('Mainnet 
    // Cancellation must never be reported as success or trigger downloading.
    await share.evaluate(()=>{window.__shareReject='AbortError';});await share.click();await shareStatus.filter({hasText:'Sharing was cancelled'}).waitFor();assert(await preview.isVisible());assert(await downloadControl.isVisible());
    await share.evaluate(()=>{window.__shareReject='NotAllowedError';});await share.click();await shareStatus.filter({hasText:'Native PDF sharing could not open'}).waitFor();assert(await downloadControl.isVisible());assert(await preview.isVisible());
-  }else{assert(await share.isHidden());assert(await downloadControl.isVisible());}
+  }else{
+   assert(await share.isHidden());assert(await downloadControl.isVisible());
+   assert.equal(await share.evaluate(()=>window.__giftShareCapabilityCalls),0,'Windows must not probe native file sharing');
+   await share.evaluate(e=>e.onclick());assert.equal(await share.evaluate(()=>typeof window.__giftShare),'undefined','Windows must not invoke native sharing even through a hidden control');
+  }
   assert.equal(extraDownloads,0,'Native share, cancellation and errors must not create unexpected downloads');
   const bytes=await readFile(file),pdf=bytes.toString('latin1');assert(bytes.length>10000);assert(pdf.startsWith('%PDF-1.4'));assert(pdf.endsWith('%%EOF\n'));
   const {execFileSync}=await import('node:child_process'),{PNG}=await import('pngjs'),jsQR=(await import('jsqr')).default;
