@@ -347,10 +347,13 @@ function giftCardPDF(paper, accessURL, createCanvas=()=>document.createElement('
  function logoHeader(node){
   const image=node.querySelector('img'),identity=node.querySelector('.print-practice-identity');
   if(!image?.complete||!image.naturalWidth||!image.naturalHeight)throw Error('Gift card logo is not ready; please try again');
-  const scale=Math.min(140/image.naturalWidth,64/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
+  // The PDF has its own point-based renderer. Use the full custom-logo
+  // column while preserving aspect ratio; keep the standard masthead unchanged.
+  const custom=image.classList.contains('brand-logo'),boxWidth=140,boxHeight=custom?120:64;
+  const scale=Math.min(boxWidth/image.naturalWidth,boxHeight/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;
   const fields=identity?[...identity.children].map(text):[text(node)];
   const x=M+155,width=W-M-x;
-  const top=y,pageNumber=pages.length;ctx.drawImage(image,M,y,iw,ih);
+  const top=y,pageNumber=pages.length;ctx.drawImage(image,M+(custom?(boxWidth-iw)/2:0),y,iw,ih);
   for(const [i,value] of fields.entries())block(value,{x,width,size:i===0?13:10,bold:i===0,space:2});
   // If an unusually long identity paginated, keep its full text rather than
   // squeezing or truncating it. All logo data stays local.
