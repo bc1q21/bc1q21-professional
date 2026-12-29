@@ -116,7 +116,7 @@ for(const [width,count,branding]of [[375,3,'square'],[1280,24,false]])test('Main
   assert.equal(await primary.textContent(),'Open Your Gift Card (PDF)');assert(await done.isVisible());assert(await fallback.isVisible());assert(!(await fallback.evaluate(e=>e.open)));
   assert(await f.locator('#creator-copy-beneficiary-link').isHidden());assert(await f.locator('#creator-beneficiary-link').isHidden());
   assert.equal(await card.locator('tbody tr').count(),count);assert.equal(await card.locator('.gift-card-words li').count(),12);
-  if(branding){assert.match(await card.locator('.print-practice-identity').textContent(),/Synthetic Équipe/);assert((await card.locator('.brand-logo').getAttribute('src')).startsWith('data:image/png'));}
+  if(branding){assert(await card.locator('.brand-logo').evaluate(async e=>{await e.decode();return e.naturalWidth===e.naturalHeight&&e.naturalWidth>0;}),'Synthetic logo must be square');assert.match(await card.locator('.print-practice-identity').textContent(),/Synthetic Équipe/);assert((await card.locator('.brand-logo').getAttribute('src')).startsWith('data:image/png'));}
   const before=await s.page.evaluate(()=>JSON.stringify({values:[...bc1q21CreatorSession.values],workflow:bc1q21CreatorSession.workflow,revision:bc1q21CreatorSession.revision}));
   await f.locator('#gift-card-preparation-status').filter({hasText:'Gift card ready'}).waitFor();
   await card.locator('header img').evaluate(async e=>{await e.decode();});
@@ -166,9 +166,13 @@ for(const [width,count,branding]of [[375,3,'square'],[1280,24,false]])test('Main
    // The square synthetic logo must occupy the 120pt-high custom logo box,
    // preserve aspect ratio and stay within the left header column.
    const header=PNG.sync.read(execFileSync('pdftoppm',['-f','1','-l','1','-r','216','-x','84','-y','84','-W','420','-H','369','-png','-singlefile',file],{maxBuffer:8*1024*1024}));
-   let left=header.width,right=-1,top=header.height,bottom=-1;
-   for(let y=0;y<header.height;y++)for(let x=0;x<header.width;x++){const i=(y*header.width+x)*4,[r,g,b]=header.data.subarray(i,i+3);if(Math.abs(r-22)<25&&Math.abs(g-69)<25&&Math.abs(b-104)<25){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
-   const w=right-left+1,h=bottom-top+1;
+   // Count long solid-colour runs along both axes, not isolated matching
+   // anti-aliased text pixels elsewhere in the masthead crop.
+   const cols=new Uint32Array(header.width),rows=new Uint32Array(header.height);
+   for(let y=0;y<header.height;y++)for(let x=0;x<header.width;x++){const i=(y*header.width+x)*4,[r,g,b]=header.data.subarray(i,i+3);if(Math.abs(r-22)<15&&Math.abs(g-69)<15&&Math.abs(b-104)<15){cols[x]++;rows[y]++;}}
+   const denseCols=Array.from(cols.keys()).filter(x=>cols[x]>=230),denseRows=Array.from(rows.keys()).filter(y=>rows[y]>=230);
+   assert(denseCols.length&&denseRows.length,'PDF raster must contain the solid custom logo');
+   const left=denseCols[0],right=denseCols.at(-1),top=denseRows[0],bottom=denseRows.at(-1),w=right-left+1,h=bottom-top+1;
    assert(w>=350&&w<=365&&h>=350&&h<=365,'Square logo must fill the larger PDF logo box: '+JSON.stringify({w,h}));
    assert(Math.abs(w-h)<=4&&left>=25&&right<=395,'Custom logo must remain proportional and centered inside its column');
   }
