@@ -615,6 +615,7 @@ test('synthetic Mainnet beneficiary discovers remaining releases after a pending
   await p.waitForFunction(()=>__bpk3().task==='releases'&&__bpk3().rows.every(r=>!r.unavailable));
   assert(await done.isVisible());assert.equal(await done.textContent(),'Done');assert.equal(await p.locator('#beneficiary-releases input:not([disabled])').count(),2);
   assert.equal(await p.locator('#beneficiary-releases input:checked').count(),0);
+  for(const width of [1280,375]){await p.setViewportSize({width,height:1000});assert(await done.evaluate(e=>{const b=e.getBoundingClientRect(),next=document.querySelector('#beneficiary-prepare').getBoundingClientRect();return b.top>=next.bottom&&b.left>=0&&b.right<=innerWidth+1;}));}
   await p.locator('#beneficiary-releases input:not([disabled])').first().check();assert.equal(await done.count(),0);
   await p.locator('#beneficiary-prepare').click();await p.locator('[data-task=review]:not([hidden])').waitFor();assert.equal(await done.count(),0);
   assert.equal((await p.evaluate(()=>__bpk3())).authorization,null);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);
