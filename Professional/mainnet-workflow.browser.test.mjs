@@ -589,6 +589,44 @@ test('B7 complete six-row receipt and centered enlarged heading remain responsiv
 test('B7 already-confirmed first observation uses the same completion',{timeout:60000},async()=>{const s=await bpk3Payment({full:true,confirmedFirst:true});try{const p=s.page;assert.equal(await p.locator('[data-task=confirmation]>h2').textContent(),'Congratulations!');assert.equal((await p.evaluate(()=>__bpk3())).observation.state,'CONFIRMED');assert.equal(await p.locator('[data-payment-label]').textContent(),'TOTAL BITCOIN RECEIVED');assert(await p.locator('#beneficiary-settlement-note').isHidden());assert.equal(await p.locator('[data-receipt-field="Remaining gift balance"]').textContent(),'0.00000000 BTC');assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);}finally{await s.close();}});
 test('B7 late monitoring response after Done cannot restore the departed workflow',{timeout:60000},async()=>{const s=await bpk3Payment();let held;try{const p=s.page;await p.route(service+'/tx/'+s.final.txid+'/status',r=>{held=r;});await p.clock.runFor(16000);for(let i=0;i<200&&!held;i++)await new Promise(r=>setTimeout(r,10));assert(held);await p.route('https://bc1q21.com/',r=>r.fulfill({contentType:'text/html',body:'<h1>Owner-approved home destination</h1>'}));await p.locator('#beneficiary-payment-finished').click();await p.waitForURL('https://bc1q21.com/');try{await held.fulfill({body:JSON.stringify({confirmed:true,block_hash:'ef'.repeat(32),block_height:101})});}catch(e){assert.match(e.message,/closed|handled|cancel|aborted/i);}assert.equal(p.url(),'https://bc1q21.com/');assert.equal(await p.locator('#customer-tasks').count(),0);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);}finally{await s.close();}});
 
+// Return-to-overview navigation: do not expand the ordinary gift-details experience.
+test('synthetic Mainnet beneficiary discovers a fully confirmed gift and can finish after returning to overview',{timeout:60000},async()=>{
+ const s=await bpk3Payment({full:true,confirmedFirst:true});try{
+  const p=s.page,done=p.locator('#beneficiary-overview-finished');
+  assert.equal(await done.count(),0);assert.equal(await p.locator('#beneficiary-payment-finished').textContent(),'Done');
+  const before=await p.evaluate(()=>__bpk3());assert.equal(before.observation.state,'CONFIRMED');
+  await p.locator('#beneficiary-view-remaining').click();
+  await p.waitForFunction(()=>__bpk3().task==='releases'&&__bpk3().rows.every(r=>!r.unavailable));
+  assert.equal(await p.locator('.beneficiary-release-status').filter({hasText:/^Claimed$/}).count(),3);
+  assert.equal(await done.textContent(),'Done');assert(await p.locator('#beneficiary-prepare').isHidden());
+  for(const width of [1280,375]){await p.setViewportSize({width,height:1000});assert(await done.isVisible());assert.equal(await done.count(),1);assert(await done.evaluate(e=>{const b=e.getBoundingClientRect(),history=document.querySelector('#beneficiary-releases').getBoundingClientRect();return e.closest('[data-task="releases"]')&&b.top>=history.bottom&&b.left>=0&&b.right<=innerWidth+1&&b.height>=40;}));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+  const reviewed=await p.evaluate(()=>__bpk3());assert.deepEqual(reviewed.signed,before.signed);assert.deepEqual(reviewed.prepared,before.prepared);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);
+  let audit=null;await p.exposeFunction('overviewCleanupAudit',value=>audit=value);await p.evaluate(()=>globalThis.__bpk3Cleanup=overviewCleanupAudit);
+  await p.route('https://bc1q21.com/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Read-only destination fixture</title>'}));
+  await done.click();await p.waitForURL('https://bc1q21.com/');for(let i=0;i<100&&!audit;i++)await new Promise(r=>setTimeout(r,20));assert(audit);
+  for(const field of ['account','prepared','signed','authorization','broadcastConsent'])assert.equal(audit[field],null);
+  assert.equal(audit.pendingCount,0);assert(audit.departed&&audit.stopped);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);
+ }finally{await s.close();}
+});
+test('synthetic Mainnet beneficiary discovers remaining releases after a pending payment without retaining the exit action in a new claim',{timeout:60000},async()=>{
+ const s=await bpk3Payment();try{
+  const p=s.page,done=p.locator('#beneficiary-overview-finished');assert.equal(await done.count(),0);
+  await p.locator('#beneficiary-view-remaining').click();
+  await p.waitForFunction(()=>__bpk3().task==='releases'&&__bpk3().rows.every(r=>!r.unavailable));
+  assert(await done.isVisible());assert.equal(await done.textContent(),'Done');assert.equal(await p.locator('#beneficiary-releases input:not([disabled])').count(),2);
+  assert.equal(await p.locator('#beneficiary-releases input:checked').count(),0);
+  for(const width of [1280,375]){await p.setViewportSize({width,height:1000});assert(await done.evaluate(e=>{const b=e.getBoundingClientRect(),next=document.querySelector('#beneficiary-prepare').getBoundingClientRect();return b.top>=next.bottom&&b.left>=0&&b.right<=innerWidth+1;}));}
+  await p.locator('#beneficiary-releases input:not([disabled])').first().check();assert.equal(await done.count(),0);
+  await p.locator('#beneficiary-prepare').click();await p.locator('[data-task=review]:not([hidden])').waitFor();assert.equal(await done.count(),0);
+  assert.equal((await p.evaluate(()=>__bpk3())).authorization,null);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,1);
+ }finally{await s.close();}
+});
+test('synthetic Mainnet beneficiary discovers an ordinary completed gift without the return-only Done action',{timeout:60000},async()=>{
+ const s=await session();try{
+  await v49State(s,'complete');const p=s.page;assert(await p.locator('.gift-fully-claimed').isVisible());assert.equal(await p.locator('#beneficiary-overview-finished').count(),0);assert.equal(s.s.requests.filter(r=>r.method==='POST').length,0);
+ }finally{await s.close();}
+});
+
 test('live walkthrough and retired recipient route preserve safe navigation',{timeout:60000},async()=>{
  const context=await browser.newContext();
  try{
